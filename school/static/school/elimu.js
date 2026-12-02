@@ -61,3 +61,30 @@
 if ('serviceWorker' in navigator && !/ElimuSuiteApp/.test(navigator.userAgent)) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {}); });
 }
+
+/* Back button: go to the previous page in this site, or to the dashboard if the user arrived directly. */
+(function () {
+  var b = document.getElementById('esBack');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    var ref = document.referrer || '';
+    if (ref.indexOf(location.origin) === 0 && history.length > 1) { history.back(); }
+    else { location.href = '/'; }
+  });
+})();
+
+/* Unsaved-changes guard: warn before leaving a page where a form was edited but not saved.
+   Applies to POST forms; add data-no-guard to a form to opt out. */
+(function () {
+  var dirty = false;
+  function guarded(f) { return f && (f.method || '').toLowerCase() === 'post' && !f.hasAttribute('data-no-guard'); }
+  document.addEventListener('input', function (e) { if (guarded(e.target.form)) dirty = true; }, true);
+  document.addEventListener('change', function (e) { if (guarded(e.target.form) && e.target.type !== 'radio') dirty = true; }, true);
+  document.addEventListener('submit', function () { dirty = false; }, true);
+  var nativeSubmit = HTMLFormElement.prototype.submit;
+  HTMLFormElement.prototype.submit = function () { dirty = false; return nativeSubmit.apply(this, arguments); };
+  window.addEventListener('beforeunload', function (e) {
+    if (!dirty) return;
+    e.preventDefault(); e.returnValue = ''; return '';
+  });
+})();

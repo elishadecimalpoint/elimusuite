@@ -1,0 +1,20 @@
+{% extends "school/base.html" %}
+{% block title %}Teaching assignments · ElimuSuite{% endblock %}{% block topbar_title %}Teaching assignments{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Academics</div><h1 class="es-h1">{% if is_admin %}Teaching assignments{% else %}My classes and subjects{% endif %}</h1>
+<p class="muted mb-0">Each class-subject can have up to three teachers: one main teacher and up to two co-teachers.{% if can_edit %} Change them under <a href="{% url 'analytics_settings' %}?tab=teachers">Analysis settings → Subject teachers</a>.{% endif %}</p></div>
+<div class="d-flex gap-2 no-print"><a class="btn btn-soft btn-sm" href="?export=xlsx{% if teacher_id %}&teacher={{ teacher_id }}{% endif %}">Export (Excel)</a></div></div>
+{% if is_admin %}<form method="get" class="es-card es-card-body es-filters mb-3"><div><label class="form-label">Teacher</label><select name="teacher" class="form-select" onchange="this.form.submit()"><option value="">All teachers</option>{% for t in staff %}<option value="{{ t.pk }}" {% if t.pk|stringformat:"s" == teacher_id %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select></div></form>{% endif %}
+<div class="row g-3"><div class="{% if unassigned %}col-xl-8{% else %}col-12{% endif %}">
+{% for r in rows %}<div class="es-card mb-3"><div class="es-card-head"><h2>{{ r.teacher.full_name }}</h2><span class="small muted">{{ r.items|length }} subject-class(es) in {{ r.streams }} stream(s)</span></div>
+<div class="table-responsive"><table class="table an-table mb-0"><thead><tr><th>Class / grade</th><th>Stream</th><th>Subject</th><th>Role</th><th>Other teachers</th></tr></thead><tbody>
+{% for i in r.items %}<tr><td>{{ i.a.stream.class_level }}</td><td>{{ i.a.stream.name }}</td><td class="fw-semibold">{{ i.a.subject.name }}</td><td>{% if i.role == 'Main' %}<span class="badge text-bg-primary">Main</span>{% else %}<span class="badge text-bg-light border">Co-teacher</span>{% endif %}</td>
+<td class="small muted">{% for t in i.a.all_teachers %}{% if t.pk != r.teacher.pk %}{{ t.full_name }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">No classes assigned.</td></tr>{% endfor %}</tbody></table></div></div>
+{% empty %}<div class="es-card es-card-body muted">No teachers.</div>{% endfor %}
+</div>
+{% if unassigned %}<div class="col-xl-4"><div class="es-card"><div class="es-card-head"><h2>Subjects without a teacher</h2></div><div class="es-card-body small">
+{% for st, missing in unassigned %}<div class="mb-2"><b>{{ st }}</b><div class="muted">{{ missing|join:", " }}</div></div>{% endfor %}</div></div></div>{% endif %}
+</div>
+{% endblock %}

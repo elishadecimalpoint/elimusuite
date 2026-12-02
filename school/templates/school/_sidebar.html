@@ -8,6 +8,7 @@
 {% if p.can_attendance_manage %}{% navlink 'attendance_register' 'Attendance' 'clipboard' True 'attendance*' %}{% else %}{% navlink 'attendance_report' 'Attendance' 'clipboard' p.can_attendance_view 'attendance*' %}{% endif %}
 {% navlink 'assessment_home' 'Assessments' 'clipboard-check' p.can_exams_view 'assessment_home,examination_marks,examination_results,marks_entry' %}
 {% navlink 'examination_list' 'Manage exams' 'settings' p.can_exams_create 'examination_list,examination_create,examination_edit,subject_paper*,analytics_planner' %}
+{% navlink 'teaching_assignments' 'Teaching assignments' 'users' p.can_exams_view 'teaching_assignments' %}
 {% navlink 'analytics_home' 'Exam analytics' 'chart' p.can_analytics_view 'analytics_*' %}
 {% navlink 'lessonplan_list' 'Lesson plans' 'notebook' p.can_lessonplans_manage|default:p.can_lessonplans_review 'lessonplan*' %}
 {% navlink 'classwork_list' 'Class work' 'book-open' p.can_classwork_manage 'classwork*' %}

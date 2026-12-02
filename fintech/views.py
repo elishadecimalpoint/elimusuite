@@ -614,7 +614,7 @@ def library_fines(request):
     school.refresh_from_db()
     rate = school.library_fine_per_day or Decimal('0')
     overdue = [{'loan': l, 'days': (today - l.due_date).days, 'suggested': rate * (today - l.due_date).days}
-               for l in Loan.objects.filter(returned_at__isnull=True, due_date__lt=today).select_related('student', 'copy__book')]
-    fined = Loan.objects.filter(fine_amount__gt=0).select_related('student', 'copy__book').order_by('-returned_at')[:50]
+               for l in Loan.objects.filter(returned_at__isnull=True, due_date__lt=today, student__isnull=False).select_related('student', 'copy__book')]
+    fined = Loan.objects.filter(fine_amount__gt=0, student__isnull=False).select_related('student', 'copy__book').order_by('-returned_at')[:50]
     return render(request, 'fintech/library_fines.html', {'rate': rate, 'overdue': overdue, 'fined': fined,
                                                            'can_bill': request_has_permission(request, 'finance.manage')})

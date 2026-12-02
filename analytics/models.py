@@ -75,10 +75,17 @@ class SubjectAllocation(TenantModel):
     stream = models.ForeignKey(Stream, on_delete=models.CASCADE, related_name='subject_allocations')
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='allocations')
     teacher = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='subject_allocations')
+    co_teachers = models.ManyToManyField(StaffMember, blank=True, related_name='co_subject_allocations',
+                                         help_text='Up to two more teachers who share this class-subject (three teachers in total).')
+    MAX_TEACHERS = 3
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['school', 'stream', 'subject'], name='uq_subject_allocation')]
         ordering = ['stream__class_level__name', 'stream__name', 'subject__name']
+
+    @property
+    def all_teachers(self):
+        return [self.teacher] + [t for t in self.co_teachers.all() if t.pk != self.teacher_id]
 
 
 class PerformanceTarget(TenantModel):

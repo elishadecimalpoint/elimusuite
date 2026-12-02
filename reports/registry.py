@@ -18,7 +18,7 @@ from school.models import (
 
 ZERO = Decimal('0.00')
 REPORTS = OrderedDict()
-CATEGORIES = ['Learners', 'Attendance', 'Academics', 'Fees & receivables', 'Accounts', 'Transport', 'Library', 'Staff', 'Admissions']
+CATEGORIES = ['Learners', 'Attendance', 'Academics', 'Fees & receivables', 'Accounts', 'Transport', 'Library', 'Clubs & welfare', 'Staff', 'Admissions']
 
 
 class Report:
@@ -477,9 +477,9 @@ def fare_schedule(p):
 @report('books_on_loan', 'Books on loan', 'Library', 'library.view', [], 'All books currently issued, with due dates.')
 def books_on_loan(p):
     today = timezone.localdate()
-    qs = Loan.objects.filter(returned_at__isnull=True).select_related('copy__book', 'student__class_level').order_by('due_date')
-    return result(['Accession', 'Title', 'Learner', 'Class', 'Issued', 'Due', 'Days overdue'],
-                  [[l.copy.accession_number, l.copy.book.title, l.student.full_name, str(l.student.class_level), l.issued_at, l.due_date, max(0, (today - l.due_date).days)] for l in qs])
+    qs = Loan.objects.filter(returned_at__isnull=True).select_related('copy__book', 'student__class_level', 'staff').order_by('due_date')
+    return result(['Accession', 'Title', 'Borrower', 'Class / staff', 'Issued', 'Due', 'Days overdue'],
+                  [[l.copy.accession_number, l.copy.book.title, l.borrower_name, str(l.student.class_level) if l.student_id else 'Staff', l.issued_at, l.due_date, max(0, (today - l.due_date).days)] for l in qs])
 
 
 @report('library_stock', 'Library stock', 'Library', 'library.view', [], 'Titles with copies: total, available, on loan, lost or damaged.')
@@ -490,6 +490,113 @@ def library_stock(p):
         rows.append([b.title, b.author, b.category, sum(c.values()), c.get('AVAILABLE', 0), c.get('BORROWED', 0), c.get('LOST', 0) + c.get('DAMAGED', 0)])
     return result(['Title', 'Author', 'Category', 'Copies', 'Available', 'On loan', 'Lost / damaged'], rows,
                   ['Total', '', ''] + [sum(r[i] for r in rows) for i in range(3, 7)])
+
+
+@report('overdue_books', 'Overdue books', 'Library', 'library.view', ['class_level'], 'Books past their due date, with the borrower and parent phone, longest overdue first.')
+def overdue_books(p):
+    today = timezone.localdate()
+    qs = Loan.objects.filter(returned_at__isnull=True, due_date__lt=today).select_related('copy__book', 'student__class_level', 'student__stream', 'staff').prefetch_related('student__guardians').order_by('due_date')
+    if p.get('class_level'):
+        qs = qs.filter(student__class_level=p['class_level'])
+    rows = []
+    for l in qs:
+        if l.student_id:
+            g = next((g for g in l.student.guardians.all() if g.phone), None)
+            rows.append([l.copy.accession_number, l.copy.book.title, l.student.full_name, f'{l.student.class_level} {l.student.stream or ""}', l.due_date, (today - l.due_date).days, g.phone if g else ''])
+        else:
+            rows.append([l.copy.accession_number, l.copy.book.title, l.staff.full_name, 'Staff', l.due_date, (today - l.due_date).days, l.staff.phone or ''])
+    return result(['Accession', 'Title', 'Borrower', 'Class', 'Due', 'Days overdue', 'Phone'], rows, notes=f'{len(rows)} overdue book(s).')
+
+
+@report('borrowing_history', 'Borrowing history', 'Library', 'library.view', ['borrower', 'date_from', 'date_to'], 'Books borrowed by one learner (or by everyone, learners and staff, in a period), with return dates and fines.')
+def borrowing_history(p):
+    s = p.get('borrower')
+    qs = Loan.objects.select_related('copy__book', 'student', 'staff').order_by('-issued_at')
+    qs = qs.filter(student=s) if s else qs.filter(issued_at__gte=p['date_from'], issued_at__lte=p['date_to'])[:1000]
+    rows = [[l.borrower_name, l.copy.accession_number, l.copy.book.title, l.issued_at, l.due_date, l.returned_at or 'On loan', l.fine_amount] for l in qs]
+    return result(['Borrower', 'Accession', 'Title', 'Issued', 'Due', 'Returned', 'Fine'], rows, ['Total', '', '', '', '', '', sum((r[6] for r in rows), ZERO)],
+                  subtitle=f'{s.full_name} ({s.admission_number})' if s else 'All borrowers')
+
+
+@report('library_usage', 'Library usage by class', 'Library', 'library.view', ['date_from', 'date_to'], 'Books issued per class in a period, borrowers and overdue returns.')
+def library_usage(p):
+    qs = Loan.objects.filter(issued_at__gte=p['date_from'], issued_at__lte=p['date_to'], student__isnull=False).select_related('student__class_level')
+    agg = defaultdict(lambda: [0, set(), 0])
+    for l in qs:
+        k = str(l.student.class_level)
+        agg[k][0] += 1
+        agg[k][1].add(l.student_id)
+        if l.returned_at and l.returned_at > l.due_date:
+            agg[k][2] += 1
+    rows = [[k, v[0], len(v[1]), v[2]] for k, v in sorted(agg.items())]
+    return result(['Class', 'Books issued', 'Learners who borrowed', 'Returned late'], rows, ['Total', sum(r[1] for r in rows), sum(r[2] for r in rows), sum(r[3] for r in rows)])
+
+
+# ============================================================ CLUBS & WELFARE
+@report('club_members', 'Club membership list', 'Clubs & welfare', 'clubs.view', ['club', 'class_level'], 'Members of each club or society with their role, class and attendance at activities.')
+def club_members(p):
+    from welfare.models import ClubMember, ClubActivity
+    qs = ClubMember.objects.select_related('club', 'student__class_level', 'student__stream').order_by('club__name', 'student__last_name')
+    if p.get('club'):
+        qs = qs.filter(club=p['club'])
+    if p.get('class_level'):
+        qs = qs.filter(student__class_level=p['class_level'])
+    taken = defaultdict(int)
+    for cid in ClubActivity.objects.filter(attendees__isnull=False).values_list('club_id', flat=True).distinct():
+        taken[cid] = ClubActivity.objects.filter(club_id=cid, attendees__isnull=False).distinct().count()
+    went = defaultdict(int)
+    for cid, sid in ClubActivity.attendees.through.objects.values_list('clubactivity__club_id', 'student_id'):
+        went[(cid, sid)] += 1
+    rows = []
+    for m in qs:
+        t = taken.get(m.club_id, 0)
+        rows.append([m.club.name, m.student.admission_number, m.student.full_name, f'{m.student.class_level} {m.student.stream or ""}', m.get_role_display(), m.joined,
+                     f'{went.get((m.club_id, m.student_id), 0)}/{t}' if t else '—'])
+    return result(['Club', 'Adm', 'Learner', 'Class', 'Role', 'Joined', 'Activities attended'], rows, notes=f'{len(rows)} membership(s).')
+
+
+@report('club_participation', 'Clubs and societies participation', 'Clubs & welfare', 'clubs.view', ['date_from', 'date_to'], 'Per club: patrons, members, activities held and average attendance.')
+def club_participation(p):
+    from welfare.models import Club
+    rows = []
+    active = Student.objects.filter(status='ACTIVE').count()
+    for c in Club.objects.prefetch_related('assistant_patrons').select_related('patron').order_by('name'):
+        members = c.members.count()
+        acts = c.activities.filter(date__gte=p['date_from'], date__lte=p['date_to'])
+        counted = [a.attendance for a in acts if a.attendance]
+        avg = round(sum(counted) / len(counted), 1) if counted else ''
+        rows.append([c.name, c.get_kind_display(), ', '.join(c.patron_names) or '—', members, acts.count(), avg, f'{round(avg / members * 100)}%' if avg and members else ''])
+    in_any = Student.objects.filter(status='ACTIVE', club_memberships__isnull=False).distinct().count()
+    return result(['Club', 'Type', 'Patron(s)', 'Members', 'Activities', 'Average attendance', 'Turn-out'], rows,
+                  notes=f'{in_any} of {active} active learners belong to at least one club ({_pct(in_any, active)}%).')
+
+
+@report('discipline_summary', 'Discipline cases summary', 'Clubs & welfare', 'discipline.view', ['date_from', 'date_to', 'class_level'], 'Cases by category and severity in a period.')
+def discipline_summary(p):
+    from welfare.models import DisciplineCase
+    qs = DisciplineCase.objects.filter(date__gte=p['date_from'], date__lte=p['date_to'])
+    if p.get('class_level'):
+        qs = qs.filter(student__class_level=p['class_level'])
+    labels = dict(DisciplineCase.CATEGORY)
+    rows = []
+    for r in qs.values('category').annotate(n=Count('id'), major=Count('id', filter=Q(severity='MAJOR')), open=Count('id', filter=Q(status='OPEN'))).order_by('-n'):
+        rows.append([labels.get(r['category'], r['category']), r['n'], r['major'], r['open']])
+    return result(['Category', 'Cases', 'Major', 'Still open'], rows, ['Total', sum(r[1] for r in rows), sum(r[2] for r in rows), sum(r[3] for r in rows)])
+
+
+@report('boarders_list', 'Boarders by hostel', 'Clubs & welfare', 'boarding.view', ['hostel', 'class_level'], 'Learners in each hostel with room, bed and parent phone.')
+def boarders_list(p):
+    from boarding.models import Allocation
+    qs = Allocation.objects.filter(active=True).select_related('hostel', 'room', 'student__class_level', 'student__stream').prefetch_related('student__guardians').order_by('hostel__name', 'room__name', 'bed')
+    if p.get('hostel'):
+        qs = qs.filter(hostel=p['hostel'])
+    if p.get('class_level'):
+        qs = qs.filter(student__class_level=p['class_level'])
+    rows = []
+    for a in qs:
+        g = next((g for g in a.student.guardians.all() if g.phone), None)
+        rows.append([a.hostel.name, a.room.name if a.room else '', a.bed, a.student.admission_number, a.student.full_name, f'{a.student.class_level} {a.student.stream or ""}', g.phone if g else ''])
+    return result(['Hostel', 'Room', 'Bed', 'Adm', 'Learner', 'Class', 'Parent phone'], rows, notes=f'{len(rows)} boarder(s).')
 
 
 # ============================================================ STAFF

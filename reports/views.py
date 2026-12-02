@@ -24,7 +24,15 @@ def _choices():
         'exam': ('Assessment', Examination.objects.select_related('class_level', 'term').order_by('-date', '-pk')),
         'account': ('Ledger account', LedgerAccount.objects.order_by('code')),
         'budget': ('Budget', Budget.objects.order_by('-start_date')),
+        'club': ('Club / society', _lazy('welfare.models', 'Club', 'name')),
+        'hostel': ('Hostel', _lazy('boarding.models', 'Hostel', 'name')),
+        'borrower': ('Learner', Student.objects.filter(library_loans__isnull=False).distinct().order_by('last_name', 'first_name')),
     }
+
+
+def _lazy(module, model, order):
+    import importlib
+    return getattr(importlib.import_module(module), model).objects.order_by(order)
 
 
 def _params(request, rep):

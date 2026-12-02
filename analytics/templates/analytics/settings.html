@@ -48,9 +48,12 @@
 
 {% elif tab == 'teachers' %}
 <form method="get" class="es-card es-card-body es-filters mb-3"><input type="hidden" name="tab" value="teachers"><div><label class="form-label">Stream</label><select name="stream" class="form-select" onchange="this.form.submit()">{% for s in streams %}<option value="{{ s.pk }}" {% if stream and s.pk == stream.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div></form>
-{% if stream %}<form method="post" class="es-card" style="max-width:760px">{% csrf_token %}<input type="hidden" name="action" value="allocation"><input type="hidden" name="stream" value="{{ stream.pk }}">
-<div class="es-card-head"><h2>Subject teachers for {{ stream }}</h2><p>Used for the teacher analysis and on result slips.</p></div>
-<table class="table an-table mb-0"><tbody>{% for s, tid in subject_rows %}<tr><td class="fw-semibold">{{ s.name }}</td><td><select name="teacher_{{ s.pk }}" class="form-select form-select-sm"><option value="">— not set —</option>{% for t in staff %}<option value="{{ t.pk }}" {% if t.pk == tid %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select></td></tr>{% endfor %}</tbody></table>
+{% if stream %}<form method="post" class="es-card" >{% csrf_token %}<input type="hidden" name="action" value="allocation"><input type="hidden" name="stream" value="{{ stream.pk }}">
+<div class="es-card-head"><h2>Subject teachers for {{ stream }}</h2><p>Up to three teachers per subject: a main teacher (used on result slips and the timetable) and up to two co-teachers. See every teacher's load under <a href="{% url 'teaching_assignments' %}">Teaching assignments</a>.</p></div>
+<div class="table-responsive"><table class="table an-table mb-0"><thead><tr><th>Subject</th><th>Main teacher</th><th>Co-teacher 2</th><th>Co-teacher 3</th></tr></thead><tbody>{% for s, tid, cos in subject_rows %}<tr><td class="fw-semibold">{{ s.name }}</td>
+<td><select name="teacher_{{ s.pk }}" class="form-select form-select-sm"><option value="">— not set —</option>{% for t in staff %}<option value="{{ t.pk }}" {% if t.pk == tid %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select></td>
+<td><select name="co1_{{ s.pk }}" class="form-select form-select-sm"><option value="">—</option>{% for t in staff %}<option value="{{ t.pk }}" {% if t.pk == cos.0 %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select></td>
+<td><select name="co2_{{ s.pk }}" class="form-select form-select-sm"><option value="">—</option>{% for t in staff %}<option value="{{ t.pk }}" {% if t.pk == cos.1 %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select></td></tr>{% endfor %}</tbody></table></div>
 {% if can_edit %}<div class="es-card-body"><button class="btn btn-primary">Save</button></div>{% endif %}</form>{% else %}<div class="es-card es-card-body">Create streams first.</div>{% endif %}
 
 {% elif tab == 'targets' %}

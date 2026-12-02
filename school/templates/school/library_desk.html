@@ -1,0 +1,26 @@
+{% extends 'school/base.html' %}{% block title %}Library scan desk | ElimuSuite{% endblock %}{% block topbar_title %}Library{% endblock %}{% block breadcrumb %}Library / Scan desk{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3"><div><h1 class="page-title">Scan desk</h1><p class="page-subtitle">Scan a learner or staff card, then scan books to issue them ({{ loan_days }} days). Scan a book that is out to return it — the fine is worked out automatically.</p></div>
+<div class="d-flex gap-2"><a class="btn btn-light border" href="{% url 'library_barcodes' %}">Print labels &amp; cards</a><a class="btn btn-light border" href="{% url 'library_home' %}">Library home</a></div></div>
+<div class="row g-3"><div class="col-lg-7">
+<form method="post" class="panel mb-3" id="scanForm" data-no-guard>{% csrf_token %}<label class="form-label fw-bold" for="code">Scan or type a code</label>
+<div class="d-flex gap-2"><input id="code" name="code" class="form-control form-control-lg" autocomplete="off" autofocus placeholder="Book accession, admission or staff number"><button class="btn btn-primary btn-lg">Go</button></div>
+<button type="button" id="camBtn" class="btn btn-light border mt-2 d-none">📷 Scan with camera</button>
+<video id="cam" class="w-100 mt-2 d-none rounded" playsinline muted style="max-height:260px;background:#000"></video>
+<div class="form-text">A USB or Bluetooth scanner works like a keyboard: just scan. On an Android phone, use the camera button.</div></form>
+<div class="panel"><div class="section-title mb-2">Activity</div>{% for l in log %}<div class="small py-1 border-bottom"><span class="muted">{{ l.t }}</span> <span class="{% if l.tone == 'error' %}text-danger{% elif l.tone == 'success' %}text-success{% elif l.tone == 'warning' %}text-warning{% endif %} fw-semibold">{{ l.msg }}</span></div>{% empty %}<div class="muted small">Nothing scanned yet.</div>{% endfor %}</div>
+</div><div class="col-lg-5"><div class="panel">
+<div class="section-title mb-2">Current borrower</div>
+{% if who %}<div class="fs-5 fw-bold">{{ who.full_name }}</div><div class="muted small mb-2">{% if is_student %}{{ who.admission_number }} · {{ who.class_level }} {{ who.stream|default:'' }}{% else %}Staff {{ who.staff_number }}{% endif %}</div>
+<div class="small fw-semibold mb-1">Books on loan ({{ current|length }})</div>
+{% for l in current %}<div class="small d-flex justify-content-between border-bottom py-1"><span>{{ l.copy.book.title }} <span class="muted">({{ l.copy.accession_number }})</span></span><span class="{% if l.due_date < today %}text-danger fw-semibold{% endif %}">due {{ l.due_date|date:"d M" }}</span></div>{% empty %}<div class="muted small">None.</div>{% endfor %}
+<form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="clear" value="1"><button class="btn btn-sm btn-light border">Finish with this borrower</button></form>
+{% else %}<div class="muted">No borrower selected. Scan a learner or staff library card.</div>{% endif %}
+</div></div></div>
+<script>
+(function(){var f=document.getElementById('scanForm'),i=document.getElementById('code'),b=document.getElementById('camBtn'),v=document.getElementById('cam');
+if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return;b.classList.remove('d-none');
+b.addEventListener('click',async function(){try{var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=s;v.classList.remove('d-none');await v.play();
+var d=new BarcodeDetector({formats:['code_128','ean_13','qr_code','code_39']});var t=setInterval(async function(){try{var r=await d.detect(v);if(r.length){clearInterval(t);s.getTracks().forEach(function(k){k.stop()});i.value=r[0].rawValue;f.submit();}}catch(e){}},300);}catch(e){alert('Camera not available: '+e.message);}});})();
+</script>
+{% endblock %}

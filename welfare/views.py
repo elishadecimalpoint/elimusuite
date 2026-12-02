@@ -221,12 +221,20 @@ def health_profiles(request):
 class ClubForm(forms.ModelForm):
     class Meta:
         model = Club
-        fields = ['name', 'kind', 'patron', 'meeting', 'description', 'active']
+        fields = ['name', 'kind', 'patron', 'assistant_patrons', 'meeting', 'description', 'active']
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.fields['patron'].queryset = StaffMember.objects.filter(active=True).order_by('full_name')
+        self.fields['assistant_patrons'].queryset = StaffMember.objects.filter(active=True).order_by('full_name')
         style(self)
+        self.fields['assistant_patrons'].widget.attrs['size'] = 5
+
+    def clean(self):
+        c = super().clean()
+        if c.get('patron') and c.get('assistant_patrons') and c['patron'] in c['assistant_patrons']:
+            self.add_error('assistant_patrons', 'The main patron is already selected; pick other teachers here.')
+        return c
 
 
 class MembersForm(forms.Form):
@@ -243,11 +251,18 @@ class MembersForm(forms.Form):
 class ActivityForm(forms.ModelForm):
     class Meta:
         model = ClubActivity
-        fields = ['date', 'title', 'attendance', 'notes']
+        fields = ['date', 'title', 'attendees', 'notes']
         widgets = {'date': DateInput()}
+        labels = {'attendees': 'Members who attended'}
 
-    def __init__(self, *a, **kw):
+    def __init__(self, *a, club=None, **kw):
         super().__init__(*a, **kw)
+        qs = Student.objects.filter(club_memberships__club=club).order_by('last_name', 'first_name') if club else Student.objects.none()
+        self.fields['attendees'].queryset = qs
+        self.fields['attendees'].widget = forms.CheckboxSelectMultiple()
+        self.fields['attendees'].queryset = qs
+        self.fields['attendees'].required = False
+        self.fields['attendees'].help_text = 'Tick who came. Leave all unticked if you did not take attendance.'
         style(self)
 
 
@@ -260,8 +275,8 @@ def club_list(request):
         c = form.save()
         messages.success(request, f'{c.name} saved.')
         return redirect('club_detail', pk=c.pk)
-    clubs = Club.objects.select_related('patron').annotate(n=Count('members', distinct=True), a=Count('activities', distinct=True))
-    rows = [[link(reverse('club_detail', args=[c.pk]), c.name, 'fw-semibold'), c.get_kind_display(), c.patron.full_name if c.patron else '—', c.meeting or '—', c.n, c.a,
+    clubs = Club.objects.select_related('patron').prefetch_related('assistant_patrons').annotate(n=Count('members', distinct=True), a=Count('activities', distinct=True))
+    rows = [[link(reverse('club_detail', args=[c.pk]), c.name, 'fw-semibold'), c.get_kind_display(), ', '.join(c.patron_names) or '—', c.meeting or '—', c.n, c.a,
              badge('Active', 'ok') if c.active else badge('Inactive'), button(f'?edit={c.pk}', 'Edit') if can else ''] for c in clubs]
     in_club = ClubMember.objects.values('student').distinct().count()
     active_students = Student.objects.filter(status='ACTIVE').count()
@@ -277,7 +292,7 @@ def club_detail(request, pk):
     club = get_object_or_404(Club.objects.select_related('patron'), pk=pk)
     can = request_has_permission(request, 'clubs.manage')
     mform = MembersForm(club, request.POST if request.POST.get('form') == 'members' else None) if can else None
-    aform = ActivityForm(request.POST if request.POST.get('form') == 'activity' else None) if can else None
+    aform = ActivityForm(request.POST if request.POST.get('form') == 'activity' else None, club=club) if can else None
     if request.method == 'POST' and can:
         if request.POST.get('remove'):
             ClubMember.objects.filter(pk=request.POST['remove'], club=club).delete()
@@ -291,26 +306,42 @@ def club_detail(request, pk):
         if request.POST.get('form') == 'activity' and aform.is_valid():
             a = aform.save(commit=False)
             a.club = club
+            a.attendance = len(aform.cleaned_data.get('attendees') or []) or None
             a.save()
+            aform.save_m2m()
             messages.success(request, 'Activity recorded.')
             return redirect('club_detail', pk=club.pk)
     csrf = get_token(request)
     members = club.members.select_related('student', 'student__class_level', 'student__stream')
+    taken = list(club.activities.filter(attendees__isnull=False).distinct().values_list('pk', flat=True))
+    attended = {}
+    for sid in ClubActivity.attendees.through.objects.filter(clubactivity_id__in=taken).values_list('student_id', flat=True):
+        attended[sid] = attended.get(sid, 0) + 1
+    def rate(sid):
+        if not taken:
+            return '—'
+        n = attended.get(sid, 0)
+        return f'{n}/{len(taken)} ({n * 100 // len(taken)}%)'
     m_rows = [[m.student.full_name, m.student.admission_number, f'{m.student.class_level} {m.student.stream or ""}', m.get_role_display(), m.joined.strftime('%d %b %Y'),
-               post_button('', 'Remove', csrf, 'btn btn-link btn-sm text-danger', 'Remove from club?', {'remove': m.pk}) if can else ''] for m in members]
-    a_rows = [[a.date.strftime('%d %b %Y'), a.title, a.attendance if a.attendance is not None else '—', a.notes[:120]] for a in club.activities.all()]
+               rate(m.student_id), post_button('', 'Remove', csrf, 'btn btn-link btn-sm text-danger', 'Remove from club?', {'remove': m.pk}) if can else ''] for m in members]
+    total_members = members.count()
+    a_rows = [[a.date.strftime('%d %b %Y'), a.title, (f'{a.attendance}' + (f' of {total_members}' if total_members else '')) if a.attendance is not None else '—', a.notes[:120]]
+              for a in club.activities.all()]
     side = ''
     if can:
         def render_form(f, title, key, submit):
-            fields = ''.join(f'<div><label class="form-label small fw-semibold mb-1">{fld.label}</label>{fld}{"<div class=form-text>" + str(fld.help_text) + "</div>" if fld.help_text else ""}'
+            fields = ''.join(f'<div><label class="form-label small fw-semibold mb-1">{fld.label}</label>'
+                             + (f'<div style="max-height:220px;overflow:auto;border:1px solid var(--es-line,#e2e8f0);border-radius:8px;padding:6px 10px" class="small">{fld}</div>' if fld.name == 'attendees' else str(fld))
+                             + f'{"<div class=form-text>" + str(fld.help_text) + "</div>" if fld.help_text else ""}'
                              + ''.join(f'<div class="text-danger small">{e}</div>' for e in fld.errors) + '</div>' for fld in f)
             return (f'<form method="post" class="es-card mb-3"><input type="hidden" name="csrfmiddlewaretoken" value="{csrf}"><input type="hidden" name="form" value="{key}">'
                     f'<div class="es-card-head"><h2>{title}</h2></div><div class="es-card-body d-grid gap-2">{fields}<div><button class="btn btn-primary">{submit}</button></div></div></form>')
         side = render_form(mform, 'Add members', 'members', 'Add') + render_form(aform, 'Record an activity', 'activity', 'Save activity')
-    return page(request, kicker='Co-curricular', title=club.name, intro=f'{club.get_kind_display()} · patron {club.patron.full_name if club.patron else "not set"}'
+    pn = club.patron_names
+    return page(request, kicker='Co-curricular', title=club.name, intro=f'{club.get_kind_display()} · patron{"s" if len(pn) > 1 else ""} {escape(", ".join(pn)) if pn else "not set"}'
                 + (f' · meets {escape(club.meeting)}' if club.meeting else ''), nav=C_NAV, active='club_list',
-                actions=[(reverse('club_list') + f'?edit={club.pk}', 'Edit club')],
-                tables=[{'title': f'Members ({members.count()})', 'headers': ['Learner', 'Adm', 'Class', 'Role', 'Joined', ''], 'rows': m_rows, 'empty': 'No members yet.'},
+                actions=[(reverse('club_list') + f'?edit={club.pk}', 'Edit club'), (reverse('report_view', args=['club_members']) + f'?club={club.pk}', 'Membership report')],
+                tables=[{'title': f'Members ({total_members})', 'headers': ['Learner', 'Adm', 'Class', 'Role', 'Joined', 'Attendance', ''], 'rows': m_rows, 'empty': 'No members yet.'},
                         {'title': 'Activities', 'headers': ['Date', 'Activity', 'Attendance', 'Notes'], 'rows': a_rows, 'numeric': {2}, 'empty': 'No activities recorded.'}],
                 side_html=side)
 

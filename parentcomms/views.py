@@ -38,6 +38,12 @@ def _notice_from_post(request):
     n.exam = Examination.objects.filter(pk=p.get('exam') or 0).first()
     n.stream = Stream.objects.filter(pk=p.get('stream') or 0).first() if n.scope == 'STREAM' else None
     n.class_level = ClassLevel.objects.filter(pk=p.get('class_level') or 0).first() if n.scope == 'CLASS' else None
+    if n.scope == 'CLUB':
+        from welfare.models import Club
+        n.club = Club.objects.filter(pk=p.get('club') or 0).first()
+    if n.scope == 'HOSTEL':
+        from boarding.models import Hostel
+        n.hostel = Hostel.objects.filter(pk=p.get('hostel') or 0).first()
     if n.scope == 'STUDENT':
         q = (p.get('student_q') or '').strip()
         n.student = Student.objects.filter(Q(admission_number__iexact=q) | Q(pk=int(q) if q.isdigit() else 0)).first() if q else None
@@ -65,7 +71,9 @@ def _errors(n, students):
 def compose(request):
     levels = sorted(ClassLevel.objects.all(), key=lambda c: sort_key(c.name))
     ctx = {'levels': levels, 'streams': Stream.objects.select_related('class_level').order_by('class_level__name', 'name'),
-           'exams': Examination.objects.select_related('class_level').order_by('-date', '-pk')[:150], 'paybill': _paybill(), 'post': request.POST}
+           'exams': Examination.objects.select_related('class_level').order_by('-date', '-pk')[:150], 'paybill': _paybill(), 'post': request.POST,
+           'clubs': __import__('welfare.models', fromlist=['Club']).Club.objects.filter(active=True).order_by('name'),
+           'hostels': __import__('boarding.models', fromlist=['Hostel']).Hostel.objects.filter(active=True).order_by('name')}
     if request.method == 'POST':
         n = _notice_from_post(request)
         students = list(services.students_for(n))

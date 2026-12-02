@@ -141,6 +141,12 @@ browser and as an Android app (WebView), and is written in Python / Django with 
   school-registered teachers; login recovery with the M-Pesa code. **Now free for every registered member** (free sign-up);
   the owner can switch paid memberships back on in the library settings.
 
+## v4.3 highlights
+
+* Register a learner and parent in one step (no duplicate parents; siblings linked); up to 3 teachers per class-subject with a
+  Teaching assignments page; clubs with several patrons and attendance; library barcodes, scan desk and staff borrowers;
+  parent messages to a club or hostel; a Back button and unsaved-changes warning on every page.
+
 ## 10. Boarding, welfare and stores
 
 * **Boarding & hostels:** hostels (boys/girls/mixed), rooms and beds, bed allocation with gender and capacity checks,
@@ -162,13 +168,13 @@ browser and as an Android app (WebView), and is written in Python / Django with 
 
 ## 12. Other modules
 
-* Library (books, copies, loans, reservations, fines), facilities and bookings, school calendar, **reports centre**
+* Library (books, copies, loans for learners and staff, reservations, fines, **barcode labels, library cards and a scan desk**), facilities and bookings, school calendar, **reports centre**
   (36 reports in CSV/Excel/PDF), school details and letterhead.
 
 ## 13. Technical
 
 * Python 3.13, Django 5.2, PostgreSQL; ReportLab PDFs; openpyxl Excel; WhiteNoise static files; Gunicorn.
-* 197 automated tests (permissions, school isolation, finance and IPSAS, M-Pesa and bank notifications, analytics,
+* 210 automated tests (permissions, school isolation, finance and IPSAS, M-Pesa and bank notifications, analytics,
   timetable solver, A/B weeks and cover, payroll, loans, P9 and bank files, messaging, fee reminders, bursaries, boarding,
   welfare, stores, groups, AI grounding, trial, transport).
 * A daily cron job (`python manage.py daily_jobs`, included in the Render Blueprint) sends the scheduled fee reminders.

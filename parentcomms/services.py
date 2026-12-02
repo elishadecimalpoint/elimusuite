@@ -18,6 +18,10 @@ def students_for(n):
         return qs.filter(stream_id=n.stream_id) if n.stream_id else qs.none()
     if n.scope == 'CLASS':
         return qs.filter(class_level_id=n.class_level_id) if n.class_level_id else qs.none()
+    if n.scope == 'CLUB':
+        return qs.filter(club_memberships__club_id=n.club_id).distinct() if n.club_id else qs.none()
+    if n.scope == 'HOSTEL':
+        return qs.filter(hostel_allocations__hostel_id=n.hostel_id, hostel_allocations__active=True).distinct() if n.hostel_id else qs.none()
     return qs
 
 
@@ -94,6 +98,16 @@ def staff_to_tag(n, school, students):
         seen.add(key)
         tags.append({'user': ct.teacher.user, 'staff': ct.teacher, 'name': ct.teacher.full_name, 'phone': ct.teacher.phone,
                      'reason': f'Class teacher, {ct.stream}'})
+    group_leads = []
+    if getattr(n, 'club_id', None) and n.scope == 'CLUB':
+        club = n.club
+        group_leads = [(p_, f'Patron, {club.name}') for p_ in ([club.patron] if club.patron else []) + list(club.assistant_patrons.all())]
+    if getattr(n, 'hostel_id', None) and n.scope == 'HOSTEL' and n.hostel.patron:
+        group_leads = [(n.hostel.patron, f'Patron, {n.hostel.name}')]
+    for staff_, why in group_leads:
+        if ('staff', staff_.pk) not in seen:
+            seen.add(('staff', staff_.pk))
+            tags.append({'user': staff_.user, 'staff': staff_, 'name': staff_.full_name, 'phone': staff_.phone, 'reason': why})
     for m in SchoolMembership.objects.filter(school=school, is_active=True).select_related('user').prefetch_related('roles'):
         roles = [LEADER_ROLES[r.code] for r in m.roles.all() if r.code in LEADER_ROLES]
         if not roles:

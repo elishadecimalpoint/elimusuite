@@ -240,8 +240,13 @@ def student_create(request):
             student.admission_number = generate_admission_number()
         student.save()
         form.save_m2m()
+        g_note = form.save_guardian(student)
         AuditEvent.objects.create(user=request.user, action='CREATE', model_name='Student', object_reference=student.admission_number, details='Student profile created')
         messages.success(request, f'Student {student.full_name} was registered successfully.')
+        if g_note:
+            messages.info(request, g_note)
+        if request.POST.get('save_and_add'):
+            return redirect('student_create')
         note = form.save_transport(student, request.user)
         if note:
             messages.info(request, note)
@@ -279,8 +284,11 @@ def student_edit(request, pk):
     form = StudentForm(request.POST or None, request.FILES or None, instance=student)
     if request.method == 'POST' and form.is_valid():
         student = form.save()
+        g_note = form.save_guardian(student)
         AuditEvent.objects.create(user=request.user, action='UPDATE', model_name='Student', object_reference=student.admission_number, details='Student profile updated')
         messages.success(request, f'Changes to {student.full_name} were saved.')
+        if g_note:
+            messages.info(request, g_note)
         note = form.save_transport(student, request.user)
         if note:
             messages.info(request, note)
@@ -548,7 +556,7 @@ def student_import(request):
                         for r in checked:
                             student=Student.objects.create(admission_number=(r['admission'] or generate_admission_number()),first_name=r['first'],middle_name=r['middle'],last_name=r['last'],date_of_birth=r['dob'],gender=r['gender'],class_level=r['level'],stream=r['stream'],admission_date=r['admitted'] or timezone.localdate(),status=r['status'])
                             if r['guardian_name'] and r['guardian_phone']:
-                                guardian=Guardian.objects.filter(phone=r['guardian_phone'],full_name__iexact=r['guardian_name']).first()
+                                from .forms import find_guardian_by_phone; guardian=find_guardian_by_phone(r['guardian_phone'])  # same phone = same parent (siblings)
                                 if not guardian:
                                     guardian=Guardian.objects.create(full_name=r['guardian_name'],relationship=r['guardian_relationship'],phone=r['guardian_phone'],email=r['guardian_email'],address=r['guardian_address'])
                                 student.guardians.add(guardian)

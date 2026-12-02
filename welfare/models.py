@@ -68,7 +68,9 @@ class Club(TenantModel):
     KIND = [('CLUB', 'Club'), ('SOCIETY', 'Society'), ('SPORT', 'Sport / games'), ('MOVEMENT', 'Uniformed movement'), ('OTHER', 'Other')]
     name = models.CharField(max_length=100)
     kind = models.CharField(max_length=9, choices=KIND, default='CLUB')
-    patron = models.ForeignKey(StaffMember, on_delete=models.SET_NULL, null=True, blank=True, related_name='clubs')
+    patron = models.ForeignKey(StaffMember, on_delete=models.SET_NULL, null=True, blank=True, related_name='clubs', verbose_name='Main patron')
+    assistant_patrons = models.ManyToManyField(StaffMember, blank=True, related_name='assisted_clubs', verbose_name='Other patrons',
+                                               help_text='Optional: more teachers who share the club.')
     meeting = models.CharField('Meets', max_length=80, blank=True, help_text='e.g. Wednesdays 4:00 pm, Lab 2')
     description = models.CharField(max_length=255, blank=True)
     active = models.BooleanField(default=True)
@@ -78,6 +80,11 @@ class Club(TenantModel):
 
     def __str__(self):
         return self.name
+
+    @property
+    def patron_names(self):
+        names = [self.patron.full_name] if self.patron else []
+        return names + [p.full_name for p in self.assistant_patrons.all() if p.pk != self.patron_id]
 
 
 class ClubMember(TenantModel):
@@ -98,6 +105,7 @@ class ClubActivity(TenantModel):
     title = models.CharField(max_length=140)
     notes = models.TextField(blank=True)
     attendance = models.PositiveIntegerField(null=True, blank=True)
+    attendees = models.ManyToManyField(Student, blank=True, related_name='club_activities_attended')
 
     class Meta:
         ordering = ['-date']

@@ -6,7 +6,8 @@ from school.models import TenantModel, Student, Stream, ClassLevel, Guardian, Ex
 
 
 class ParentNotice(TenantModel):
-    SCOPE = [('STUDENT', 'One learner'), ('STREAM', 'A stream / class'), ('CLASS', 'A whole grade (all streams)'), ('SCHOOL', 'Whole school')]
+    SCOPE = [('STUDENT', 'One learner'), ('STREAM', 'A stream / class'), ('CLASS', 'A whole grade (all streams)'), ('CLUB', 'A club / society'),
+             ('HOSTEL', 'A hostel (boarders)'), ('SCHOOL', 'Whole school')]
     title = models.CharField(max_length=140)
     include_info = models.BooleanField('Information', default=True)
     info_text = models.TextField(blank=True)
@@ -20,6 +21,8 @@ class ParentNotice(TenantModel):
     student = models.ForeignKey(Student, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     stream = models.ForeignKey(Stream, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     class_level = models.ForeignKey(ClassLevel, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    club = models.ForeignKey('welfare.Club', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    hostel = models.ForeignKey('boarding.Hostel', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     by_sms = models.BooleanField('SMS', default=True)
     by_portal = models.BooleanField('Parent portal', default=True)
     by_email = models.BooleanField('Email', default=False)

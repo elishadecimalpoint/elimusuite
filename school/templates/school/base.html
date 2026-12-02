@@ -35,6 +35,7 @@
   <div class="es-main">
     <header class="es-topbar">
       <button type="button" class="es-iconbtn" id="esMenu" aria-label="Toggle navigation"><svg class="es-ico"><use href="#i-panel"/></svg></button>
+      {% if request.resolver_match.url_name != 'dashboard' %}<button type="button" class="es-iconbtn" id="esBack" aria-label="Back" title="Back"><svg class="es-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>{% endif %}
       <div class="min-w-0"><div class="es-topbar-title">{% block topbar_title %}Workspace{% endblock %}</div><div class="es-topbar-sub d-none d-md-block">{% block breadcrumb %}{% endblock %}</div></div>
       {% if user.is_staff or user.is_superuser %}{% if user_permissions.can_students_view or user_permissions.can_staff_view %}
       <div class="es-search" role="search">

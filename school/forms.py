@@ -8,7 +8,28 @@ class DateInput(forms.DateInput):
 TRIP_CHOICES = [('TWO_WAY', 'Morning and evening'), ('MORNING', 'Morning only'), ('EVENING', 'Evening only')]
 
 
+def phone_key(phone):
+    """Last 9 digits of a Kenyan number, so 0712…, +254712… and 254712… match."""
+    d = ''.join(ch for ch in str(phone or '') if ch.isdigit())
+    return d[-9:] if len(d) >= 9 else d
+
+
+def find_guardian_by_phone(phone):
+    key = phone_key(phone)
+    if len(key) < 9:
+        return None
+    for g in Guardian.objects.filter(phone__endswith=key[-4:]):
+        if phone_key(g.phone) == key:
+            return g
+    return None
+
+
 class StudentForm(forms.ModelForm):
+    g_name = forms.CharField(required=False, max_length=160, label="Parent / guardian's full name")
+    g_phone = forms.CharField(required=False, max_length=30, label='Phone number', help_text='e.g. 0712 345 678. If this number is already registered, the learner is linked to that parent (siblings share one parent record).')
+    g_relationship = forms.ChoiceField(required=False, label='Relationship', choices=[('', '—'), ('Mother', 'Mother'), ('Father', 'Father'), ('Guardian', 'Guardian'), ('Grandparent', 'Grandparent'), ('Sponsor', 'Sponsor'), ('Other', 'Other')])
+    g_email = forms.EmailField(required=False, label='Email (optional)')
+    GUARDIAN_FIELDS = ('g_name', 'g_phone', 'g_relationship', 'g_email')
     uses_transport = forms.BooleanField(required=False, label='Uses school vehicle')
     transport_route = forms.ModelChoiceField(queryset=Stream.objects.none(), required=False, label='Route')
     transport_trip = forms.ChoiceField(choices=TRIP_CHOICES, required=False, initial='TWO_WAY', label='Trips')
@@ -74,7 +95,46 @@ class StudentForm(forms.ModelForm):
         if stream and level and stream.class_level_id != level.id: self.add_error('stream','The selected stream does not belong to the selected class / grade.')
         dob=cleaned.get('date_of_birth'); admitted=cleaned.get('admission_date')
         if dob and admitted and dob > admitted: self.add_error('date_of_birth','Date of birth cannot be after the admission date.')
+        adm = (cleaned.get('admission_number') or '').strip()
+        if adm and Student.objects.filter(admission_number__iexact=adm).exclude(pk=self.instance.pk or 0).exists():
+            self.add_error('admission_number', f'Admission number {adm} is already used by another learner.')
+        first, last = (cleaned.get('first_name') or '').strip(), (cleaned.get('last_name') or '').strip()
+        if first and last and dob and not self.instance.pk and not self.data.get('confirm_duplicate'):
+            twin = Student.objects.filter(first_name__iexact=first, last_name__iexact=last, date_of_birth=dob).first()
+            if twin:
+                self.add_error(None, f'{twin.full_name} ({twin.admission_number}, born {dob:%d %b %Y}) is already registered. '
+                                     'Tick "This is a different learner" below if this is not the same child.')
+                self.duplicate_warning = True
+        name, phone = (cleaned.get('g_name') or '').strip(), (cleaned.get('g_phone') or '').strip()
+        if phone and len(phone_key(phone)) < 9:
+            self.add_error('g_phone', 'Enter a full phone number, e.g. 0712 345 678.')
+        if phone and not name and not find_guardian_by_phone(phone):
+            self.add_error('g_name', "Enter the parent's name (this number is not registered yet).")
+        if name and not phone:
+            self.add_error('g_phone', "Enter the parent's phone number.")
         return cleaned
+
+    def save_guardian(self, student):
+        """Create or link the parent typed on the form. Returns a message or ''."""
+        cd = self.cleaned_data
+        name, phone = (cd.get('g_name') or '').strip(), (cd.get('g_phone') or '').strip()
+        if not phone:
+            return ''
+        g = find_guardian_by_phone(phone)
+        if g:
+            changed = False
+            if cd.get('g_email') and not g.email:
+                g.email, changed = cd['g_email'], True
+            if cd.get('g_relationship') and not g.relationship:
+                g.relationship, changed = cd['g_relationship'], True
+            if changed:
+                g.save()
+            student.guardians.add(g)
+            others = g.students.exclude(pk=student.pk).count()
+            return f'Linked to existing parent {g.full_name} ({g.phone})' + (f', who has {others} other learner(s) in the school.' if others else '.')
+        g = Guardian.objects.create(full_name=name, phone=phone, relationship=cd.get('g_relationship') or '', email=cd.get('g_email') or '')
+        student.guardians.add(g)
+        return f'Parent {g.full_name} registered and linked.'
 
 class GuardianForm(forms.ModelForm):
     class Meta:

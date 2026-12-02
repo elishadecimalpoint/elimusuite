@@ -1,0 +1,13 @@
+{% extends 'school/base.html' %}{% block title %}Library barcodes | ElimuSuite{% endblock %}{% block topbar_title %}Library{% endblock %}{% block breadcrumb %}Library / Barcodes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3"><div><h1 class="page-title">Barcode labels and library cards</h1><p class="page-subtitle">Print on A4 sticker paper (3 × 8 labels). Each book copy's barcode is its accession number; learner cards use the admission number and staff cards the staff number.</p></div>
+<a class="btn btn-primary" href="{% url 'library_desk' %}">Open scan desk</a></div>
+<div class="row g-3"><div class="col-md-6"><form method="get" action="{% url 'library_labels' %}" target="_blank" class="panel"><div class="section-title mb-2">Book labels</div>
+<label class="form-label">Title</label><select name="book" class="form-select mb-2"><option value="">All copies</option>{% for b in books %}<option value="{{ b.pk }}">{{ b.title }}</option>{% endfor %}</select>
+<div class="row g-2 mb-2"><div class="col"><label class="form-label">Accession from</label><input name="acc_from" class="form-control" placeholder="optional"></div><div class="col"><label class="form-label">to</label><input name="acc_to" class="form-control" placeholder="optional"></div></div>
+<button class="btn btn-primary">Print book labels (PDF)</button></form></div>
+<div class="col-md-6"><form method="get" action="{% url 'library_cards' %}" target="_blank" class="panel"><div class="section-title mb-2">Library cards</div>
+<label class="form-label">For</label><select name="who" class="form-select mb-2" onchange="document.getElementById('lvl').disabled=this.value==='staff'"><option value="learners">Learners</option><option value="staff">Staff</option></select>
+<label class="form-label">Class / grade</label><select id="lvl" name="class_level" class="form-select mb-2"><option value="">All classes</option>{% for l in levels %}<option value="{{ l.pk }}">{{ l }}</option>{% endfor %}</select>
+<button class="btn btn-primary">Print cards (PDF)</button></form></div></div>
+{% endblock %}

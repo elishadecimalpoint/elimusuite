@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django import forms
 from django.contrib import messages
+from django.db import transaction
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseForbidden, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -304,15 +305,31 @@ def settings_view(request):
             return redirect(f'{request.path}?tab=grading')
         if action == 'allocation':
             stream = get_object_or_404(Stream, pk=request.POST.get('stream'))
-            for subj in Subject.objects.all():
-                tid = request.POST.get(f'teacher_{subj.pk}')
-                if tid is None:
-                    continue
-                if tid:
-                    SubjectAllocation.objects.update_or_create(stream=stream, subject=subj, defaults={'teacher': get_object_or_404(StaffMember, pk=tid)})
-                else:
-                    SubjectAllocation.objects.filter(stream=stream, subject=subj).delete()
-            messages.success(request, f'Subject teachers saved for {stream}.')
+            problems = []
+            with transaction.atomic():
+                for subj in Subject.objects.all():
+                    tid = request.POST.get(f'teacher_{subj.pk}')
+                    if tid is None:
+                        continue
+                    co_ids = [x for x in (request.POST.get(f'co1_{subj.pk}', ''), request.POST.get(f'co2_{subj.pk}', '')) if x]
+                    if not tid:
+                        if co_ids:
+                            problems.append(f'{subj.name}: choose the main teacher before adding co-teachers.')
+                            continue
+                        SubjectAllocation.objects.filter(stream=stream, subject=subj).delete()
+                        continue
+                    ids = [tid] + co_ids
+                    if len(set(ids)) != len(ids):
+                        problems.append(f'{subj.name}: the same teacher is selected more than once.')
+                        continue
+                    if len(ids) > SubjectAllocation.MAX_TEACHERS:
+                        problems.append(f'{subj.name}: at most {SubjectAllocation.MAX_TEACHERS} teachers.')
+                        continue
+                    a, _ = SubjectAllocation.objects.update_or_create(stream=stream, subject=subj, defaults={'teacher': get_object_or_404(StaffMember, pk=tid)})
+                    a.co_teachers.set(StaffMember.objects.filter(pk__in=co_ids))
+            for p_ in problems:
+                messages.error(request, p_)
+            messages.success(request, f'Subject teachers saved for {stream}.' + (' Some rows were not changed — see the errors.' if problems else ''))
             return redirect(f'{request.path}?tab=teachers&stream={stream.pk}')
         if action == 'papers':
             level = get_object_or_404(ClassLevel, pk=request.POST.get('level'))
@@ -365,7 +382,7 @@ def settings_view(request):
         schemes.append((sc, SchemeForm(instance=sc, prefix=f'g{sc.pk}'), bands))
     streams = Stream.objects.select_related('class_level').order_by('class_level__name', 'name')
     stream = streams.filter(pk=request.GET.get('stream') or 0).first() or streams.first()
-    alloc = {a.subject_id: a.teacher_id for a in SubjectAllocation.objects.filter(stream=stream)} if stream else {}
+    alloc_objs = {a.subject_id: a for a in SubjectAllocation.objects.filter(stream=stream).prefetch_related('co_teachers')} if stream else {}
     stream_subjects = list(Subject.objects.filter(class_level=stream.class_level).distinct().order_by('name')) if stream else []
     if stream and not stream_subjects:
         stream_subjects = list(Subject.objects.order_by('name'))
@@ -395,7 +412,8 @@ def settings_view(request):
     level_subjects = list(Subject.objects.filter(class_level=level).distinct().order_by('name')) if level else []
     return render(request, 'analytics/settings.html', {
         'tab': tab, 'form': form, 'schemes': schemes, 'can_edit': can_edit, 'streams': streams, 'stream': stream,
-        'subject_rows': [(s, alloc.get(s.pk)) for s in stream_subjects], 'staff': StaffMember.objects.filter(active=True).order_by('full_name'),
+        'subject_rows': [(s, alloc_objs[s.pk].teacher_id if s.pk in alloc_objs else None,
+                          ([t.pk for t in alloc_objs[s.pk].co_teachers.all()] + [None, None])[:2] if s.pk in alloc_objs else [None, None]) for s in stream_subjects], 'staff': StaffMember.objects.filter(active=True).order_by('full_name'),
         'levels': levels, 'level': level, 'target_rows': [(s, targets.get(s.pk)) for s in level_subjects], 'target_all': targets.get('all'),
         'presets': [(k, v[0]) for k, v in PRESETS.items()], 'special_grades': SPECIAL_GRADES,
         'paper_rows': paper_rows, 'paper_level': paper_level, 'can_appoint': can_appoint, 'admin_rows': admin_rows, 'cfg': cfg})
@@ -498,3 +516,59 @@ def planner(request):
         grid.append({'term': t, 'rows': rows, 'others': others, 'dates': {code: _default_date(t, code) for code, _ in PLAN_SERIES}})
     return render(request, 'analytics/planner.html', {'years': years, 'year': year, 'grid': grid, 'series': PLAN_SERIES, 'levels': levels,
                                                       'missing_terms': max(0, 3 - len(terms)), 'next_term': len(terms) + 1})
+
+
+@login_required
+def teaching_assignments(request):
+    """Who teaches what: every teacher's classes and subjects (main and co-teacher). Teachers see their own."""
+    from collections import defaultdict
+    is_admin = request_has_permission(request, 'staff.view') or request_has_permission(request, 'analytics.manage')
+    me = StaffMember.objects.filter(user=request.user).first()
+    if not is_admin and not me:
+        raise Http404
+    allocs = SubjectAllocation.objects.select_related('stream__class_level', 'subject', 'teacher').prefetch_related('co_teachers')
+    load = defaultdict(list)
+    for a in allocs:
+        for t in a.all_teachers:
+            load[t].append({'a': a, 'role': 'Main' if t.pk == a.teacher_id else 'Co-teacher'})
+    teacher_id = request.GET.get('teacher') or ''
+    staff = StaffMember.objects.filter(active=True).order_by('full_name')
+    if not is_admin:
+        staff = staff.filter(pk=me.pk)
+        teacher_id = str(me.pk)
+    rows = []
+    for t in staff:
+        if teacher_id and str(t.pk) != teacher_id:
+            continue
+        items = sorted(load.get(t, []), key=lambda x: (x['a'].stream.class_level.name, x['a'].stream.name, x['a'].subject.name))
+        rows.append({'teacher': t, 'items': items, 'streams': len({i['a'].stream_id for i in items})})
+    unassigned = []
+    if is_admin:
+        for st in Stream.objects.select_related('class_level').order_by('class_level__name', 'name'):
+            have = {a.subject_id for a in allocs if a.stream_id == st.pk}
+            missing = [s.name for s in Subject.objects.filter(class_level=st.class_level).distinct().order_by('name') if s.pk not in have]
+            if missing:
+                unassigned.append((st, missing))
+    if request.GET.get('export') == 'xlsx':
+        from io import BytesIO
+        from openpyxl import Workbook
+        from openpyxl.styles import Font
+        wb = Workbook()
+        ws = wb.active
+        ws.title = 'Teaching assignments'
+        ws.append(['Teacher', 'Staff no.', 'Class / grade', 'Stream', 'Subject', 'Role'])
+        for c in ws[1]:
+            c.font = Font(bold=True)
+        for r in rows:
+            for i in r['items']:
+                ws.append([r['teacher'].full_name, r['teacher'].staff_number, str(i['a'].stream.class_level), i['a'].stream.name, i['a'].subject.name, i['role']])
+        for col, w in zip('ABCDEF', (28, 12, 14, 12, 24, 12)):
+            ws.column_dimensions[col].width = w
+        buf = BytesIO()
+        wb.save(buf)
+        resp = HttpResponse(buf.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        resp['Content-Disposition'] = 'attachment; filename="teaching-assignments.xlsx"'
+        return resp
+    return render(request, 'analytics/teaching_assignments.html', {'rows': rows, 'staff': StaffMember.objects.filter(active=True).order_by('full_name') if is_admin else [],
+                                                                    'teacher_id': teacher_id, 'is_admin': is_admin, 'unassigned': unassigned,
+                                                                    'can_edit': request_has_permission(request, 'analytics.manage')})

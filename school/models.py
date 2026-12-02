@@ -511,13 +511,24 @@ class BookCopy(TenantModel):
 
 class Loan(TenantModel):
     copy = models.ForeignKey(BookCopy, on_delete=models.PROTECT, related_name='loans')
-    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='library_loans')
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='library_loans', null=True, blank=True)
+    staff = models.ForeignKey('StaffMember', on_delete=models.PROTECT, related_name='library_loans', null=True, blank=True)
     issued_at = models.DateField(default=timezone.localdate)
     due_date = models.DateField()
     returned_at = models.DateField(null=True, blank=True)
     fine_amount = models.DecimalField(max_digits=9, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     notes = models.TextField(blank=True)
-    def __str__(self): return f'{self.copy} → {self.student}'
+    class Meta:
+        constraints = [models.CheckConstraint(condition=(models.Q(student__isnull=False, staff__isnull=True) | models.Q(student__isnull=True, staff__isnull=False)),
+                                              name='loan_one_borrower')]
+    def __str__(self): return f'{self.copy} → {self.borrower_name}'
+    @property
+    def borrower_name(self): return self.student.full_name if self.student_id else (self.staff.full_name if self.staff_id else '')
+    @property
+    def borrower_detail(self):
+        if self.student_id:
+            return f'{self.student.admission_number} · {self.student.class_level}'
+        return f'Staff {self.staff.staff_number}' if self.staff_id else ''
     @property
     def is_overdue(self): return self.returned_at is None and self.due_date < timezone.localdate()
 

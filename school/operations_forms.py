@@ -58,7 +58,8 @@ class BookCopyForm(BootstrapModelForm):
 class LoanIssueForm(BootstrapModelForm):
     class Meta:
         model = Loan
-        fields = ['copy', 'student', 'issued_at', 'due_date', 'notes']
+        fields = ['copy', 'student', 'staff', 'issued_at', 'due_date', 'notes']
+        labels = {'student': 'Learner', 'staff': 'Or a staff member'}
         widgets = {
             'issued_at': forms.DateInput(attrs={'type': 'date'}),
             'due_date': forms.DateInput(attrs={'type': 'date'}),
@@ -69,9 +70,15 @@ class LoanIssueForm(BootstrapModelForm):
         super().__init__(*args, **kwargs)
         self.fields['copy'].queryset = BookCopy.objects.filter(status='AVAILABLE').select_related('book').order_by('book__title', 'accession_number')
         self.fields['student'].queryset = Student.objects.filter(status='ACTIVE').order_by('last_name', 'first_name')
+        from .models import StaffMember
+        self.fields['staff'].queryset = StaffMember.objects.filter(active=True).order_by('full_name')
+        self.fields['student'].required = False
+        self.fields['staff'].required = False
 
     def clean(self):
         cleaned = super().clean()
+        if bool(cleaned.get('student')) == bool(cleaned.get('staff')):
+            self.add_error('student', 'Choose either a learner or a staff member as the borrower.')
         copy = cleaned.get('copy')
         issued = cleaned.get('issued_at')
         due = cleaned.get('due_date')

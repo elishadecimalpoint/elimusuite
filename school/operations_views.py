@@ -118,7 +118,7 @@ def library_home(request):
         'available_count': BookCopy.objects.filter(status='AVAILABLE').count(),
         'open_loans': Loan.objects.filter(returned_at__isnull=True).count(),
         'overdue_count': Loan.objects.filter(returned_at__isnull=True, due_date__lt=today).count(),
-        'recent_loans': Loan.objects.select_related('copy__book', 'student').order_by('-issued_at')[:10],
+        'recent_loans': Loan.objects.select_related('copy__book', 'student', 'staff').order_by('-issued_at')[:10],
         'copies': BookCopy.objects.select_related('book').order_by('book__title', 'accession_number')[:40],
         'reservations': LibraryReservation.objects.select_related('book', 'student').filter(status='ACTIVE').order_by('reserved_on')[:10],
     })
@@ -171,13 +171,13 @@ def loan_issue(request):
                     loan.save()
                     copy.status = 'BORROWED'
                     copy.save(update_fields=['status', 'updated_at'])
-                    reservation = LibraryReservation.objects.filter(book=copy.book, student=loan.student, status='ACTIVE').order_by('reserved_on', 'pk').first()
+                    reservation = LibraryReservation.objects.filter(book=copy.book, student=loan.student, status='ACTIVE').order_by('reserved_on', 'pk').first() if loan.student_id else None
                     if reservation:
                         reservation.status = 'FULFILLED'
                         reservation.save(update_fields=['status', 'updated_at'])
                         _audit(request, 'LIBRARY_RESERVATION_FULFILLED', 'LibraryReservation', reservation.pk, f'Fulfilled by loan {loan.pk}')
-                    _audit(request, 'LIBRARY_ISSUE', 'Loan', loan.pk, f'{copy.accession_number} issued to {loan.student.admission_number}')
-                    messages.success(request, f'{copy.book.title} ({copy.accession_number}) was issued to {loan.student.full_name}.')
+                    _audit(request, 'LIBRARY_ISSUE', 'Loan', loan.pk, f'{copy.accession_number} issued to {loan.borrower_detail}')
+                    messages.success(request, f'{copy.book.title} ({copy.accession_number}) was issued to {loan.borrower_name}.')
                     return redirect('library_loans')
         except BookCopy.DoesNotExist:
             form.add_error('copy', 'The selected book copy no longer exists.')
@@ -190,7 +190,7 @@ def loan_issue(request):
 
 @staff_required
 def library_loans(request):
-    loans = Loan.objects.select_related('copy__book', 'student').order_by('-issued_at', '-pk')
+    loans = Loan.objects.select_related('copy__book', 'student', 'staff').order_by('-issued_at', '-pk')
     state = request.GET.get('state', 'open')
     query = request.GET.get('q', '').strip()
     if state == 'open':
@@ -200,7 +200,7 @@ def library_loans(request):
     elif state == 'overdue':
         loans = loans.filter(returned_at__isnull=True, due_date__lt=timezone.localdate())
     if query:
-        loans = loans.filter(Q(student__admission_number__icontains=query) | Q(student__first_name__icontains=query) | Q(student__last_name__icontains=query) | Q(copy__book__title__icontains=query) | Q(copy__accession_number__icontains=query))
+        loans = loans.filter(Q(student__admission_number__icontains=query) | Q(student__first_name__icontains=query) | Q(student__last_name__icontains=query) | Q(staff__full_name__icontains=query) | Q(copy__book__title__icontains=query) | Q(copy__accession_number__icontains=query))
     page_obj = Paginator(loans, 30).get_page(request.GET.get('page'))
     return render(request, 'school/library_loans.html', {'loans': page_obj.object_list, 'page_obj': page_obj, 'state': state, 'query': query, 'today': timezone.localdate()})
 

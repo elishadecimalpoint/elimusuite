@@ -50,6 +50,13 @@
 * **Public landing page** at `/` for visitors: what the system does, three steps to start, prices (VAT included), FAQ,
   "Register your school" and WhatsApp / call buttons. Signed-in users still go straight to the dashboard.
 
+## v4.3 additions (see docs/V4.3_AUDIT_AND_IMPLEMENTATION.md)
+* Learner and parent registered together (matched by phone; siblings share one parent; duplicate checks).
+* Up to three teachers per class-subject; Teaching assignments page.
+* Clubs: several patrons, attendance per member, membership and participation reports.
+* Library: barcode labels and cards, scan desk (USB scanner or phone camera), staff borrowers, overdue / history / usage reports.
+* Parent messages to a club or hostel; Back button and unsaved-changes warning on every page.
+
 ## Upgrade
 ```
 python manage.py migrate

@@ -4,6 +4,7 @@ from . import views as v, marks_views as mv
 
 urlpatterns = [
     path('analytics/', v.home, name='analytics_home'),
+    path('teaching-assignments/', v.teaching_assignments, name='teaching_assignments'),
     path('assessments/<int:pk>/enter/', mv.marks_entry, name='marks_entry'),
     path('analytics/exam/<int:pk>/', v.exam_analysis, name='analytics_exam'),
     path('analytics/exam/<int:pk>/slip/<int:sid>/', v.slip, name='analytics_slip'),
