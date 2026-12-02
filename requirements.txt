@@ -11,3 +11,4 @@ qrcode>=7.4             # verification QR codes
 cryptography>=43        # encrypts M-Pesa credentials at rest
 django-storages[s3]>=1.14  # optional: S3-compatible upload storage (USE_S3=1)
 pypdf>=4.0              # merging report forms
+python-docx>=1.1          # reading Word curriculum designs and notes (AI questions)
