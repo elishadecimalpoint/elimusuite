@@ -2,7 +2,7 @@
 {% block title %}Enter marks · {{ exam.name }}{% endblock %}{% block topbar_title %}Enter marks{% endblock %}
 {% block extra_head %}{% include "analytics/_style.html" %}<style>.mk input{width:92px;text-align:right}.mk select{width:92px}.mk td{vertical-align:middle}</style>{% endblock %}
 {% block content %}
-<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'examination_list' %}">Assessments</a> · {{ exam.class_level.name }}</div><h1 class="es-h1">{{ exam.name }} — enter marks</h1>
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'assessment_home' %}">Assessments</a> · {{ exam.class_level.name }}</div><h1 class="es-h1">{{ exam.name }} — enter marks</h1>
 <p class="muted mb-0">{{ exam.term.name }} {{ exam.academic_year.name }} · <b>{{ exam.get_component_mode_display }}</b>{% if mode == 'BOTH' %}: written {{ exam.written_weight }}% (out of {{ exam.maximum_marks }}) + project {{ exam.project_weight }}% (out of {{ exam.project_maximum }}){% elif mode == 'PROJECT' %} (out of {{ exam.project_maximum }}){% else %} · default out of {{ exam.maximum_marks }} — each subject teacher can set their own “out of” below{% endif %}</p></div>
 <div class="d-flex flex-wrap gap-2">{% if user_permissions.can_analytics_view %}<a class="btn btn-soft" href="{% url 'analytics_exam' exam.pk %}">Analysis</a>{% endif %}</div></div>
 

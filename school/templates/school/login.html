@@ -16,6 +16,11 @@
       <button class="btn btn-primary w-100 py-3" type="submit">Sign in to ElimuSuite <span class="ms-1">→</span></button>
     </form>
     <div class="mt-4 p-3 rounded" style="background:#ecfdf3"><div class="fw-semibold">New to ElimuSuite?</div><div class="small muted mb-2">Use the full system with your own school's real data, free for {{ trial_days|default:30 }} days. No demo, no payment now.</div><a class="btn btn-success w-100" href="{% url 'school_register' %}">Start your free trial →</a></div>
+    <div class="mt-4"><div class="small fw-semibold mb-2">Need help signing in?</div>
+      <div class="d-flex gap-2">
+        <a class="btn flex-fill py-2 fw-semibold text-white" style="background:#25d366" href="{{ support.wa_link }}?text={{ 'Hello ElimuSuite, I need help signing in.'|urlencode }}" target="_blank" rel="noopener">WhatsApp us</a>
+        <a class="btn flex-fill py-2 fw-semibold text-white" style="background:#2563eb" href="{{ support.tel_link }}">Call us</a>
+      </div><div class="small muted mt-1 text-center">{{ support.whatsapp }}</div></div>
     <div class="mt-3 muted" style="font-size:11px">Your school data should only be accessed by authorised users.</div>
   </div>
 </section></div>

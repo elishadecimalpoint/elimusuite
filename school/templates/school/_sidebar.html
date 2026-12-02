@@ -6,7 +6,8 @@
 {% navlink 'tt_list' 'Timetable generator' 'grid' p.can_timetable_manage 'tt_list,tt_setup,tt_generate,tt_view,tt_summary' %}
 {% navlink 'tt_cover' 'Cover planner' 'users' p.can_timetable_manage 'tt_cover*' %}{% if not p.can_timetable_manage %}{% navlink 'my_timetable' 'My timetable' 'grid' p.can_timetable_view 'my_timetable' %}{% endif %}
 {% if p.can_attendance_manage %}{% navlink 'attendance_register' 'Attendance' 'clipboard' True 'attendance*' %}{% else %}{% navlink 'attendance_report' 'Attendance' 'clipboard' p.can_attendance_view 'attendance*' %}{% endif %}
-{% navlink 'examination_list' 'Assessments' 'clipboard-check' p.can_exams_view 'examination*,subject_paper*' %}
+{% navlink 'assessment_home' 'Assessments' 'clipboard-check' p.can_exams_view 'assessment_home,examination_marks,examination_results,marks_entry' %}
+{% navlink 'examination_list' 'Manage exams' 'settings' p.can_exams_create 'examination_list,examination_create,examination_edit,subject_paper*,analytics_planner' %}
 {% navlink 'analytics_home' 'Exam analytics' 'chart' p.can_analytics_view 'analytics_*' %}
 {% navlink 'lessonplan_list' 'Lesson plans' 'notebook' p.can_lessonplans_manage|default:p.can_lessonplans_review 'lessonplan*' %}
 {% navlink 'classwork_list' 'Class work' 'book-open' p.can_classwork_manage 'classwork*' %}
@@ -23,9 +24,9 @@
 {% navlink 'guardian_list' 'Parents & guardians' 'heart' p.can_guardians_view 'guardian*' %}
 {% navlink 'staff_list' 'Staff' 'staff' p.can_staff_view 'staff*' %}
 {% navlink 'register_teacher' 'Register teachers' 'user-plus' p.can_teachers_register 'register_teacher' %}
-{% navlink 'leave_list' 'Leave' 'plane' p.can_leave_request 'leave*' %}
+{% navlink 'leave_list' 'Permissions' 'plane' p.can_leave_request 'leave*' %}
 {% if not p.can_payroll_view %}{% navlink 'my_payslips' 'My payslips' 'banknote' p.can_leave_request 'my_payslips' %}{% endif %}
-{% navlink 'message_inbox' 'Messages' 'send' p.can_messages_use 'message*,announcement*,sms*' %}
+{% navlink 'message_inbox' 'Communication' 'send' p.can_messages_use 'message*,announcement*,sms*' %}
 {% navlink 'parent_notice_list' 'Message parents' 'users' p.can_parents_message 'parent_notice*' %}
 {% navlink 'notice_inbox' 'Notices' 'info' p.can_messages_use 'notice_inbox' %}
 {% if p.can_discipline_view or p.can_health_view or p.can_clubs_view or p.can_boarding_view %}<div class="es-nav-label">Welfare & boarding</div>{% endif %}
@@ -87,7 +88,7 @@
 {% navlink 'my_timetable' 'Timetable' 'grid' True 'my_timetable' %}
 {% navlink 'portal_fees' 'Fees & M-Pesa' 'phone' True 'portal_fees*' %}
 {% navlink 'notice_inbox' 'Notices from school' 'info' True 'notice_inbox' %}
-{% navlink 'message_inbox' 'Messages' 'send' True 'message*' %}
+{% navlink 'message_inbox' 'Communication' 'send' True 'message*' %}
 {% navlink 'resource_home' 'ElimuSuite Repository' 'library' True 'resource_*' %}
 {% navlink 'help_support' 'Help & support' 'phone' True 'help_support' %}
 {% endif %}{% endwith %}

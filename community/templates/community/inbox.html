@@ -1,7 +1,7 @@
 {% extends "school/base.html" %}
-{% block title %}Messages · ElimuSuite{% endblock %}{% block topbar_title %}Messages{% endblock %}
+{% block title %}Communication · ElimuSuite{% endblock %}{% block topbar_title %}Communication{% endblock %}
 {% block content %}
-<div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Messages</h1></div>
+<div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Communication</h1><p class="muted mb-0">Messages, announcements and SMS</p></div>
 <div class="d-flex gap-2">{% if user_permissions.can_announcements_view %}<a class="btn btn-soft" href="{% url 'announcement_list' %}">Announcements</a>{% endif %}{% if user_permissions.can_sms_manage %}<a class="btn btn-soft" href="{% url 'sms_compose' %}">SMS</a>{% endif %}
 <a class="btn btn-primary d-flex align-items-center gap-2" href="{% url 'message_new' %}"><svg class="es-ico"><use href="#i-plus"/></svg>New message</a></div></div>
 <div class="es-card">{% for r in rows %}<a href="{% url 'message_thread' r.c.pk %}" class="d-flex gap-3 p-3 text-decoration-none border-bottom" style="color:inherit">

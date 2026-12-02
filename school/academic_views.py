@@ -21,6 +21,17 @@ def staff_required(view):
 
 @login_required
 @staff_required
+def assessment_home(request):
+    """Assessments (day-to-day): pick an assessment to enter marks or see results. Setting up exams is under Manage exams."""
+    exams = Examination.objects.select_related('academic_year', 'term', 'class_level').annotate(mark_count=Count('marks')).order_by('-academic_year__start_date', '-date', 'name')
+    q = (request.GET.get('q') or '').strip()
+    if q:
+        exams = exams.filter(Q(name__icontains=q) | Q(class_level__name__icontains=q))
+    return render(request, 'school/assessment_home.html', {'examinations': exams, 'q': q})
+
+
+@login_required
+@staff_required
 def examination_list(request):
     exams = Examination.objects.select_related('academic_year','term','class_level').annotate(mark_count=Count('marks')).order_by('-academic_year__start_date','-date','name')
     return render(request, 'school/examination_list.html', {'examinations': exams})

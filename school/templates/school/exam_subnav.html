@@ -1,6 +1,6 @@
 <div class="exam-subnav mb-4" aria-label="CBE assessment navigation">
-  <a class="{% if request.resolver_match.url_name == 'examination_list' or request.resolver_match.url_name == 'examination_results' or request.resolver_match.url_name == 'examination_marks' %}active{% endif %}" href="{% url 'examination_list' %}">⌂ &nbsp; Assessments</a>
-  <a class="{% if request.resolver_match.url_name == 'examination_list' %}active{% endif %}" href="{% url 'examination_list' %}">⚙ &nbsp; Manage Assessments</a>
+  <a class="{% if request.resolver_match.url_name == 'assessment_home' or request.resolver_match.url_name == 'examination_results' or request.resolver_match.url_name == 'examination_marks' %}active{% endif %}" href="{% url 'assessment_home' %}">⌂ &nbsp; Assessments</a>
+  {% if user_permissions.can_exams_create %}<a class="{% if request.resolver_match.url_name == 'examination_list' or request.resolver_match.url_name == 'examination_edit' %}active{% endif %}" href="{% url 'examination_list' %}">⚙ &nbsp; Manage exams</a>{% endif %}
   {% if user_permissions.can_exams_create %}<a class="{% if request.resolver_match.url_name == 'examination_create' %}active{% endif %}" href="{% url 'examination_create' %}">＋ &nbsp; Create Assessment</a>{% endif %}
   <a href="{% url 'academic_setup' %}#grading">↗ &nbsp; Achievement Levels / Rubrics</a>
   {% if user_permissions.can_exams_create %}<a class="{% if 'subject_paper_ratio' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'subject_paper_ratio_list' %}">▥ &nbsp; Subject Paper Ratios</a>{% endif %}

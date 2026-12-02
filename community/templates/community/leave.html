@@ -1,7 +1,7 @@
 {% extends "school/base.html" %}
-{% block title %}Leave · ElimuSuite{% endblock %}{% block topbar_title %}Leave{% endblock %}
+{% block title %}Permissions · ElimuSuite{% endblock %}{% block topbar_title %}Permissions{% endblock %}
 {% block content %}
-<div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Leave</h1><p class="muted mb-0">Request leave, track your balance{% if approver %}, and approve requests from staff{% endif %}.</p></div></div>
+<div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Permissions</h1><p class="muted mb-0">Ask for permission to be away (leave), track your balance{% if approver %}, and approve requests from staff{% endif %}.</p></div></div>
 <div class="row g-3"><div class="col-xl-8">
 {% if approver %}<div class="es-card mb-3"><div class="es-card-head"><h2>Awaiting your decision</h2></div><div class="table-responsive"><table class="table align-middle">
 <thead><tr><th>Staff</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason / relief</th><th></th></tr></thead>
