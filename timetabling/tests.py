@@ -278,3 +278,32 @@ class ABWeekAndCoverTests(TTBase):
             self.assertTrue(Substitution.objects.filter(notified=True).exists())
         r = self.client.get(reverse('tt_cover_slips') + f'?date={d}')
         self.assertEqual(r['Content-Type'], 'application/pdf')
+
+
+class TimetableMenuTests(TTBase):
+    def test_menu_routes_to_master_class_teacher_and_summary(self):
+        with self.ctx():
+            generate(self.tt, time_limit=5, seed=3)
+        self.staff('dos1', 'school-admin')
+        page = self.client.get(reverse('tt_browse'))
+        self.assertContains(page, 'Master timetable')
+        self.assertContains(page, 'Teacher 0')
+        b = reverse('tt_browse')
+        self.assertRedirects(self.client.get(b, {'go': 1, 'tt': self.tt.pk, 'type': 'master'}), reverse('tt_summary', args=[self.tt.pk]) + '?mode=classes', fetch_redirect_response=False)
+        r = self.client.get(b, {'go': 1, 'tt': self.tt.pk, 'type': 'class', 'id': self.streams[1].pk})
+        self.assertEqual(r.url, reverse('tt_view', args=[self.tt.pk]) + f'?kind=class&id={self.streams[1].pk}')
+        r = self.client.get(b, {'go': 1, 'tt': self.tt.pk, 'type': 'teacher', 'id': self.teachers[2].pk})
+        self.assertEqual(self.client.get(r.url).status_code, 200)
+        r = self.client.get(b, {'go': 1, 'tt': self.tt.pk, 'type': 'summary'}, follow=True)
+        self.assertContains(r, 'Timetable summary')
+        self.assertContains(r, 'Teacher 5')
+        self.assertContains(r, 'Generator')  # sidebar dropdown items
+        self.assertContains(r, 'Planner')
+
+    def test_teacher_sees_only_published(self):
+        self.staff('tch1', 'teacher')
+        self.assertContains(self.client.get(reverse('tt_browse')), 'not published a timetable yet')
+        self.assertEqual(self.client.get(reverse('tt_load', args=[self.tt.pk])).status_code, 302)
+        with self.ctx():
+            Timetable.objects.filter(pk=self.tt.pk).update(status='PUBLISHED')
+        self.assertContains(self.client.get(reverse('tt_browse')), 'Class timetable')

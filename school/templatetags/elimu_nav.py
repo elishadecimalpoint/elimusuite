@@ -22,6 +22,13 @@ def navlink(context, url_name, label, icon, allowed=True, match=''):
                        url, 'active' if active else '', icon, label)
 
 
+@register.simple_tag(takes_context=True)
+def navgroup_open(context, match):
+    request = context.get('request')
+    current = getattr(getattr(request, 'resolver_match', None), 'url_name', '') or ''
+    return 'open' if any(current == p or (p.endswith('*') and current.startswith(p[:-1])) for p in match.split(',') if p) else ''
+
+
 @register.filter
 def get_item(mapping, key):
     try:

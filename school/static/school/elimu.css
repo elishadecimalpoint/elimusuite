@@ -174,3 +174,13 @@ textarea.es-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, m
 .es-pdf-open { display: none; }
 .in-app .es-pdf-open { display: flex; }
 .in-app .es-search .es-kbd { display: none; }
+
+/* collapsible sidebar group (Timetable → Timetables / Generator / Planner) */
+.es-navgroup > summary { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; color: var(--es-ink-2); cursor: pointer; list-style: none; user-select: none; }
+.es-navgroup > summary::-webkit-details-marker { display: none; }
+.es-navgroup > summary:hover { background: var(--es-hover); color: var(--es-ink); }
+.es-navgroup > summary .es-chev { margin-left: auto; width: 16px; height: 16px; transition: transform .15s; }
+.es-navgroup[open] > summary .es-chev { transform: rotate(180deg); }
+.es-navgroup[open] > summary { color: var(--es-ink); font-weight: 600; }
+.es-navsub { margin: 2px 0 4px 18px; padding-left: 8px; border-left: 1px solid var(--es-line, #e5e7eb); }
+.es-navsub a { padding: 6px 10px; font-size: 14px; }

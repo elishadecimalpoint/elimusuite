@@ -1,0 +1,25 @@
+{% extends 'school/base.html' %}{% block title %}Timetables | ElimuSuite{% endblock %}{% block topbar_title %}Timetables{% endblock %}{% block breadcrumb %}Timetable / Timetables{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Timetable</div><h1 class="es-h1">Timetables</h1>
+<p class="muted mb-0">Choose what to open: the master timetable for the whole school, one class, one teacher, or the summary of lessons per teacher and class.</p></div>
+{% if can_manage %}<div class="d-flex gap-2"><a class="btn btn-soft" href="{% url 'tt_list' %}">Generator</a><a class="btn btn-soft" href="{% url 'tt_cover' %}">Planner</a></div>{% endif %}</div>
+{% if not chosen %}
+<div class="es-card es-card-body">{% if can_manage %}No timetable has been made yet. <a href="{% url 'tt_list' %}">Open the generator</a> to build one.{% else %}The school has not published a timetable yet.{% endif %}
+{% if manual_lessons %} <a href="{% url 'timetable' %}">See the lesson list</a>.{% endif %}</div>
+{% else %}
+<form method="get" class="es-card es-card-body" id="ttPick" style="max-width:720px"><input type="hidden" name="go" value="1">
+{% if timetables|length > 1 %}<div class="mb-3"><label class="form-label fw-semibold">Timetable</label><select name="tt" class="form-select">{% for t in timetables %}<option value="{{ t.pk }}" {% if t.pk == chosen.pk %}selected{% endif %}>{{ t.name }}{% if t.status == 'PUBLISHED' %} — published{% else %} — draft{% endif %}</option>{% endfor %}</select></div>{% else %}<input type="hidden" name="tt" value="{{ chosen.pk }}">{% endif %}
+<div class="mb-3"><label class="form-label fw-semibold">What do you want to see?</label>
+<div class="row g-2">{% for v, l in types %}<div class="col-sm-6"><label class="es-card es-card-body d-flex gap-2 align-items-center mb-0" style="cursor:pointer;padding:12px"><input class="form-check-input mt-0" type="radio" name="type" value="{{ v }}" {% if v == kind %}checked{% endif %}><span>{{ l }}</span></label></div>{% endfor %}</div></div>
+<div class="mb-3 pick" data-for="class"><label class="form-label fw-semibold">Class</label><select class="form-select" data-name="id">{% for s in streams %}<option value="{{ s.pk }}" {% if oid == s.pk|stringformat:"s" %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+<div class="mb-3 pick" data-for="teacher"><label class="form-label fw-semibold">Teacher</label><select class="form-select" data-name="id">{% for t in teachers %}<option value="{{ t.pk }}" {% if oid == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.full_name }}</option>{% empty %}<option value="">No teachers in this timetable yet</option>{% endfor %}</select></div>
+<button class="btn btn-primary">Open</button>{% if manual_lessons %} <a class="btn btn-link" href="{% url 'timetable' %}">Lesson list</a>{% endif %}
+</form>
+<script>
+(function(){var f=document.getElementById('ttPick');function sync(){var k=(f.querySelector('input[name=type]:checked')||{}).value;
+f.querySelectorAll('.pick').forEach(function(d){var on=d.getAttribute('data-for')===k;d.style.display=on?'':'none';var s=d.querySelector('select');if(on)s.setAttribute('name','id');else s.removeAttribute('name');});}
+f.addEventListener('change',function(e){if(e.target.name==='type')sync();});sync();
+var t=f.querySelector('select[name=tt]');if(t)t.addEventListener('change',function(){location.href='?tt='+t.value+'&type='+((f.querySelector('input[name=type]:checked')||{}).value||'master');});})();
+</script>
+{% endif %}
+{% endblock %}

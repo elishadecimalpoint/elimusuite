@@ -1,8 +1,10 @@
 from django.urls import path
-from . import views, cover
+from . import views, cover, browse
 
 urlpatterns = [
     path('timetables/', views.tt_list, name='tt_list'),
+    path('timetables/browse/', browse.tt_browse, name='tt_browse'),
+    path('timetables/<int:pk>/load/', browse.tt_load, name='tt_load'),
     path('timetables/cover/', cover.cover_planner, name='tt_cover'),
     path('timetables/cover/slips.pdf', cover.cover_slips, name='tt_cover_slips'),
     path('timetables/mine/', views.my_timetable, name='my_timetable'),
