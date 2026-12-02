@@ -11,7 +11,7 @@ EXEMPT_PREFIXES = (
     '/accounts/login/', '/accounts/logout/', '/schools/register/', '/schools/pending/',
     '/schools/select/', '/schools/no-access/', '/admin/', '/static/', '/media/',
     '/favicon.ico', '/favicon.svg', '/health/', '/verify/', '/payments/callback/', '/apply/', '/manifest.webmanifest', '/sw.js', '/.well-known/',
-    '/resources/', '/membership/', '/payments/library/', '/groups/', '/help/', '/jobs/',
+    '/resources/', '/membership/', '/payments/library/', '/groups/', '/help/', '/jobs/', '/api/',
 )
 
 

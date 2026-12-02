@@ -50,6 +50,44 @@ def _fine_for(loan, school):
     return (rate * days).quantize(Decimal('0.01')), days
 
 
+def process_scan(code, who, user, school):
+    """One scan at the desk. `who` is the current borrower (Student / StaffMember / None).
+    Returns (borrower after the scan, message, tone). Used by the web desk and the mobile app."""
+    kind, obj = _lookup(code)
+    note, tone = '', 'info'
+    if kind in ('student', 'staff'):
+        if kind == 'student' and obj.status != 'ACTIVE':
+            return who, f'{obj.full_name} is not an active learner.', 'error'
+        return obj, f'Borrower: {obj.full_name}. Now scan the books.', 'info'
+    if kind == 'copy':
+        open_loan = Loan.objects.select_related('student', 'staff').filter(copy=obj, returned_at__isnull=True).first()
+        if open_loan:
+            with transaction.atomic():
+                fine, days = _fine_for(open_loan, school)
+                open_loan.returned_at, open_loan.fine_amount = timezone.localdate(), fine
+                open_loan.save(update_fields=['returned_at', 'fine_amount', 'updated_at'])
+                if obj.status == 'BORROWED':
+                    obj.status = 'AVAILABLE'
+                    obj.save(update_fields=['status', 'updated_at'])
+                AuditEvent.objects.create(user=user, action='LIBRARY_RETURN', model_name='Loan', object_reference=str(open_loan.pk), details=f'Scan return {obj.accession_number}; fine={fine}')
+            note = f'Returned: {obj.book.title} ({obj.accession_number}) from {open_loan.borrower_name}.' + (f' {days} day(s) late — fine KES {fine:,.2f}.' if days else ' On time.')
+            return who, note, ('warning' if days else 'success')
+        if not who:
+            return who, f'{obj.book.title} ({obj.accession_number}) is in the library. Scan a learner or staff card first to issue it.', 'error'
+        if obj.status != 'AVAILABLE':
+            return who, f'{obj.accession_number} is marked {obj.get_status_display().lower()} and cannot be issued.', 'error'
+        with transaction.atomic():
+            loan = Loan.objects.create(copy=obj, student=who if isinstance(who, Student) else None, staff=who if isinstance(who, StaffMember) else None,
+                                       issued_at=timezone.localdate(), due_date=timezone.localdate() + timedelta(days=LOAN_DAYS))
+            obj.status = 'BORROWED'
+            obj.save(update_fields=['status', 'updated_at'])
+            if isinstance(who, Student):
+                LibraryReservation.objects.filter(book=obj.book, student=who, status='ACTIVE').update(status='FULFILLED')
+            AuditEvent.objects.create(user=user, action='LIBRARY_ISSUE', model_name='Loan', object_reference=str(loan.pk), details=f'Scan issue {obj.accession_number} to {loan.borrower_detail}')
+        return who, f'Issued: {obj.book.title} ({obj.accession_number}) to {who.full_name}, due {loan.due_date:%a %d %b}.', 'success'
+    return who, f'"{(code or "").strip()[:40]}" was not found as a book, learner admission number or staff number.', 'error'
+
+
 @permission_required('library.manage')
 def desk(request):
     school = getattr(request, 'current_school', None)
@@ -59,45 +97,11 @@ def desk(request):
             request.session.pop('lib_borrower', None)
             return redirect('library_desk')
         code = request.POST.get('code', '')
-        kind, obj = _lookup(code)
-        note, tone = '', 'info'
-        if kind in ('student', 'staff'):
-            if kind == 'student' and obj.status != 'ACTIVE':
-                note, tone = f'{obj.full_name} is not an active learner.', 'error'
-            else:
-                request.session['lib_borrower'] = (kind, obj.pk)
-                note = f'Borrower: {obj.full_name}. Now scan the books.'
-        elif kind == 'copy':
-            open_loan = Loan.objects.select_related('student', 'staff').filter(copy=obj, returned_at__isnull=True).first()
-            if open_loan:
-                with transaction.atomic():
-                    fine, days = _fine_for(open_loan, school)
-                    open_loan.returned_at, open_loan.fine_amount = timezone.localdate(), fine
-                    open_loan.save(update_fields=['returned_at', 'fine_amount', 'updated_at'])
-                    if obj.status == 'BORROWED':
-                        obj.status = 'AVAILABLE'
-                        obj.save(update_fields=['status', 'updated_at'])
-                    AuditEvent.objects.create(user=request.user, action='LIBRARY_RETURN', model_name='Loan', object_reference=str(open_loan.pk), details=f'Scan return {obj.accession_number}; fine={fine}')
-                note = f'Returned: {obj.book.title} ({obj.accession_number}) from {open_loan.borrower_name}.' + (f' {days} day(s) late — fine KES {fine:,.2f}.' if days else ' On time.')
-                tone = 'warning' if days else 'success'
-            else:
-                who = _borrower(request)
-                if not who:
-                    note, tone = f'{obj.book.title} ({obj.accession_number}) is in the library. Scan a learner or staff card first to issue it.', 'error'
-                elif obj.status != 'AVAILABLE':
-                    note, tone = f'{obj.accession_number} is marked {obj.get_status_display().lower()} and cannot be issued.', 'error'
-                else:
-                    with transaction.atomic():
-                        loan = Loan.objects.create(copy=obj, student=who if isinstance(who, Student) else None, staff=who if isinstance(who, StaffMember) else None,
-                                                   issued_at=timezone.localdate(), due_date=timezone.localdate() + timedelta(days=LOAN_DAYS))
-                        obj.status = 'BORROWED'
-                        obj.save(update_fields=['status', 'updated_at'])
-                        if isinstance(who, Student):
-                            LibraryReservation.objects.filter(book=obj.book, student=who, status='ACTIVE').update(status='FULFILLED')
-                        AuditEvent.objects.create(user=request.user, action='LIBRARY_ISSUE', model_name='Loan', object_reference=str(loan.pk), details=f'Scan issue {obj.accession_number} to {loan.borrower_detail}')
-                    note, tone = f'Issued: {obj.book.title} ({obj.accession_number}) to {who.full_name}, due {loan.due_date:%a %d %b}.', 'success'
+        who, note, tone = process_scan(code, _borrower(request), request.user, school)
+        if who is None:
+            request.session.pop('lib_borrower', None)
         else:
-            note, tone = f'"{code.strip()[:40]}" was not found as a book, learner admission number or staff number.', 'error'
+            request.session['lib_borrower'] = ('student' if isinstance(who, Student) else 'staff', who.pk)
         log = ([{'t': timezone.localtime().strftime('%H:%M'), 'msg': note, 'tone': tone}] + log)[:15]
         request.session['lib_log'] = log
         return redirect('library_desk')

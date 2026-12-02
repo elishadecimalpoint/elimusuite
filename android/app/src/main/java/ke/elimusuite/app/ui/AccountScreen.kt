@@ -1,0 +1,107 @@
+package ke.elimusuite.app.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import ke.elimusuite.app.BuildConfig
+import ke.elimusuite.app.data.Elimu
+
+@Composable
+fun AccountScreen(padding: PaddingValues, onSignedOut: () -> Unit) {
+    val me by Elimu.me.collectAsState()
+    val outbox by Elimu.outbox.items.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var confirm by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    val m = me ?: return
+    LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            Column(Modifier.padding(20.dp)) {
+                Text(m.user.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(m.user.username + (if (m.user.email.isNotBlank()) " · ${m.user.email}" else ""), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(m.roles.joinToString(", "), modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        item { SectionTitle("School") }
+        items(m.schools) { s ->
+            Panel(onClick = if (s.id != m.school.id) ({ scope.launch { runCatching { Elimu.switchSchool(s.id) }.onFailure { status = it.message } } }) else null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Filled.School, Brand)
+                    Text(s.name, modifier = Modifier.weight(1f).padding(start = 12.dp), fontWeight = if (s.id == m.school.id) FontWeight.SemiBold else FontWeight.Normal)
+                    if (s.id == m.school.id) Icon(Icons.Filled.CheckCircle, "Current school", tint = Ok) else Text("Switch", color = Info)
+                }
+            }
+        }
+        item { SectionTitle("Offline work") }
+        item {
+            Panel(onClick = { scope.launch { val n = Elimu.outbox.flush(); status = if (n > 0) "Sent $n item(s)." else if (Elimu.outbox.items.value.isEmpty()) "Everything is sent." else "Still waiting for network." } }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Filled.Sync, if (outbox.isEmpty()) Ok else Warn)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(if (outbox.isEmpty()) "Everything is sent" else "${outbox.size} waiting to send", fontWeight = FontWeight.SemiBold)
+                        Text("Attendance, marks, gate scans and payments saved without network are sent automatically.", fontSize = 13.sp,
+                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        items(outbox) { o ->
+            Text("• ${o.label}" + (o.error?.let { " — $it" } ?: ""), fontSize = 13.sp, color = if (o.error != null) Bad else MaterialTheme.colorScheme.onSurface,
+                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp))
+        }
+        if (status != null) item { Text(status!!, modifier = Modifier.padding(20.dp), color = Info) }
+        item { SectionTitle("Help") }
+        item {
+            Panel(onClick = { Files.whatsapp(context, m.support.whatsapp) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) { IconBadge(Icons.Filled.Chat, Ok); Text("WhatsApp ElimuSuite support", Modifier.padding(start = 12.dp)) }
+            }
+        }
+        item {
+            Panel(onClick = { Files.dial(context, m.support.phone) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) { IconBadge(Icons.Filled.Call, Info); Text("Call ElimuSuite support", Modifier.padding(start = 12.dp)) }
+            }
+        }
+        item {
+            Panel(onClick = { confirm = true }) {
+                Row(verticalAlignment = Alignment.CenterVertically) { IconBadge(Icons.Filled.Logout, Bad); Text("Sign out", Modifier.padding(start = 12.dp), color = Bad) }
+            }
+        }
+        item { Text("ElimuSuite for Android ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(20.dp)) }
+    }
+    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Sign out?") },
+        text = { Text(if (outbox.isEmpty()) "You will need your password to sign in again." else "${outbox.size} item(s) saved offline have not been sent yet and will be lost.") },
+        confirmButton = { TextButton(onClick = { confirm = false; scope.launch { Elimu.signOut(); onSignedOut() } }) { Text("Sign out", color = Bad) } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } })
+}

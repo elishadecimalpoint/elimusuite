@@ -188,6 +188,7 @@ urlpatterns = [
     path('', include('gate.urls')),
     path('', include('portfolio.urls')),
     path('', include('safeguard.urls')),
+    path('', include('mobileapi.urls')),
 ]
 
 
