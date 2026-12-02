@@ -1,23 +1,27 @@
-# Render Blueprint using a free Neon PostgreSQL database (New → Blueprint on Render picks up render.yaml).
-# The Render-managed database version is in render.renderdb.yaml.
+# FREE Render Blueprint (no card needed) using a free Neon PostgreSQL database — for testing and demonstrations.
+# Limits of the free plan: the site sleeps after 15 minutes without visitors (about 50 s to wake), uploaded files
+# (logos, photos, class work) are lost on each deploy/restart, and there is no cron job for automatic fee reminders.
+# For a live school use render.paid.yaml (rename it to render.yaml) — it adds a disk for uploads and the daily job.
 services:
   - type: web
     name: elimusuite
     runtime: python
     region: frankfurt
-    plan: starter               # free instances sleep; use a paid plan for schools
+    plan: free
     buildCommand: ./build.sh
     startCommand: gunicorn config.wsgi:application -c gunicorn.conf.py
     healthCheckPath: /health/
-    disk:                       # persistent uploads (logos, class work, admissions). Or set USE_S3=1.
-      name: media
-      mountPath: /var/data/media
-      sizeGB: 5
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.1
       - key: DATABASE_URL
-        sync: false               # paste the Neon pooled connection string in the Render dashboard when asked
+        sync: false               # paste the Neon pooled connection string when Render asks
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false               # your owner (platform administrator) login name, e.g. owner
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false               # a strong password (10+ characters)
       - key: DATABASE_SSL
         value: "1"
       - key: DB_CONN_MAX_AGE
@@ -29,39 +33,10 @@ services:
       - key: FIELD_ENCRYPTION_KEY
         generateValue: true
       - key: DJANGO_ALLOWED_HOSTS
-        value: elimusuite.onrender.com,www.elimusuite.co.ke
+        value: elimusuite.onrender.com
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
-        value: https://elimusuite.onrender.com,https://www.elimusuite.co.ke
+        value: https://elimusuite.onrender.com
       - key: DJANGO_SECURE_SSL_REDIRECT
         value: "1"
-      - key: MEDIA_ROOT
-        value: /var/data/media
       - key: WEB_CONCURRENCY
-        value: "3"
-
-  # Daily jobs: automatic fee reminders go out on the last day of each month (once per school per month).
-  # 06:00 UTC = 9:00 am East Africa Time. The job checks each school's own schedule, so it is safe to run every day.
-  - type: cron
-    name: elimusuite-daily-jobs
-    runtime: python
-    region: frankfurt
-    plan: starter
-    schedule: "0 6 * * *"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python manage.py daily_jobs
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.13.1
-      - key: DATABASE_URL
-        fromService: { type: web, name: elimusuite, envVarKey: DATABASE_URL }
-      - key: DATABASE_SSL
-        value: "1"
-      - key: DJANGO_DEBUG
-        value: "0"
-      - key: DJANGO_SECRET_KEY
-        fromService: { type: web, name: elimusuite, envVarKey: DJANGO_SECRET_KEY }
-      - key: FIELD_ENCRYPTION_KEY
-        fromService: { type: web, name: elimusuite, envVarKey: FIELD_ENCRYPTION_KEY }
-      - key: DJANGO_ALLOWED_HOSTS
-        value: localhost
-      # Add AT_USERNAME, AT_API_KEY and AT_SENDER_ID (Africa's Talking SMS) in the Render dashboard → this cron job → Environment.
+        value: "2"
