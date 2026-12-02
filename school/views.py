@@ -116,8 +116,7 @@ def home(request):
     from .subscription import TRIAL_DAYS
     return render(request, 'school/landing.html', {
         'features': LANDING_FEATURES, 'trial_days': TRIAL_DAYS, 'single_price': single_price(), 'group_price': group_price(), 'vat_rate': vat_rate(),
-        'single': split(single_price()), 'group': split(group_price()),
-        'group_msg': 'Hello ElimuSuite, we are a group of schools and would like the group price.'})
+        'single': split(single_price()), 'group': split(group_price())})
 
 
 @login_required
