@@ -182,9 +182,9 @@ def loan_issue(request):
         except BookCopy.DoesNotExist:
             form.add_error('copy', 'The selected book copy no longer exists.')
     return render(request, 'school/operations_form.html', {
-        'form': form, 'page_title': 'Issue a library book',
-        'page_subtitle': 'Only available physical copies and active students can be selected.',
-        'cancel_url': 'library_home', 'submit_label': 'Issue book',
+        'form': form, 'page_title': 'Issue a library book (manual capture)',
+        'page_subtitle': 'Choose an available copy and the borrower — a learner or a staff member.',
+        'cancel_url': 'library_home', 'submit_label': 'Issue book', 'alt_url': 'library_desk', 'alt_label': '▤ Scan barcode instead',
     })
 
 

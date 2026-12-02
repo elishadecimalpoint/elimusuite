@@ -3,7 +3,7 @@
 {% block topbar_title %}{{ page_title }}{% endblock %}
 {% block breadcrumb %}Management / {{ page_title }}{% endblock %}
 {% block content %}{% if show_exam_nav %}{% include 'school/exam_subnav.html' %}{% endif %}
-<div class="mb-4"><h1 class="page-title">{{ page_title }}</h1><p class="page-subtitle">{{ page_subtitle }}</p></div>
+<div class="mb-4"><h1 class="page-title">{{ page_title }}</h1><p class="page-subtitle">{{ page_subtitle }}</p>{% if alt_url %}<a class="btn btn-sm btn-light border" href="{% url alt_url %}">{{ alt_label }}</a>{% endif %}</div>
 <section class="panel" style="max-width: 900px">
   <form method="post" novalidate>{% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}

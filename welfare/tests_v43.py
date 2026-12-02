@@ -209,3 +209,18 @@ class NavigationTests(V43):
         self.staff('nav1', 'school-admin')
         self.assertContains(self.client.get(reverse('student_list')), 'id="esBack"')
         self.assertNotContains(self.client.get('/'), 'id="esBack"')
+
+
+class LibraryTwoWaysTests(V43):
+    def test_library_offers_manual_and_scan(self):
+        self.staff('lib9', 'school-admin')
+        r = self.client.get(reverse('library_home'))
+        self.assertContains(r, 'Manual capture')
+        self.assertContains(r, reverse('loan_issue'))
+        self.assertContains(r, 'Scan barcode')
+        self.assertContains(r, reverse('library_desk'))
+        self.assertContains(self.client.get(reverse('loan_issue')), 'Scan barcode instead')
+        self.assertContains(self.client.get(reverse('library_desk')), 'Manual capture instead')
+        r = self.client.get(reverse('library_loans'))
+        self.assertContains(r, 'Issue manually')
+        self.assertContains(r, 'Scan barcode')

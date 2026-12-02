@@ -1,7 +1,7 @@
 {% extends 'school/base.html' %}{% block title %}Library scan desk | ElimuSuite{% endblock %}{% block topbar_title %}Library{% endblock %}{% block breadcrumb %}Library / Scan desk{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3"><div><h1 class="page-title">Scan desk</h1><p class="page-subtitle">Scan a learner or staff card, then scan books to issue them ({{ loan_days }} days). Scan a book that is out to return it — the fine is worked out automatically.</p></div>
-<div class="d-flex gap-2"><a class="btn btn-light border" href="{% url 'library_barcodes' %}">Print labels &amp; cards</a><a class="btn btn-light border" href="{% url 'library_home' %}">Library home</a></div></div>
+<div class="d-flex gap-2"><a class="btn btn-light border" href="{% url 'loan_issue' %}">✍️ Manual capture instead</a><a class="btn btn-light border" href="{% url 'library_barcodes' %}">Print labels &amp; cards</a><a class="btn btn-light border" href="{% url 'library_home' %}">Library home</a></div></div>
 <div class="row g-3"><div class="col-lg-7">
 <form method="post" class="panel mb-3" id="scanForm" data-no-guard>{% csrf_token %}<label class="form-label fw-bold" for="code">Scan or type a code</label>
 <div class="d-flex gap-2"><input id="code" name="code" class="form-control form-control-lg" autocomplete="off" autofocus placeholder="Book accession, admission or staff number"><button class="btn btn-primary btn-lg">Go</button></div>
