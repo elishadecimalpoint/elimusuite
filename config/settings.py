@@ -10,6 +10,11 @@ if not DEBUG and SECRET_KEY == 'dev-only-change-this-key-before-deployment':
     raise ImproperlyConfigured('Set DJANGO_SECRET_KEY to a strong secret in production.')
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
 CSRF_TRUSTED_ORIGINS = [u.strip() for u in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if u.strip()]
+# Render sets RENDER_EXTERNAL_HOSTNAME (e.g. elimusuite-x1y2.onrender.com) automatically; allow it so the site works on any service name.
+_render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{_render_host}')
 INSTALLED_APPS = [
     'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes',
     'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles', 'django.contrib.humanize',
@@ -135,7 +140,8 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 # ---------------------------------------------------------------- ElimuSuite v3 integrations
 # Public URL used to build M-Pesa callback addresses (must be HTTPS in production).
-PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL', '').rstrip('/')
+# Public address used in M-Pesa / bank callback URLs. On Render it defaults to the service's own address (RENDER_EXTERNAL_URL).
+PUBLIC_BASE_URL = (os.environ.get('PUBLIC_BASE_URL', '') or os.environ.get('RENDER_EXTERNAL_URL', '')).rstrip('/')
 # Key used to encrypt M-Pesa credentials at rest. Defaults to SECRET_KEY; set it separately so
 # rotating SECRET_KEY does not make saved credentials unreadable.
 FIELD_ENCRYPTION_KEY = os.environ.get('FIELD_ENCRYPTION_KEY', '')

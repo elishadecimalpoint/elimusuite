@@ -292,7 +292,8 @@ def _config(request):
 
 
 def _callback_base(request, config):
-    base = os.environ.get('PUBLIC_BASE_URL', '').rstrip('/') or request.build_absolute_uri('/').rstrip('/')
+    from django.conf import settings as _dj
+    base = getattr(_dj, 'PUBLIC_BASE_URL', '') or request.build_absolute_uri('/').rstrip('/')
     return f'{base}/payments/callback/{config.callback_token}'
 
 

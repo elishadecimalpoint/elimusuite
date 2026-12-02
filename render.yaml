@@ -1,14 +1,10 @@
-# Render Blueprint: New → Blueprint → connect your private GitHub repo containing this project.
-databases:
-  - name: elimusuite-db
-    plan: basic-256mb          # choose a paid plan with backups for live schools
-    databaseName: elimusuite
-    user: elimusuite
-
+# Render Blueprint using a free Neon PostgreSQL database (New → Blueprint on Render picks up render.yaml).
+# The Render-managed database version is in render.renderdb.yaml.
 services:
   - type: web
     name: elimusuite
     runtime: python
+    region: frankfurt
     plan: starter               # free instances sleep; use a paid plan for schools
     buildCommand: ./build.sh
     startCommand: gunicorn config.wsgi:application -c gunicorn.conf.py
@@ -21,9 +17,11 @@ services:
       - key: PYTHON_VERSION
         value: 3.13.1
       - key: DATABASE_URL
-        fromDatabase: { name: elimusuite-db, property: connectionString }
+        sync: false               # paste the Neon pooled connection string in the Render dashboard when asked
       - key: DATABASE_SSL
         value: "1"
+      - key: DB_CONN_MAX_AGE
+        value: "0"
       - key: DJANGO_DEBUG
         value: "0"
       - key: DJANGO_SECRET_KEY
@@ -34,8 +32,6 @@ services:
         value: elimusuite.onrender.com,www.elimusuite.co.ke
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
         value: https://elimusuite.onrender.com,https://www.elimusuite.co.ke
-      - key: PUBLIC_BASE_URL
-        value: https://www.elimusuite.co.ke
       - key: DJANGO_SECURE_SSL_REDIRECT
         value: "1"
       - key: MEDIA_ROOT
@@ -48,6 +44,7 @@ services:
   - type: cron
     name: elimusuite-daily-jobs
     runtime: python
+    region: frankfurt
     plan: starter
     schedule: "0 6 * * *"
     buildCommand: pip install -r requirements.txt
@@ -56,7 +53,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.13.1
       - key: DATABASE_URL
-        fromDatabase: { name: elimusuite-db, property: connectionString }
+        fromService: { type: web, name: elimusuite, envVarKey: DATABASE_URL }
       - key: DATABASE_SSL
         value: "1"
       - key: DJANGO_DEBUG
@@ -67,9 +64,4 @@ services:
         fromService: { type: web, name: elimusuite, envVarKey: FIELD_ENCRYPTION_KEY }
       - key: DJANGO_ALLOWED_HOSTS
         value: localhost
-      - key: AT_USERNAME
-        sync: false
-      - key: AT_API_KEY
-        sync: false
-      - key: AT_SENDER_ID
-        sync: false
+      # Add AT_USERNAME, AT_API_KEY and AT_SENDER_ID (Africa's Talking SMS) in the Render dashboard → this cron job → Environment.
