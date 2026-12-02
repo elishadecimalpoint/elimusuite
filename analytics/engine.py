@@ -17,7 +17,7 @@ from .models import GradingScheme, AnalyticsSettings, SubjectAllocation, Perform
 D0 = Decimal('0')
 Q2 = Decimal('0.01')
 Q3 = Decimal('0.001')
-LEVEL_DEFAULT = {'SENIOR': 'CBE', 'JUNIOR': 'CBE', 'PRIMARY': 'CBE', 'PP': 'CBE', 'OTHER': 'KCSE'}  # CBC for PP1 – Grade 12; KCSE for Forms 1–4
+LEVEL_DEFAULT = {'SENIOR': 'CBE', 'JUNIOR': 'CBE', 'PRIMARY': 'CBE', 'PP': 'CBE', 'OTHER': 'CBE'}  # CBC scale for every class
 
 
 def q2(v):
@@ -25,7 +25,7 @@ def q2(v):
 
 
 def ensure_default_schemes(school):
-    for key in ('CBE', 'KCSE'):
+    for key in ('CBE',):
         if not GradingScheme.all_objects.filter(school=school, preset=key).exists():
             GradingScheme.from_preset(school, key)
 
@@ -43,7 +43,7 @@ class Grader:
         schemes = list(GradingScheme.all_objects.filter(school=school).prefetch_related('bands', 'class_levels', 'subjects'))
         for_level = [s for s in schemes if any(cl.pk == class_level.pk for cl in s.class_levels.all())]
         general = [s for s in for_level if not s.subjects.all()]
-        default_key = LEVEL_DEFAULT.get(class_level.level_type, 'KCSE')
+        default_key = LEVEL_DEFAULT.get(class_level.level_type, 'CBE')
         self.scheme = general[0] if general else next((s for s in schemes if s.preset == default_key and not s.subjects.all()), schemes[0])
         self.subject_scheme = {}
         for s in schemes:

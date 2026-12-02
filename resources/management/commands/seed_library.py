@@ -41,7 +41,7 @@ class Command(BaseCommand):
             self.stdout.write('Library already has shared collections; nothing done.')
             return
         cfg = LibrarySettings.load()
-        cfg.library_name, cfg.tagline, cfg.whatsapp = 'ElimuSuite Repository', 'CBC · CBE · 8-4-4 learning resources', '+254728907096'
+        cfg.library_name, cfg.tagline, cfg.whatsapp = 'ElimuSuite Repository', 'CBC · CBE learning resources', '+254728907096'
         cfg.save()
         y = opts['year']
         spec = []
@@ -58,15 +58,14 @@ class Command(BaseCommand):
             if lvl in ('G10', 'G9', 'G8', 'G7', 'G4'):
                 spec.append(('TOPICAL', lvl, f'{label} Topical Questions and Answers', 0, 'MEMBERS', subj[:5], False))
         spec += [
-            ('EXAM', 'F4', f'{y} Form 4 Term Exams', 0, 'MEMBERS', SUBJECTS_SENIOR, True),
-            ('MOCK', 'F4', f'{y} Form 4 County Mocks', 0, 'MEMBERS', SUBJECTS_SENIOR, True),
-            ('MOCK', 'F4', f'{y - 1} County Mocks', 0, 'MEMBERS', SUBJECTS_SENIOR[:6], False),
-            ('PAST_PAPER', 'F4', f'{y - 1} KCSE KNEC Past Papers & Reports', 0, 'FREE', SUBJECTS_SENIOR, True),
+            ('EXAM', 'G12', f'{y} Grade 12 Term Exams', 0, 'MEMBERS', SUBJECTS_SENIOR, True),
+            ('MOCK', 'G9', f'{y} Grade 9 County Mocks', 0, 'MEMBERS', SUBJECTS_JUNIOR, True),
+            ('MOCK', 'G9', f'{y - 1} Grade 9 County Mocks', 0, 'MEMBERS', SUBJECTS_JUNIOR[:6], False),
             ('PAST_PAPER', 'G9', f'{y - 1} KNEC KJSEA Past Papers', 0, 'FREE', SUBJECTS_JUNIOR[:5], True),
             ('PAST_PAPER', 'G6', f'{y - 1} KNEC KPSEA Past Papers', 0, 'FREE', SUBJECTS_PRIMARY[:5], True),
-            ('GUIDE', 'F4', 'KCSE English Setbook Guides', 0, 'MEMBERS', ['A Doll\'s House', 'The Samaritan', 'Fathers of Nations'], False),
-            ('GUIDE', 'F4', 'KCSE Kiswahili Mwongozo', 0, 'MEMBERS', ['Bembea ya Maisha', 'Mapambazuko ya Machweo'], False),
-            ('BOOKLET', 'F4', 'Form 4 Booklets – Questions & Answers', 0, 'MEMBERS', SUBJECTS_SENIOR[:6], False),
+            ('GUIDE', 'G10', 'Grade 10 English Literature Guides', 0, 'MEMBERS', ['Poetry', 'Short stories', 'Drama'], False),
+            ('GUIDE', 'G10', 'Grade 10 Kiswahili Mwongozo', 0, 'MEMBERS', ['Fasihi Simulizi', 'Hadithi Fupi'], False),
+            ('BOOKLET', 'G9', 'Grade 9 Booklets – Questions & Answers', 0, 'MEMBERS', SUBJECTS_JUNIOR[:6], False),
             ('CURRICULUM', 'G11', f'{y} Grade 11 Curriculum Designs', 0, 'FREE', SUBJECTS_SENIOR[:6], True),
             ('NOTES', 'G11', f'{y} Grade 11 Notes – Terms 1, 2 & 3', 0, 'MEMBERS', SUBJECTS_SENIOR[:6], True),
             ('SCHEME', 'G11', f'{y} Grade 11 CBE Schemes of Work', 0, 'MEMBERS', SUBJECTS_SENIOR[:6], False),
@@ -77,7 +76,7 @@ class Command(BaseCommand):
             # archives
             ('EXAM', 'G9', f'{y - 2} Grade 9 Term 1 2 3 Exams', 0, 'MEMBERS', SUBJECTS_JUNIOR[:4], False),
             ('SCHEME', 'G8', f'{y - 2} Grade 8 Schemes of Work', 0, 'MEMBERS', SUBJECTS_JUNIOR[:4], False),
-            ('MOCK', 'F4', f'{y - 3} County Mocks', 0, 'FREE', SUBJECTS_SENIOR[:4], False),
+            ('MOCK', 'G9', f'{y - 3} Grade 9 County Mocks', 0, 'FREE', SUBJECTS_JUNIOR[:4], False),
         ]
         now = timezone.now()
         n_files = 0

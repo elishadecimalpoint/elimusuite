@@ -7,20 +7,17 @@ from django.db import models
 
 from school.models import TenantModel, ClassLevel, Subject, Stream, StaffMember
 
-KCSE_BANDS = [('A', 80, 12, 'Excellent'), ('A-', 75, 11, 'Very good'), ('B+', 70, 10, 'Good'), ('B', 65, 9, 'Good'), ('B-', 60, 8, 'Fairly good'),
-              ('C+', 55, 7, 'Average'), ('C', 50, 6, 'Average'), ('C-', 45, 5, 'Below average'), ('D+', 40, 4, 'Weak'), ('D', 35, 3, 'Weak'),
-              ('D-', 30, 2, 'Poor'), ('E', 0, 1, 'Very poor')]
 # CBC / CBE 8-level scale (EE1 85–100 … BE2 0–12). X = absent and Y = irregularity score 0 points and are never counted.
 CBE_BANDS = [('EE1', 85, 8, 'Exceeding expectations'), ('EE2', 73, 7, 'Exceeding expectations'), ('ME1', 61, 6, 'Meeting expectations'),
              ('ME2', 50, 5, 'Meeting expectations'), ('AE1', 37, 4, 'Approaching expectations'), ('AE2', 25, 3, 'Approaching expectations'),
              ('BE1', 13, 2, 'Below expectations'), ('BE2', 0, 1, 'Below expectations')]
 SPECIAL_GRADES = [('X', 'Absent'), ('Y', 'Irregularity')]
-PRESETS = {'CBE': ('CBC', CBE_BANDS), 'KCSE': ('KCSE 12-point (A – E)', KCSE_BANDS)}
+PRESETS = {'CBE': ('CBC', CBE_BANDS)}
 
 
 class GradingScheme(TenantModel):
     name = models.CharField(max_length=80)
-    preset = models.CharField(max_length=8, blank=True, help_text='KCSE or CBE when created from a preset.')
+    preset = models.CharField(max_length=8, blank=True, help_text='CBE when created from the CBC preset.')
     class_levels = models.ManyToManyField(ClassLevel, blank=True, related_name='grading_schemes',
                                           help_text='Classes that use this scheme. A class with none uses the default for its level type.')
     subjects = models.ManyToManyField(Subject, blank=True, related_name='grading_schemes',
@@ -60,9 +57,9 @@ class GradeBandDef(TenantModel):
 
 
 class AnalyticsSettings(TenantModel):
-    BASIS = [('POINTS', 'Mean points (KCSE style)'), ('MARKS', 'Total marks'), ('PERCENT', 'Mean percentage')]
+    BASIS = [('POINTS', 'Mean points'), ('MARKS', 'Total marks'), ('PERCENT', 'Mean percentage')]
     ranking_basis = models.CharField(max_length=8, choices=BASIS, default='POINTS')
-    best_n_subjects = models.PositiveSmallIntegerField(default=0, help_text='Rank on the best N subjects (e.g. 7 for KCSE). 0 = all subjects taken.')
+    best_n_subjects = models.PositiveSmallIntegerField(default=0, help_text='Rank on the best N subjects (e.g. 7). 0 = all subjects taken.')
     compulsory_subjects = models.ManyToManyField(Subject, blank=True, related_name='+',
                                                  help_text='Always counted in the best-N calculation (e.g. Mathematics, English, Kiswahili).')
     min_subjects_ranked = models.PositiveSmallIntegerField(default=1, help_text='Learners with fewer subjects are listed but not ranked.')

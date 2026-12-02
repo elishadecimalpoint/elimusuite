@@ -21,7 +21,6 @@ LEVEL_GROUPS = [
     ('junior', 'Junior School (Grades 7–9)', [('G9', 'Grade 9'), ('G8', 'Grade 8'), ('G7', 'Grade 7')]),
     ('primary', 'Primary School (Grades 1–6)', [('G6', 'Grade 6'), ('G5', 'Grade 5'), ('G4', 'Grade 4'), ('G3', 'Grade 3'), ('G2', 'Grade 2'), ('G1', 'Grade 1')]),
     ('early', 'PP1, PP2 & Playgroup', [('PP2', 'PP2'), ('PP1', 'PP1'), ('PLAYGROUP', 'Playgroup')]),
-    ('kcse', 'KCSE / Form 1–4', [('F4', 'Form 4'), ('F3', 'Form 3'), ('F2', 'Form 2'), ('F1', 'Form 1')]),
     ('general', 'All levels', [('ALL', 'All levels')]),
 ]
 LEVELS = [lv for _, _, lvls in LEVEL_GROUPS for lv in lvls]
@@ -30,13 +29,13 @@ LEVEL_GROUP_OF = {code: g for g, _, lvls in LEVEL_GROUPS for code, _ in lvls}
 
 TYPES = [
     ('EXAM', 'Exams', 'Exams & marking schemes', 'Browse exam collections by level, term and subject.'),
-    ('NOTES', 'Notes', 'Revision notes', 'Revision notes by grade and form.'),
+    ('NOTES', 'Notes', 'Revision notes', 'Revision notes by grade.'),
     ('LESSON_PLAN', 'Lesson Plans', 'Lesson plans', 'Classroom planning resources.'),
-    ('SCHEME', 'Schemes of Work', 'Schemes of work', 'Schemes of work for your grade or form.'),
+    ('SCHEME', 'Schemes of Work', 'Schemes of work', 'Schemes of work for your grade.'),
     ('TOPICAL', 'Topicals', 'Topical questions', 'Topic-by-topic questions and answers.'),
-    ('MOCK', 'Mocks', 'County mocks', 'Form 4 county mocks and marking schemes.'),
+    ('MOCK', 'Mocks', 'County mocks', 'County and zonal mocks with marking schemes.'),
     ('ASSIGNMENT', 'Assignments', 'Holiday assignments', 'Holiday and term assignments for every class.'),
-    ('PAST_PAPER', 'Past Papers', 'KNEC past papers', 'KCSE, KJSEA and KPSEA past papers and reports.'),
+    ('PAST_PAPER', 'Past Papers', 'KNEC past papers', 'KJSEA and KPSEA past papers and reports.'),
     ('GUIDE', 'Guides / Mwongozo', 'Setbook guides', 'English setbook guides and Kiswahili miongozo.'),
     ('BOOKLET', 'Revision Booklets', 'Revision booklets', 'Questions and answers booklets.'),
     ('CURRICULUM', 'Curriculum Designs', 'Curriculum designs', 'KICD curriculum designs and syllabuses.'),
@@ -231,7 +230,7 @@ class LibrarySettings(TimeStamped):
     ENV = [('sandbox', 'Sandbox (testing)'), ('production', 'Production (live)')]
     TYPE = [('PAYBILL', 'Paybill'), ('TILL', 'Buy Goods (Till)')]
     library_name = models.CharField(max_length=80, default='ElimuSuite Repository')
-    tagline = models.CharField(max_length=120, default='CBC · CBE · 8-4-4 learning resources')
+    tagline = models.CharField(max_length=120, default='CBC · CBE learning resources')
     whatsapp = models.CharField('WhatsApp number', max_length=20, blank=True, help_text='e.g. 0722 000 000')
     support_email = models.EmailField(blank=True)
     environment = models.CharField(max_length=12, choices=ENV, default='sandbox')

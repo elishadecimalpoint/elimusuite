@@ -43,6 +43,13 @@
 * The resource library is now called **ElimuSuite Repository** everywhere (no "KCSE Revision"); existing settings are
   renamed by migration `resources.0007`.
 
+## CBC only, landing page
+* Nothing in ElimuSuite refers to KCSE any more: the KCSE 12-point grading preset, Form 1–4 resource levels and 8-4-4
+  wording are removed (migrations `analytics.0008` and `resources.0008`); every class uses the CBC scale (EE1 – BE2).
+  Schools can still create their own grading schemes.
+* **Public landing page** at `/` for visitors: what the system does, three steps to start, prices (VAT included), FAQ,
+  "Register your school" and WhatsApp / call buttons. Signed-in users still go straight to the dashboard.
+
 ## Upgrade
 ```
 python manage.py migrate

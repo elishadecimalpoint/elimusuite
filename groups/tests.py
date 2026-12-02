@@ -109,3 +109,20 @@ class PricingTests(Base):
         self.assertContains(self.client.get(reverse('platform_school_list')), 'KES 18,000')
         self.client.logout()
         self.assertContains(self.client.get(reverse('school_register')), '25,000 per school per year')
+
+
+class LandingPageTests(Base):
+    def test_visitors_see_landing_with_registration_and_prices(self):
+        r = self.client.get('/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Register your school')
+        self.assertContains(r, reverse('school_register'))
+        self.assertContains(r, 'KES 25,000')
+        self.assertContains(r, 'KES 18,000')
+        self.assertNotContains(r, 'KCSE')
+
+    def test_signed_in_staff_still_get_dashboard(self):
+        self.staff('dash1', 'school-admin')
+        r = self.client.get('/')
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'Run your whole school from one simple system')

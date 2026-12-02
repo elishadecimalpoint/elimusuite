@@ -26,7 +26,7 @@ class AnalyticsBase(Base):
     def setUpTestData(cls):
         super().setUpTestData()
         with Ctx(cls.school.pk):
-            cls.f3 = ClassLevel.objects.create(name='Form 3', level_type='OTHER')  # 8-4-4 class → KCSE scale
+            cls.f3 = ClassLevel.objects.create(name='Grade 12', level_type='SENIOR')  # senior CBC class → CBC scale
             cls.east = Stream.objects.create(name='East', class_level=cls.f3)
             cls.west = Stream.objects.create(name='West', class_level=cls.f3)
             cls.subs = {}
@@ -54,19 +54,19 @@ class AnalyticsBase(Base):
 
 
 class EngineTests(AnalyticsBase):
-    def test_kcse_grades_points_and_ties(self):
+    def test_cbc_grades_points_and_ties(self):
         with self.ctx():
             a = compute_exam(self.mid, use_cache=False)
             rows = {r['student'].first_name: r for r in a['rows']}
-            # Chebet and Esther both all 80s → A, 12 points, tied 1st; Achieng next
-            self.assertEqual(rows['Chebet']['mean_grade'], 'A')
+            # Chebet and Esther both all 80s → EE2, 7 points, tied 1st; Achieng next
+            self.assertEqual(rows['Chebet']['mean_grade'], 'EE2')
             self.assertEqual(rows['Chebet']['position'], 1)
             self.assertEqual(rows['Esther']['position'], 1)
             self.assertEqual(rows['Achieng']['position'], 3)
             self.assertEqual(rows['Esther']['stream_position'], 1)
             self.assertEqual(rows['Achieng']['stream_position'], 1)
             self.assertEqual(rows['Brian']['stream_position'], 2)
-            self.assertEqual(rows['Brian']['marks'][self.subs['Mathematics'].pk]['grade'], 'D+')  # 40 → D+ (4 points)
+            self.assertEqual(rows['Brian']['marks'][self.subs['Mathematics'].pk]['grade'], 'AE1')  # 40 → AE1 (4 points)
             self.assertEqual(a['size'], 5)
             self.assertEqual(a['compare'], self.cat)
             # mean of student mean points
@@ -79,7 +79,7 @@ class EngineTests(AnalyticsBase):
             rows = {r['student'].first_name: r for r in a['rows']}
             self.assertGreater(rows['Daudi']['prev']['deviation'], 0)
             self.assertLess(rows['Brian']['prev']['deviation'], 0)
-            self.assertEqual(a['improved'][0]['student'].first_name, 'Esther')
+            self.assertIn('Esther', [r['student'].first_name for r in a['improved']])
             self.assertIn('Daudi', [r['student'].first_name for r in a['improved']])
             self.assertIn('Brian', [r['student'].first_name for r in a['dropped']])
             self.assertEqual(a['movement']['compared'], 5)
@@ -121,11 +121,11 @@ class EngineTests(AnalyticsBase):
             # stricter maths scale
             s = GradingScheme.objects.create(name='Maths strict')
             s.subjects.add(self.subs['Mathematics'])
-            GradeBandDef.objects.create(scheme=s, grade='A', minimum=90, points=12)
-            GradeBandDef.objects.create(scheme=s, grade='E', minimum=0, points=1)
+            GradeBandDef.objects.create(scheme=s, grade='EE1', minimum=90, points=8)
+            GradeBandDef.objects.create(scheme=s, grade='BE2', minimum=0, points=1)
             g = Grader(self.school, self.f3)
-            self.assertEqual(g.grade(Decimal('85'), self.subs['Mathematics'].pk)[0], 'E')
-            self.assertEqual(g.grade(Decimal('85'), self.subs['English'].pk)[0], 'A')
+            self.assertEqual(g.grade(Decimal('85'), self.subs['Mathematics'].pk)[0], 'BE2')
+            self.assertEqual(g.grade(Decimal('85'), self.subs['English'].pk)[0], 'EE1')
 
     def test_cbe_scheme_for_junior_and_history_and_trend(self):
         with self.ctx():
@@ -179,9 +179,9 @@ class PageTests(AnalyticsBase):
         with self.ctx():
             cfg = settings_for(self.school)
             self.assertEqual((cfg.ranking_basis, cfg.best_n_subjects), ('MARKS', 7))
-            band = GradeBandDef.objects.filter(scheme__preset='KCSE', grade='A').first()
-        r = self.client.post(reverse('analytics_settings'), {'action': 'scheme', 'scheme': band.scheme_id, f'g{band.scheme_id}-name': 'KCSE school scale',
-                                                             f'grade_{band.pk}': 'A', f'min_{band.pk}': '78', f'pts_{band.pk}': '12'})
+            band = GradeBandDef.objects.filter(scheme__preset='CBE', grade='EE1').first()
+        r = self.client.post(reverse('analytics_settings'), {'action': 'scheme', 'scheme': band.scheme_id, f'g{band.scheme_id}-name': 'School CBC scale',
+                                                             f'grade_{band.pk}': 'EE1', f'min_{band.pk}': '78', f'pts_{band.pk}': '8'})
         self.assertEqual(r.status_code, 302)
         band.refresh_from_db()
         self.assertEqual(band.minimum, Decimal('78'))

@@ -19,7 +19,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/login/', auth_views.LoginView.as_view(template_name='school/login.html', extra_context={'trial_days': TRIAL_DAYS}), name='login'),
     path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
-    path('', views.dashboard, name='dashboard'),
+    path('', views.home, name='dashboard'),
     path('help/', __import__('school.support_views', fromlist=['help_page']).help_page, name='help_support'),
     path('students/', views.student_list, name='student_list'),
     path('students/new/', views.student_create, name='student_create'),

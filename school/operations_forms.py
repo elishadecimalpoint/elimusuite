@@ -192,7 +192,7 @@ class ExaminationForm(BootstrapModelForm):
         class_level = cleaned.get('class_level')
         if class_level:
             normalized_level = ' '.join(class_level.name.strip().lower().split())
-            required_levels = {'form 4', 'grade 10', 'grade 11', 'grade 12'}
+            required_levels = {'grade 10', 'grade 11', 'grade 12'}
             if normalized_level in required_levels:
                 assigned_subject_count = Subject.objects.filter(
                     school=class_level.school, class_level=class_level

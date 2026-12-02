@@ -1,12 +1,13 @@
 # ElimuSuite v4.2 — what it can do, and its limitations
 
-ElimuSuite is a multi-school, CBC-first school management system for Kenyan schools (PP1 – Grade 12, plus 8-4-4 classes
-during the transition). One installation serves many schools; each school's data is kept separate. It runs in any web
+ElimuSuite is a multi-school, CBC-first school management system for Kenyan schools (PP1 – Grade 12, CBC / CBE only). One installation serves many schools; each school's data is kept separate. It runs in any web
 browser and as an Android app (WebView), and is written in Python / Django with PostgreSQL.
 
 ---
 
 ## Pricing
+
+* A public **landing page** at the site address explains the system and prices and lets a school register for the free trial.
 
 * **Single school: KES 25,000 per year, VAT (15%) included** — KES 21,739.13 + VAT KES 3,260.87.
 * **Group of schools (2 or more): KES 18,000 per school per year, VAT included** — KES 15,652.17 + VAT KES 2,347.83 per
@@ -49,8 +50,7 @@ browser and as an Android app (WebView), and is written in Python / Django with 
   marks are entered out of that and converted to a percentage for analysis, grading, ranking and report cards
   (changing the "out of" re-converts marks already entered).
 * **Exam planner:** three terms × Opener / Mid-term / End-term per class.
-* **Exam analytics:** merit lists with overall and stream positions (ties shared); CBC grading (EE1 85–100 … BE2, X, Y)
-  and KCSE 12-point, editable per class or subject; **papers to be sat per class** with compulsory papers; subject
+* **Exam analytics:** merit lists with overall and stream positions (ties shared); CBC grading (EE1 85–100 … BE2, X, Y) editable per class or subject; **papers to be sat per class** with compulsory papers; subject
   analysis (means, grade distribution, pass rate, standard deviation, top three, teachers, targets); stream ranking;
   teacher analysis; gender analysis; most improved / dropped; **comparison exam chosen by the analysis admin**; subject,
   class and stream trends; learner history with charts; result slips; PDF board report and Excel workbook. Analysis is
@@ -216,7 +216,7 @@ accounting + aSc-style timetable + payroll + resource library + AI questions), b
 * **Timetable:** no room-capacity optimisation, at most two weeks per cycle, no card-relation rules beyond those
   listed; the cover planner does not yet track cover-duty fairness over a term; very large schools may need a longer
   generation time.
-* **Analytics:** no predictive "at-risk learner" modelling; KCSE/KJSEA national mean benchmarking is not built in.
+* **Analytics:** no predictive "at-risk learner" modelling; KJSEA / KPSEA national mean benchmarking is not built in.
 * **Payroll:** no leave-pay accruals; P9 follows the KRA P9A layout but is not the iTax upload file; bank bulk files are a
   generic EFT CSV — each bank's own template may need columns rearranged; TSC teachers are out of scope.
 * **Groups:** the group dashboard is read-only; there is no group-level fee structure, shared staff or cross-school

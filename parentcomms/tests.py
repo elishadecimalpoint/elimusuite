@@ -48,7 +48,7 @@ class ParentMessageTests(AnalyticsBase):
             self.assertIn('no fee balance', recips['Brian'].body)
             tags = NoticeTag.objects.filter(notice=n)
             reasons = ' '.join(t.reason for t in tags)
-            self.assertIn('Class teacher, Form 3 East', reasons)
+            self.assertIn('Class teacher, Grade 12 East', reasons)
             self.assertIn('Deputy Principal', reasons)
             self.assertTrue(SMSMessage.objects.filter(recipient='0722000000').exists())
 

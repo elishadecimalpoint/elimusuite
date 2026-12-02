@@ -30,7 +30,7 @@ class LibraryBase(Base):
         self.plan = MembershipPlan.objects.get(days=30)
         self.free = Collection.objects.create(title='Grade 9 Exams Term 1 2027', rtype='EXAM', level='G9', year=2027, term=1, access='FREE')
         self.free_file = ResourceFile.objects.create(collection=self.free, title='Maths paper', file=SimpleUploadedFile('m.pdf', PDF), size=len(PDF))
-        self.paid = Collection.objects.create(title='Form 4 County Mocks 2027', rtype='MOCK', level='F4', year=2027, access='MEMBERS', featured=True)
+        self.paid = Collection.objects.create(title='Grade 9 County Mocks 2027', rtype='MOCK', level='G9', year=2027, access='MEMBERS', featured=True)
         self.paid_file = ResourceFile.objects.create(collection=self.paid, title='Chemistry P1', file=SimpleUploadedFile('c.pdf', PDF), size=len(PDF))
         self.sample = ResourceFile.objects.create(collection=self.paid, title='Sample', file=SimpleUploadedFile('s.pdf', PDF), free_preview=True)
 
@@ -48,9 +48,9 @@ class PublicLibraryTests(LibraryBase):
         r = self.client.get(reverse('resource_home'))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Grade 9 Exams Term 1 2027')
-        self.assertContains(r, 'Form 4 County Mocks 2027')
+        self.assertContains(r, 'Grade 9 County Mocks 2027')
         self.assertEqual(self.client.get(reverse('resource_level_type', args=['G9', 'EXAM'])).status_code, 200)
-        self.assertContains(self.client.get(reverse('resource_browse'), {'q': 'county mocks'}), 'Form 4 County Mocks')
+        self.assertContains(self.client.get(reverse('resource_browse'), {'q': 'county mocks'}), 'Grade 9 County Mocks')
         r = self.client.get(reverse('resource_download', args=[self.free_file.pk]))
         self.assertEqual(r.status_code, 200)
         self.assertEqual(b''.join(r.streaming_content), PDF)
@@ -205,11 +205,11 @@ class PlatformAdminTests(LibraryBase):
         self.assertEqual((m.source, m.mpesa_receipt), ('MANUAL', 'QWE123'))
 
     def test_admin_creates_platform_collection_with_link(self):
-        r = self.client.post(reverse('resource_manage_new'), {'scope': 'platform', 'c-title': 'KCSE 2025 Past Papers', 'c-rtype': 'PAST_PAPER', 'c-level': 'F4',
+        r = self.client.post(reverse('resource_manage_new'), {'scope': 'platform', 'c-title': 'KJSEA 2025 Past Papers', 'c-rtype': 'PAST_PAPER', 'c-level': 'G9',
                                                               'c-year': '2025', 'c-term': '0', 'c-access': 'MEMBERS', 'c-published': 'on', 'f-kind': 'PAPER',
                                                               'f-link_title': 'Mathematics P1', 'f-link_url': 'https://example.com/m.pdf'})
         self.assertEqual(r.status_code, 302)
-        c = Collection.objects.get(title='KCSE 2025 Past Papers')
+        c = Collection.objects.get(title='KJSEA 2025 Past Papers')
         self.assertIsNone(c.school)
         self.assertEqual(c.files.get().extension, 'LINK')
 

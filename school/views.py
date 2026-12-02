@@ -92,6 +92,34 @@ def stream_management(request):
     })
 
 
+LANDING_FEATURES = [
+    ('👩🏾‍🎓', 'Learners & admissions', 'Registration, Excel import, promotion, admission register and an online admission form.'),
+    ('💳', 'Fees, M-Pesa & banks', 'Fee structures, receipts, balances, M-Pesa paybill / STK push and bank payment notifications.'),
+    ('📊', 'Exams & analysis', 'Marks entry (each teacher sets the "out of"), merit lists, subject and stream analysis, trends.'),
+    ('📄', 'CBC report cards', 'Competencies, values and remarks; PDF with QR verification; share with parents on WhatsApp.'),
+    ('🗓️', 'Timetable', 'Automatic clash-free timetable, drag and drop, Week A / B, and a substitute-teacher planner.'),
+    ('📨', 'Messages to parents', 'Information, results and fee balances by SMS and the parent portal; automatic month-end fee reminders.'),
+    ('🛏️', 'Boarding & welfare', 'Hostels and beds, exeat passes, discipline, sick bay and clubs.'),
+    ('💼', 'Payroll', 'BOM and support staff: PAYE, NSSF, SHA, housing levy, loans, P9 forms and bank files.'),
+    ('📦', 'Stores & bursaries', 'Stock control with reorder alerts; bursaries and sponsor statements.'),
+    ('🧾', 'Accounts (IPSAS)', 'Cashbook, journals, budgets, fixed assets and IPSAS-format annual reports.'),
+    ('🚌', 'Transport', 'Routes and charges added straight to the fee balance; vehicles and riders.'),
+    ('📚', 'ElimuSuite Repository', 'Exams, notes, schemes of work and curriculum designs, free for members.'),
+]
+
+
+def home(request):
+    """Public landing page for visitors; the dashboard for signed-in users."""
+    if request.user.is_authenticated:
+        return dashboard(request)
+    from .pricing import single_price, group_price, vat_rate, split
+    from .subscription import TRIAL_DAYS
+    return render(request, 'school/landing.html', {
+        'features': LANDING_FEATURES, 'trial_days': TRIAL_DAYS, 'single_price': single_price(), 'group_price': group_price(), 'vat_rate': vat_rate(),
+        'single': split(single_price()), 'group': split(group_price()),
+        'group_msg': 'Hello ElimuSuite, we are a group of schools and would like the group price.'})
+
+
 @login_required
 def dashboard(request):
     if not (request.user.is_staff or request.user.is_superuser):
