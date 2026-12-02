@@ -32,6 +32,7 @@ class GateTests(Base):
         r = self.client.post(reverse('gate_desk'), {'code': self.student.admission_number.lower()}, follow=True)
         self.assertContains(r, 'Arrived: Baraka Mutua')
         with Ctx(self.school.pk):
+            GateScan.objects.filter(student=self.student).update(scanned_at=at(7, 0), date=timezone.localdate())
             scan = GateScan.objects.get(student=self.student)
             self.assertEqual(scan.direction, 'IN')
             self.assertIn(AttendanceRecord.objects.get(student=self.student, date=timezone.localdate()).status, ('PRESENT', 'LATE'))
