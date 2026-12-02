@@ -1,0 +1,46 @@
+{% extends 'school/base.html' %}{% block title %}Gate scan desk | ElimuSuite{% endblock %}{% block topbar_title %}Gate attendance{% endblock %}{% block breadcrumb %}Gate / Scan desk{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3"><div><h1 class="page-title">Gate scan desk</h1>
+<p class="page-subtitle">Scan a learner's ID card (QR code or barcode) as they come in and go out. Arrival marks the class register and can SMS the parent.</p></div>
+<div class="d-flex gap-2 flex-wrap"><a class="btn btn-light border" href="{% url 'gate_today' %}">Gate register</a><a class="btn btn-light border" href="{% url 'gate_cards_page' %}">Print ID cards</a><a class="btn btn-light border" href="{% url 'gate_settings' %}">Settings</a></div></div>
+<div class="row g-3 mb-3"><div class="col-4"><div class="panel text-center"><div class="fs-3 fw-bold text-success">{{ arrived }}</div><div class="small muted">Arrived today</div></div></div>
+<div class="col-4"><div class="panel text-center"><div class="fs-3 fw-bold text-warning">{{ late }}</div><div class="small muted">Late</div></div></div>
+<div class="col-4"><div class="panel text-center"><div class="fs-3 fw-bold text-primary">{{ left }}</div><div class="small muted">Left</div></div></div></div>
+<div class="row g-3"><div class="col-lg-7">
+<form method="post" class="panel mb-2 d-flex gap-2 flex-wrap align-items-center" data-no-guard>{% csrf_token %}<span class="small fw-semibold">Mode:</span>
+<button name="mode" value="AUTO" class="btn btn-sm {% if mode == 'AUTO' %}btn-primary{% else %}btn-light border{% endif %}">Automatic (in, then out)</button>
+<button name="mode" value="IN" class="btn btn-sm {% if mode == 'IN' %}btn-success{% else %}btn-light border{% endif %}">Arrivals only</button>
+<button name="mode" value="OUT" class="btn btn-sm {% if mode == 'OUT' %}btn-info{% else %}btn-light border{% endif %}">Departures only</button></form>
+<form method="post" class="panel mb-3" id="scanForm" data-no-guard>{% csrf_token %}<label class="form-label fw-bold" for="code">Scan or type an admission number</label>
+<div class="d-flex gap-2"><input id="code" name="code" class="form-control form-control-lg" autocomplete="off" autofocus placeholder="Admission number"><button class="btn btn-primary btn-lg">Go</button></div>
+<button type="button" id="camBtn" class="btn btn-light border mt-2 d-none">📷 Scan with camera</button>
+<video id="cam" class="w-100 mt-2 d-none rounded" playsinline muted style="max-height:260px;background:#000"></video>
+<div class="form-text">A USB or Bluetooth scanner types the code and presses Enter. On Android, use the camera button. <b>No network?</b> Keep scanning — scans are kept on this device and sent automatically when the network returns.</div>
+<div id="offlineBox" class="alert alert-warning mt-2 mb-0 d-none small"></div></form>
+<div class="panel"><div class="section-title mb-2">Activity</div><div id="liveLog"></div>{% for l in log %}<div class="small py-1 border-bottom"><span class="muted">{{ l.t }}</span> <span class="{% if l.tone == 'error' %}text-danger{% elif l.tone == 'success' %}text-success{% elif l.tone == 'warning' %}text-warning{% endif %} fw-semibold">{{ l.msg }}</span></div>{% empty %}<div class="muted small">Nothing scanned yet today.</div>{% endfor %}</div>
+</div><div class="col-lg-5"><div class="panel small"><div class="section-title mb-2">How it works</div>
+<ol class="mb-0 ps-3"><li>Print ID cards (QR + barcode of the admission number) from <a href="{% url 'gate_cards_page' %}">ID cards</a>.</li>
+<li>In automatic mode the first scan of the day is an arrival, the next a departure.</li>
+<li>Arrivals after the late time are marked <b>Late</b> in the class register.</li>
+<li>From the <a href="{% url 'gate_today' %}">gate register</a> you can SMS the parents of learners who have not arrived.</li></ol></div></div></div>
+<script>
+(function(){
+var f=document.getElementById('scanForm'),i=document.getElementById('code'),b=document.getElementById('camBtn'),v=document.getElementById('cam'),box=document.getElementById('offlineBox'),live=document.getElementById('liveLog');
+var KEY='es-gate-queue',MODE='{{ mode }}',SYNC='{{ sync_url }}';
+function q(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+function show(){var n=q().length;box.classList.toggle('d-none',!n);box.textContent=n?(n+' scan(s) waiting on this device — they will be sent when the network returns.'):''}
+function note(t,cls){var d=document.createElement('div');d.className='small py-1 border-bottom';d.innerHTML='<span class="muted">'+new Date().toTimeString().slice(0,5)+'</span> <span class="fw-semibold '+cls+'"></span>';d.lastChild.textContent=t;live.prepend(d)}
+function token(){var e=f.querySelector('[name=csrfmiddlewaretoken]');return e?e.value:''}
+function flush(){var items=q();if(!items.length||!navigator.onLine)return;
+ fetch(SYNC,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':token()},body:JSON.stringify(items),credentials:'same-origin'})
+ .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){save(q().slice(items.length));(d.results||[]).forEach(function(x){note('Synced — '+x.msg,x.ok?'text-success':'text-danger')});show()}).catch(function(){})}
+f.addEventListener('submit',function(e){var code=i.value.trim();if(!code){e.preventDefault();return}
+ if(!navigator.onLine){e.preventDefault();var a=q();a.push({code:code,direction:MODE,at:new Date().toISOString()});save(a);note('Saved offline: '+code,'text-warning');i.value='';i.focus();show()}});
+window.addEventListener('online',flush);setInterval(flush,20000);show();flush();
+if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return;b.classList.remove('d-none');
+b.addEventListener('click',async function(){try{var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=s;v.classList.remove('d-none');await v.play();
+var d=new BarcodeDetector({formats:['qr_code','code_128','code_39','ean_13']});var t=setInterval(async function(){try{var r=await d.detect(v);if(r.length){clearInterval(t);s.getTracks().forEach(function(k){k.stop()});i.value=r[0].rawValue;f.requestSubmit?f.requestSubmit():f.submit();}}catch(e){}},300);}catch(e){alert('Camera not available: '+e.message);}});
+})();
+</script>
+{% endblock %}

@@ -87,6 +87,11 @@ PERMISSIONS = [
     ('bursaries.manage', 'Award bursaries, bill sponsors and record remittances'),
     ('feereminders.manage', 'Configure and send automatic fee reminders'),
     ('groups.view', 'View the combined dashboard of a group of schools'),
+    ('gate.view', 'View the gate register (arrivals and departures)'),
+    ('gate.manage', 'Operate the gate scan desk and send absence alerts'),
+    ('portfolio.view', 'View CBC learner portfolios'),
+    ('portfolio.manage', 'Add evidence to CBC learner portfolios'),
+    ('backup.manage', 'Make and download school backups (contains personal data)'),
 ]
 PERMISSION_MAP = dict(PERMISSIONS)
 SENSITIVE_GRANTS = {
@@ -94,7 +99,7 @@ SENSITIVE_GRANTS = {
     'exams.create', 'exams.edit', 'users.manage', 'school.settings',
     'finance.view', 'finance.manage', 'reportcards.publish', 'budgets.manage', 'mpesa.manage', 'leave.approve',
     'payroll.view', 'payroll.manage', 'payroll.approve', 'parents.message',
-    'health.view', 'health.manage', 'bursaries.manage', 'feereminders.manage',
+    'health.view', 'health.manage', 'bursaries.manage', 'feereminders.manage', 'backup.manage',
 }
 
 ROLE_SPECS = {
@@ -156,6 +161,7 @@ ROLE_SPECS = {
         'leave.request','messages.use','calendar.view','dashboard.view', 'students.view', 'library.view', 'library.manage']),
     'student': ('Student', ['portal.view']),
     'guardian': ('Parent/Guardian', ['portal.view']),
+    'gatekeeper': ('Gate / security officer', ['dashboard.view', 'gate.view', 'gate.manage']),
 }
 NEW_ROLE_PERMS = {
     'school-admin': ['boarding.view', 'boarding.manage', 'discipline.view', 'discipline.manage', 'health.view', 'health.manage', 'clubs.view',
@@ -169,6 +175,16 @@ NEW_ROLE_PERMS = {
     'teacher': ['discipline.view', 'discipline.manage', 'clubs.view'],
     'examination-officer': ['clubs.view'],
 }
+GATE_PORTFOLIO_PERMS = {
+    'school-admin': ['gate.view', 'gate.manage', 'portfolio.view', 'portfolio.manage', 'backup.manage'],
+    'principal': ['gate.view', 'portfolio.view', 'backup.manage'],
+    'deputy-principal': ['gate.view', 'gate.manage', 'portfolio.view', 'portfolio.manage'],
+    'dos': ['portfolio.view', 'portfolio.manage'],
+    'teacher': ['gate.view', 'portfolio.view', 'portfolio.manage'],
+    'examination-officer': ['portfolio.view'],
+}
+for _code, _extra in GATE_PORTFOLIO_PERMS.items():
+    NEW_ROLE_PERMS.setdefault(_code, []).extend(_extra)
 for _code, _extra in NEW_ROLE_PERMS.items():
     ROLE_SPECS[_code][1].extend(p for p in _extra if p not in ROLE_SPECS[_code][1])
 STAFF_ROLE_CODES = set(ROLE_SPECS) - {'student', 'guardian'}

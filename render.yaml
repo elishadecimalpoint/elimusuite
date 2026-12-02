@@ -1,6 +1,7 @@
 # FREE Render Blueprint (no card needed) using a free Neon PostgreSQL database — for testing and demonstrations.
 # Limits of the free plan: the site sleeps after 15 minutes without visitors (about 50 s to wake), uploaded files
-# (logos, photos, class work) are lost on each deploy/restart, and there is no cron job for automatic fee reminders.
+# (logos, photos, class work, portfolio evidence) are lost on each deploy/restart, and there is no cron job — scheduled jobs
+# (nightly backups, fee reminders, absence alerts) are triggered by .github/workflows/scheduled-jobs.yml instead (needs JOBS_TOKEN).
 # For a live school use render.paid.yaml (rename it to render.yaml) — it adds a disk for uploads and the daily job.
 services:
   - type: web

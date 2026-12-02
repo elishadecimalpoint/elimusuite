@@ -1,0 +1,19 @@
+{% extends 'school/base.html' %}{% block title %}Portfolios | ElimuSuite{% endblock %}{% block topbar_title %}CBC portfolios{% endblock %}{% block breadcrumb %}Teaching / Portfolios{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3"><div><h1 class="page-title">CBC portfolios</h1>
+<p class="page-subtitle">Photos and documents of learners' projects and work, with the competency level. One upload can go to a whole group.</p></div>
+{% if can_add %}<a class="btn btn-primary" href="{% url 'portfolio_add' %}{% if level_id %}?class_level={{ level_id }}{% endif %}">＋ Add evidence</a>{% endif %}</div>
+<div class="row g-3 mb-3"><div class="col-4"><div class="panel text-center"><div class="fs-3 fw-bold">{{ total }}</div><div class="small muted">Items</div></div></div>
+<div class="col-4"><div class="panel text-center"><div class="fs-3 fw-bold">{{ this_month }}</div><div class="small muted">This month</div></div></div>
+<div class="col-4"><div class="panel text-center"><div class="fs-3 fw-bold">{{ learners_with }}</div><div class="small muted">Learners with evidence</div></div></div></div>
+<form method="get" class="panel d-flex gap-2 flex-wrap mb-3"><select name="class_level" class="form-select form-select-sm" style="max-width:180px"><option value="">All classes</option>{% for l in levels %}<option value="{{ l.pk }}" {% if level_id == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+<select name="subject" class="form-select form-select-sm" style="max-width:200px"><option value="">All learning areas</option>{% for s in subjects %}<option value="{{ s.pk }}" {% if subject_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+<input name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width:220px" placeholder="Learner, adm no. or title"><button class="btn btn-sm btn-soft">Filter</button></form>
+<div class="row g-3">{% for e in entries %}<div class="col-sm-6 col-lg-4 col-xxl-3"><div class="panel h-100 p-0 overflow-hidden">
+{% with f=e.files.all.0 %}{% if f and f.is_image %}<a href="{% url 'portfolio_learner' e.student_id %}"><img src="{% url 'portfolio_file' f.pk %}" alt="" loading="lazy" style="width:100%;height:170px;object-fit:cover;background:#eef2f7"></a>{% else %}<div class="d-flex align-items-center justify-content-center muted" style="height:80px;background:#eef2f7">{% if f %}📄 PDF{% else %}No file{% endif %}</div>{% endif %}{% endwith %}
+<div class="p-3"><div class="fw-semibold">{{ e.title }}</div><div class="small muted">{{ e.subject.name|default:"General" }}{% if e.strand %} · {{ e.strand }}{% endif %}</div>
+<div class="small mt-1"><a href="{% url 'portfolio_learner' e.student_id %}">{{ e.student.full_name }}</a> · {{ e.student.class_level }}</div>
+<div class="small muted">{{ e.date|date:"d M Y" }}{% if e.level %} · <b>{{ e.level }}</b>{% endif %}{% if e.files.all|length > 1 %} · {{ e.files.all|length }} files{% endif %}</div></div></div></div>
+{% empty %}<div class="col-12"><div class="panel muted">No portfolio evidence yet.{% if can_add %} <a href="{% url 'portfolio_add' %}">Add the first item</a>.{% endif %}</div></div>{% endfor %}</div>
+{% if without %}<div class="panel mt-3"><div class="section-title mb-2">Learners in this class with no evidence yet ({{ without|length }})</div><div class="small">{% for s in without %}<a href="{% if can_add %}{% url 'portfolio_add' %}?student={{ s.pk }}{% else %}{% url 'portfolio_learner' s.pk %}{% endif %}" class="me-3">{{ s.full_name }}</a>{% endfor %}</div></div>{% endif %}
+{% endblock %}

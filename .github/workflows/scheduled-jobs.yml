@@ -1,0 +1,36 @@
+# Free-plan scheduler: wakes the site and runs ElimuSuite's scheduled jobs (Render's free plan has no cron).
+#   nightly (03:00 EAT): backups of every school
+#   morning (09:00 EAT): month-end fee reminders and gate absence alerts
+# Setup (once): Render → elimusuite → Environment → add JOBS_TOKEN (a long random value, 24+ characters),
+# then GitHub → this repo → Settings → Secrets and variables → Actions → New repository secret → JOBS_TOKEN (same value).
+# Optional repository variable SITE_URL (default https://elimusuite.onrender.com).
+name: Scheduled jobs
+on:
+  schedule:
+    - cron: "0 0 * * *"   # 00:00 UTC = 03:00 EAT
+    - cron: "0 6 * * *"   # 06:00 UTC = 09:00 EAT
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Which jobs to run
+        type: choice
+        options: [morning, nightly]
+        default: nightly
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the site
+        env:
+          JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://elimusuite.onrender.com' }}
+          TASK: ${{ github.event.inputs.task || (github.event.schedule == '0 0 * * *' && 'nightly' || 'morning') }}
+        run: |
+          if [ -z "$JOBS_TOKEN" ]; then echo "::notice::JOBS_TOKEN secret not set — skipping."; exit 0; fi
+          curl -fsS -o /dev/null --retry 4 --retry-delay 20 --retry-all-errors --max-time 90 "$SITE_URL/health/" || true
+          code=$(curl -sS -o out.txt -w '%{http_code}' --retry 3 --retry-delay 20 --retry-all-errors --max-time 90 \
+                 -X POST "$SITE_URL/jobs/run/?task=$TASK" -H "Authorization: Bearer $JOBS_TOKEN")
+          cat out.txt; echo
+          if [ "$code" != "202" ] && [ "$code" != "409" ]; then echo "::error::Jobs endpoint answered $code"; exit 1; fi

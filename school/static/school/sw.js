@@ -1,5 +1,5 @@
 /* ElimuSuite service worker: caches the app shell only. Private pages are never stored on the device. */
-const CACHE = 'elimusuite-v3';
+const CACHE = 'elimusuite-v4';
 const SHELL = ['/static/school/offline.html', '/static/school/icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

@@ -1,0 +1,83 @@
+"""Sign-in with an optional second step (SMS code)."""
+import time
+
+from django.contrib import messages
+from django.contrib.auth import get_user_model, login as auth_login
+from django.contrib.auth.views import LoginView
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+
+from school.subscription import TRIAL_DAYS
+from . import twofactor
+
+PENDING = 'es_2fa_pending'
+PENDING_SECONDS = 600
+RESEND_GAP = 60
+MAX_SENDS = 4
+
+
+class TwoStepLoginView(LoginView):
+    template_name = 'school/login.html'
+    extra_context = {'trial_days': TRIAL_DAYS}
+
+    def form_valid(self, form):
+        user = form.get_user()
+        policy, phone = twofactor.needs_code(user, self.request)
+        if not policy:
+            return super().form_valid(form)
+        twofactor.issue(user, phone)
+        self.request.session[PENDING] = {'uid': user.pk, 'next': self.get_success_url(), 'at': int(time.time()), 'sent': int(time.time()), 'sends': 1,
+                                         'backend': getattr(user, 'backend', 'django.contrib.auth.backends.ModelBackend')}
+        return redirect('login_verify')
+
+
+def _pending(request):
+    p = request.session.get(PENDING)
+    if not p or time.time() - p.get('at', 0) > PENDING_SECONDS:
+        request.session.pop(PENDING, None)
+        return None, None
+    user = get_user_model().objects.filter(pk=p['uid'], is_active=True).first()
+    return p, user
+
+
+def verify(request):
+    p, user = _pending(request)
+    if not user:
+        messages.info(request, 'Please sign in again.')
+        return redirect('login')
+    phone = twofactor.staff_phone(user)
+    error = ''
+    if request.method == 'POST':
+        if request.POST.get('resend'):
+            if time.time() - p.get('sent', 0) < RESEND_GAP:
+                error = 'Please wait a minute before asking for another code.'
+            elif p.get('sends', 0) >= MAX_SENDS:
+                error = 'Too many codes sent. Sign in again later.'
+            elif phone:
+                twofactor.issue(user, phone)
+                p['sent'], p['sends'] = int(time.time()), p.get('sends', 0) + 1
+                request.session[PENDING] = p
+                messages.success(request, 'A new code has been sent.')
+                return redirect('login_verify')
+        else:
+            ok, error = twofactor.check(user, request.POST.get('code', ''))
+            if ok:
+                nxt = p.get('next') or '/'
+                if not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+                    nxt = '/'
+                auth_login(request, user, backend=p.get('backend'))
+                request.session.pop(PENDING, None)
+                resp = redirect(nxt)
+                if request.POST.get('trust'):
+                    pol = twofactor.required_policy(user)
+                    days = pol.trust_days if pol else 30
+                    resp.set_cookie(twofactor.TRUST_COOKIE, twofactor.trust_value(user), max_age=days * 86400, httponly=True,
+                                    secure=request.is_secure(), samesite='Lax')
+                return resp
+            if 'Sign in again' in error:
+                request.session.pop(PENDING, None)
+                messages.error(request, error)
+                return redirect('login')
+    return render(request, 'safeguard/verify.html', {'hint': twofactor.hint(phone) if phone else '', 'error': error,
+                                                     'minutes': twofactor.CODE_MINUTES, 'login_url': reverse('login')})

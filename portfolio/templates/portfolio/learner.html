@@ -1,0 +1,13 @@
+{% extends 'school/base.html' %}{% block title %}Portfolio — {{ student.full_name }} | ElimuSuite{% endblock %}{% block topbar_title %}CBC portfolio{% endblock %}{% block breadcrumb %}Portfolios / {{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3"><div><h1 class="page-title">{{ student.full_name }}</h1>
+<p class="page-subtitle">{{ student.admission_number }} · {{ student.class_level }} {{ student.stream|default:'' }} · {{ count }} portfolio item{{ count|pluralize }}</p></div>
+<div class="d-flex gap-2"><a class="btn btn-light border" target="_blank" href="{% url 'portfolio_pdf' student.pk %}">🖨 Print portfolio (PDF)</a>{% if can_add %}<a class="btn btn-primary" href="{% url 'portfolio_add' %}?student={{ student.pk }}">＋ Add evidence</a>{% endif %}</div></div>
+{% for subject, items in groups %}<div class="section-title mt-3 mb-2">{{ subject }}</div><div class="row g-3">{% for e in items %}<div class="col-md-6 col-xl-4"><div class="panel h-100">
+<div class="d-flex justify-content-between gap-2"><div><div class="fw-semibold">{{ e.title }}</div><div class="small muted">{{ e.date|date:"d M Y" }}{% if e.strand %} · {{ e.strand }}{% endif %}</div></div>{% if e.level %}<span class="badge text-bg-primary align-self-start" title="{{ e.get_level_display }}">{{ e.level }}</span>{% endif %}</div>
+{% if e.description %}<div class="small mt-2">{{ e.description|linebreaksbr }}</div>{% endif %}{% if e.teacher_comment %}<div class="small mt-1 fst-italic">Teacher: {{ e.teacher_comment }}</div>{% endif %}
+<div class="d-flex flex-wrap gap-2 mt-2">{% for f in e.files.all %}{% if f.is_image %}<a href="{% url 'portfolio_file' f.pk %}" target="_blank"><img src="{% url 'portfolio_file' f.pk %}" alt="{{ f.original_name }}" loading="lazy" style="width:96px;height:96px;object-fit:cover;border-radius:8px"></a>{% else %}<a class="btn btn-sm btn-light border" target="_blank" href="{% url 'portfolio_file' f.pk %}">📄 {{ f.original_name|truncatechars:24 }}</a>{% endif %}{% endfor %}</div>
+{% if staff_view %}<div class="small muted mt-2">{% if not e.share_with_parents %}🔒 Not shown to parents · {% endif %}Added by {% if e.recorded_by %}{{ e.recorded_by.get_full_name|default:e.recorded_by.username }}{% else %}—{% endif %}</div>{% endif %}
+{% if can_add %}<form method="post" action="{% url 'portfolio_delete' e.pk %}" class="mt-2" onsubmit="return confirm('Remove this portfolio item?')">{% csrf_token %}<button class="btn btn-sm btn-link text-danger p-0">Remove</button></form>{% endif %}
+</div></div>{% endfor %}</div>{% empty %}<div class="panel muted">No portfolio evidence yet.</div>{% endfor %}
+{% endblock %}

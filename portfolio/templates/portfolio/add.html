@@ -1,0 +1,16 @@
+{% extends 'school/base.html' %}{% block title %}Add portfolio evidence | ElimuSuite{% endblock %}{% block topbar_title %}CBC portfolios{% endblock %}{% block breadcrumb %}Portfolios / Add{% endblock %}
+{% block content %}
+<h1 class="page-title">Add portfolio evidence</h1><p class="page-subtitle">Pick the class, tick the learners (one, a group, or all), then attach photos or PDFs. Photos are shrunk automatically to save data.</p>
+<form method="get" class="panel d-flex gap-2 flex-wrap align-items-end mb-3"><div><label class="form-label small fw-semibold">Class</label><select name="class_level" class="form-select" onchange="this.form.submit()"><option value="">— choose —</option>{% for l in levels %}<option value="{{ l.pk }}" {% if level_id == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div></form>
+{% if level_id %}
+<form method="post" enctype="multipart/form-data" class="row g-3">{% csrf_token %}<input type="hidden" name="class_level" value="{{ level_id }}">
+{% if form.non_field_errors or file_errors %}<div class="col-12"><div class="alert alert-danger small mb-0">{{ form.non_field_errors|join:" " }} {% for e in file_errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+<div class="col-lg-5"><div class="panel"><div class="d-flex justify-content-between mb-2"><span class="fw-semibold">Learners</span><button type="button" class="btn btn-sm btn-light border" onclick="document.querySelectorAll('#lrn input[type=checkbox]').forEach(function(c){c.checked=!c.checked})">Select / clear all</button></div>
+<div id="lrn" style="max-height:420px;overflow:auto" class="small">{% for cb in form.students %}<div class="form-check">{{ cb.tag }}<label class="form-check-label" for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div>{% empty %}<div class="muted">No active learners in this class.</div>{% endfor %}</div>
+{% for e in form.students.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div></div>
+<div class="col-lg-7"><div class="panel d-grid gap-2">
+{% for f in form.visible_fields %}{% if f.name != 'students' %}<div>{% if f.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ f }}<label class="form-check-label small" for="{{ f.id_for_label }}">{{ f.label }}</label></div>{% else %}<label class="form-label small fw-semibold mb-1" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}
+<div><label class="form-label small fw-semibold mb-1">Photos or PDFs (up to {{ max_files }})</label><input type="file" name="files" class="form-control" multiple accept="image/*,application/pdf" capture="environment"><div class="form-text">On a phone you can take the photo straight from the camera.</div></div>
+<div><button class="btn btn-primary">Save to portfolio</button> <a class="btn btn-light border" href="{% url 'portfolio_home' %}">Cancel</a></div></div></div></form>
+{% endif %}
+{% endblock %}

@@ -17,7 +17,7 @@ urlpatterns = [
     path('favicon.ico', views.favicon, name='favicon'),
     path('favicon.svg', views.favicon, name='favicon_svg'),
     path('admin/', admin.site.urls),
-    path('accounts/login/', auth_views.LoginView.as_view(template_name='school/login.html', extra_context={'trial_days': TRIAL_DAYS}), name='login'),
+    path('accounts/login/', __import__('safeguard.login_views', fromlist=['TwoStepLoginView']).TwoStepLoginView.as_view(), name='login'),
     path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('', views.home, name='dashboard'),
     path('help/', __import__('school.support_views', fromlist=['help_page']).help_page, name='help_support'),
@@ -185,6 +185,9 @@ urlpatterns = [
     path('', include('stores.urls')),
     path('', include('bursaries.urls')),
     path('', include('groups.urls')),
+    path('', include('gate.urls')),
+    path('', include('portfolio.urls')),
+    path('', include('safeguard.urls')),
 ]
 
 

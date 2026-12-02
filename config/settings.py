@@ -36,6 +36,9 @@ INSTALLED_APPS = [
     'stores',
     'bursaries',
     'groups',
+    'gate',
+    'portfolio',
+    'safeguard',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

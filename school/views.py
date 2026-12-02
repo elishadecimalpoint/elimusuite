@@ -105,6 +105,9 @@ LANDING_FEATURES = [
     ('🧾', 'Accounts (IPSAS)', 'Cashbook, journals, budgets, fixed assets and IPSAS-format annual reports.'),
     ('🚌', 'Transport', 'Routes and charges added straight to the fee balance; vehicles and riders.'),
     ('📚', 'ElimuSuite Repository', 'Exams, notes, schemes of work and curriculum designs, free for members.'),
+    ('🚪', 'Gate attendance', 'Learner ID cards with QR codes; scan in and out at the gate, SMS to parents, absence alerts.'),
+    ('🖼️', 'CBC portfolios', 'Photos and documents of learners\' projects with competency levels; parents see them in the portal.'),
+    ('🔐', 'Security & backups', 'Two-step sign-in by SMS code for principals and bursars; nightly backups the school can download.'),
 ]
 
 

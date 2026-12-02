@@ -1,7 +1,7 @@
 {% load elimu_nav %}{% with p=user_permissions %}
 {% if user.is_staff or user.is_superuser %}
 {% navlink 'dashboard' 'Home' 'home' p.can_dashboard_view %}
-{% if p.can_timetable_view or p.can_attendance_view or p.can_exams_view or p.can_reportcards_view or p.can_onlineexams_manage or p.can_lessonplans_manage or p.can_classwork_manage or p.can_curriculum_view or p.can_analytics_view %}<div class="es-nav-label">Teaching</div>{% endif %}
+{% if p.can_timetable_view or p.can_attendance_view or p.can_exams_view or p.can_reportcards_view or p.can_onlineexams_manage or p.can_lessonplans_manage or p.can_classwork_manage or p.can_curriculum_view or p.can_analytics_view or p.can_portfolio_view %}<div class="es-nav-label">Teaching</div>{% endif %}
 {% navlink 'timetable' 'Timetable' 'calendar-grid' p.can_timetable_view 'timetable' %}
 {% navlink 'tt_list' 'Timetable generator' 'grid' p.can_timetable_manage 'tt_list,tt_setup,tt_generate,tt_view,tt_summary' %}
 {% navlink 'tt_cover' 'Cover planner' 'users' p.can_timetable_manage 'tt_cover*' %}{% if not p.can_timetable_manage %}{% navlink 'my_timetable' 'My timetable' 'grid' p.can_timetable_view 'my_timetable' %}{% endif %}
@@ -18,8 +18,10 @@
 {% navlink 'report_forms' 'Print report forms' 'printer' p.can_reportcards_view 'report_forms' %}
 {% navlink 'class_lists' 'Class lists' 'table' p.can_classlists_export 'class_lists' %}
 {% navlink 'curriculum_home' 'Curriculum' 'book' p.can_curriculum_view 'curriculum*' %}
-{% if p.can_students_view or p.can_staff_view or p.can_guardians_view or p.can_admissions_manage or p.can_leave_request or p.can_messages_use %}<div class="es-nav-label">People</div>{% endif %}
+{% navlink 'portfolio_home' 'CBC portfolios' 'notebook' p.can_portfolio_view 'portfolio_*' %}
+{% if p.can_students_view or p.can_staff_view or p.can_guardians_view or p.can_admissions_manage or p.can_leave_request or p.can_messages_use or p.can_gate_view %}<div class="es-nav-label">People</div>{% endif %}
 {% navlink 'student_list' 'Learners' 'learners' p.can_students_view 'student_*,admission_register' %}
+{% if p.can_gate_manage %}{% navlink 'gate_desk' 'Gate attendance' 'user-check' True 'gate_*' %}{% else %}{% navlink 'gate_today' 'Gate attendance' 'user-check' p.can_gate_view 'gate_*' %}{% endif %}
 {% navlink 'admission_list' 'Admissions' 'user-plus' p.can_admissions_manage 'admission_list,admission_detail,admission_create,admission_action' %}
 {% navlink 'stream_management' 'Classes' 'users' p.can_academic_manage 'stream_management' %}
 {% navlink 'guardian_list' 'Parents & guardians' 'heart' p.can_guardians_view 'guardian*' %}
@@ -73,6 +75,8 @@
 {% navlink 'academic_setup' 'Term dates & setup' 'calendar-days' p.can_academic_view 'academic*' %}
 {% navlink 'school_details' 'School details' 'school' p.can_school_settings 'school_details' %}
 {% navlink 'school_user_access' 'Users & roles' 'shield' p.can_users_manage 'school_user*' %}
+{% navlink 'security_settings' 'Sign-in security' 'shield' p.can_school_settings 'security_settings' %}
+{% navlink 'backup_list' 'Backups' 'download' p.can_backup_manage 'backup_*' %}
 {% navlink 'ai_drafting' 'AI drafting' 'sparkles' p.can_ai_use 'ai_drafting' %}
 {% if user.is_superuser or user.school_groups_admin.exists %}{% navlink 'group_home' 'Group dashboard' 'globe' True 'group_*' %}{% endif %}
 {% navlink 'help_support' 'Help & support' 'phone' True 'help_support' %}

@@ -3,7 +3,20 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = 'Daily housekeeping run by the cron job: scheduled fee reminders (and future scheduled tasks).'
+    help = ('Scheduled housekeeping. "morning" (9 am): fee reminders and gate absence alerts. "nightly": school backups. '
+            'With no --only, everything runs.')
+
+    def add_arguments(self, parser):
+        parser.add_argument('--only', choices=['morning', 'nightly'], help='Run just one group of jobs.')
 
     def handle(self, *args, **opts):
-        call_command('send_fee_reminders', stdout=self.stdout)
+        only = opts.get('only')
+        if only in (None, 'morning'):
+            call_command('send_fee_reminders', stdout=self.stdout)
+            from gate.services import run_scheduled as absence_alerts
+            res = absence_alerts(stdout=self.stdout)
+            self.stdout.write(f'Absence alerts: {len(res)} school(s) checked.')
+        if only in (None, 'nightly'):
+            from safeguard.backups import run_nightly
+            res = run_nightly(stdout=self.stdout)
+            self.stdout.write(f'Backups: {len(res)} school(s).')
