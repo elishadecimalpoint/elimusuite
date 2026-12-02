@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ElimuSuite</string>
-    <string name="offline_title">You\'re offline</string>
-    <string name="offline_message">Check your mobile data or Wi-Fi, then try again.</string>
-    <string name="server_unreachable">ElimuSuite could not be reached. Try again in a moment.</string>
+    <string name="offline_title">You are offline</string>
+    <string name="offline_body">ElimuSuite could not be reached. Check your data or Wi-Fi and try again. Attendance and marks you saved while offline stay on this phone and are sent when the network returns.</string>
     <string name="retry">Try again</string>
-    <string name="choose_file">Choose a file or take a photo</string>
-    <string name="downloading">Downloading from ElimuSuite</string>
-    <string name="downloading_file">Downloading %1$s…</string>
-    <string name="download_failed">Download failed. Please try again.</string>
-    <string name="download_done_no_app">Downloaded. Install a PDF viewer to open it.</string>
-    <string name="no_app_for_link">No app on this phone can open that link.</string>
+    <string name="choose_file">Choose a photo or file</string>
+    <string name="downloading">Downloading %1$s…</string>
+    <string name="downloaded">Saved to Downloads: %1$s</string>
+    <string name="no_app_to_open">No app on this phone can open this file. It is saved in Downloads.</string>
+    <string name="no_app_for_link">No app on this phone can open this link.</string>
+    <string name="scan_failed">Scanning is not available on this phone.</string>
+    <string name="press_back_again">Press back again to close ElimuSuite</string>
 </resources>

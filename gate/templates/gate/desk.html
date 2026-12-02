@@ -38,6 +38,7 @@ function flush(){var items=q();if(!items.length||!navigator.onLine)return;
 f.addEventListener('submit',function(e){var code=i.value.trim();if(!code){e.preventDefault();return}
  if(!navigator.onLine){e.preventDefault();var a=q();a.push({code:code,direction:MODE,at:new Date().toISOString()});save(a);note('Saved offline: '+code,'text-warning');i.value='';i.focus();show()}});
 window.addEventListener('online',flush);setInterval(flush,20000);show();flush();
+if(window.ElimuApp&&ElimuApp.scan){b.classList.remove('d-none');window.esGateScan=function(c){if(c){i.value=c;f.requestSubmit?f.requestSubmit():f.submit();}};b.addEventListener('click',function(){ElimuApp.scan('esGateScan');});return;}
 if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return;b.classList.remove('d-none');
 b.addEventListener('click',async function(){try{var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=s;v.classList.remove('d-none');await v.play();
 var d=new BarcodeDetector({formats:['qr_code','code_128','code_39','ean_13']});var t=setInterval(async function(){try{var r=await d.detect(v);if(r.length){clearInterval(t);s.getTracks().forEach(function(k){k.stop()});i.value=r[0].rawValue;f.requestSubmit?f.requestSubmit():f.submit();}}catch(e){}},300);}catch(e){alert('Camera not available: '+e.message);}});

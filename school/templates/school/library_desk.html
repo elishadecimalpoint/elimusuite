@@ -19,6 +19,7 @@
 </div></div></div>
 <script>
 (function(){var f=document.getElementById('scanForm'),i=document.getElementById('code'),b=document.getElementById('camBtn'),v=document.getElementById('cam');
+if(window.ElimuApp&&ElimuApp.scan){b.classList.remove('d-none');window.esDeskScan=function(c){if(c){i.value=c;f.submit();}};b.addEventListener('click',function(){ElimuApp.scan('esDeskScan');});return;}
 if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return;b.classList.remove('d-none');
 b.addEventListener('click',async function(){try{var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=s;v.classList.remove('d-none');await v.play();
 var d=new BarcodeDetector({formats:['code_128','ean_13','qr_code','code_39']});var t=setInterval(async function(){try{var r=await d.detect(v);if(r.length){clearInterval(t);s.getTracks().forEach(function(k){k.stop()});i.value=r[0].rawValue;f.submit();}}catch(e){}},300);}catch(e){alert('Camera not available: '+e.message);}});})();

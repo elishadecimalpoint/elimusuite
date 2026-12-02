@@ -1,62 +1,44 @@
-# ElimuSuite Android app
+# ElimuSuite for Android
 
-A native Android app (Kotlin) for ElimuSuite. It opens your ElimuSuite server and adds what phones need:
+A native Android app (Kotlin) for every ElimuSuite user: principals, teachers, bursars, gate officers, parents and learners. Each person sees exactly what their role allows, the same as on the website. New web features appear in the app automatically.
 
-* stays signed in; works for every role (principal, teacher, bursar, parent, learner)
-* report cards, receipts, class-work files and Excel/CSV exports **download and open** in the phone's PDF/Office app
-* **camera or gallery** uploads for class work, admissions documents and leave documents
-* pull-to-refresh, progress bar, **offline screen** with retry, Android back button
-* phone, email and other website links open in the right app
-* ElimuSuite links (e.g. report-card verification QR codes) open straight in the app
-* light/dark mode follows the phone; Android 7.0 (API 24) and newer
-* security: HTTPS only (release), no cloud backup of the session, files kept in app storage
+## What the app adds to the website
+- **Camera scanning:** the gate desk and library desk get a "Scan with camera" button that uses Google's scanner. It reads QR codes and barcodes and needs no camera permission.
+- **Photos and files:** portfolios, admissions, class work, logos and CSV imports can use the camera or the gallery.
+- **Downloads** of report cards, receipts, ID cards, backups and Excel/CSV files, made with the signed-in session. They are saved to *Downloads/ElimuSuite* and open in the phone's PDF/Office app.
+- **Offline:** the offline screen has a retry button. Attendance and marks saved without network stay on the phone and are sent when the network returns.
+- **Links:** phone, WhatsApp, email and other links open in the right app, and ElimuSuite links from SMS or WhatsApp can open in the app.
+- **Phone basics:** pull to refresh, a progress bar, and the Android back button (press twice to close).
+- **Security:** HTTPS only, no cloud backup of sign-in cookies or offline drafts, and the JavaScript bridge only answers ElimuSuite pages.
+- **Compatibility:** Android 7.0 (API 24) or newer.
 
-Every web module is available on day one, and anything you add to the website appears in the app automatically.
+JavaScript bridge (`window.ElimuApp`): `isApp()`, `version()`, `scan(callbackName)`, `share(text)`.
 
-## 1. Set your server address
+## Getting the app
+Every push to `main` that changes `android/` builds the app on GitHub Actions (**Android app** workflow). It then puts the files on the **Android app (latest)** release of the repository:
+- `ElimuSuite-4.4.N.apk`: install this on phones (allow "Install unknown apps" when asked).
+- `ElimuSuite-4.4.N.aab`: upload this to Google Play.
 
-Edit `android/gradle.properties`:
-```
-elimuBaseUrl=https://www.elimusuite.co.ke
-```
+Without release-key secrets, the app is signed with the shared **testing key** (`keystore/testing.jks`). Phones can install and update it, but it must not be used on Google Play.
 
-## 2a. Build in the cloud (no software to install)
+## Server address
+The default is `https://elimusuite.onrender.com`. After moving to your own domain, build with `-PbaseUrl=https://www.yourdomain.co.ke`, or change the default in `app/build.gradle.kts`.
 
-1. Put the whole ElimuSuite folder in a **private GitHub repository** and push.
-2. (Optional) Settings → Secrets and variables → Actions → **Variables** → `ELIMU_BASE_URL` = your server.
-3. Open the **Actions** tab → *Android APK* → latest run → download **ElimuSuite-android** (contains `app-debug.apk`).
-4. Copy the APK to a phone and install it (allow "Install unknown apps" for your file manager).
-
-## 2b. Build on your Windows PC
-
-1. Install **Android Studio** (it brings Java and the Android SDK).
-2. File → Open → select the `android` folder. Let Gradle sync (first time downloads ~1 GB).
-3. Plug in a phone with USB debugging, or start an emulator, and press **Run ▶**.
-   Or: Build → Build App Bundle(s)/APK(s) → Build APK(s).
-
-### Testing against ElimuSuite on your laptop
-* Emulator: set `elimuBaseUrl=http://10.0.2.2:8000` and add `10.0.2.2` to `DJANGO_ALLOWED_HOSTS`.
-* Real phone on the same Wi-Fi: run `python manage.py runserver 0.0.0.0:8000`, set `elimuBaseUrl=http://<laptop-IP>:8000`, add the IP to `DJANGO_ALLOWED_HOSTS`. (Plain HTTP works in **debug** builds only.)
-
-## 3. Publish on Google Play
-
-1. Create a signing key once (keep it safe forever — you need it for every update):
+## Publishing on Google Play
+1. Create a release key once and keep it safe forever, because every update needs it:
    `keytool -genkey -v -keystore elimusuite-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias elimusuite`
-2. Create `android/keystore.properties` (never commit it):
-   ```
-   storeFile=../elimusuite-release.jks
-   storePassword=...
-   keyAlias=elimusuite
-   keyPassword=...
-   ```
-   For GitHub builds instead, add the secrets `ANDROID_KEYSTORE_BASE64` (`base64 -w0 elimusuite-release.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-3. Build → Generate Signed Bundle → **Android App Bundle (.aab)** (or download `app-release.aab` from GitHub Actions).
-4. Google Play Console (one-time US$25): create the app, upload the .aab, add the 512×512 icon (`play-store-icon-512.png`), screenshots, a privacy policy URL, and complete the **Data safety** form (the app handles names, school records and payment references).
-5. So links open in the app without asking: on the server set `ANDROID_CERT_SHA256=<SHA-256 of your signing certificate>` (shown in Play Console → App integrity). ElimuSuite then serves `/.well-known/assetlinks.json` automatically.
+2. In GitHub, add the Actions secrets `ANDROID_KEYSTORE_BASE64` (`base64 -w0 elimusuite-release.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The next build is signed with that key.
+3. In the Play Console (a one-time US$25 fee), create the app and upload the `.aab`. Also add:
+   - the 512×512 icon (`play-store-icon-512.png`)
+   - screenshots
+   - a privacy policy URL
+   - the **Data safety** form (names, school records, payment references)
+4. So that links open in the app without asking, set `ANDROID_CERT_SHA256` on the server (from Play Console → App integrity). ElimuSuite then serves `/.well-known/assetlinks.json`.
 
-Each update: increase `versionCode` (and `versionName`) in `app/build.gradle.kts`.
+Note: phones that installed the testing-key build must uninstall it once before installing the Play Store version.
+
+## Building on a PC
+Open the `android` folder in Android Studio and press **Run**. To test against a laptop (debug builds allow plain HTTP), use `-PbaseUrl=http://192.168.x.x:8000` and add that IP to `DJANGO_ALLOWED_HOSTS`.
 
 ## Not included yet
-* **Push notifications** (new results, fee reminders) — needs Firebase Cloud Messaging plus server-side sending; planned with the ElimuSuite REST API.
-* **Offline data entry** (attendance without internet) — also needs the REST API.
-The app needs an internet connection; it shows a friendly offline screen when there is none.
+Push notifications (new results, fee reminders) need Firebase Cloud Messaging and server-side sending.

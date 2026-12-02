@@ -1,35 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground">
+    android:fitsSystemWindows="true"
+    android:background="@color/page">
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipeRefresh"
+        android:id="@+id/swipe"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
         <WebView
-            android:id="@+id/webView"
+            android:id="@+id/web"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
+    <ProgressBar
         android:id="@+id/progress"
+        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="3dp"
         android:layout_gravity="top"
+        android:indeterminate="false"
         android:max="100"
-        android:visibility="gone"
-        app:indicatorColor="@color/brand"
-        app:trackThickness="3dp" />
+        android:progressTint="@color/brand"
+        android:visibility="gone" />
 
     <LinearLayout
-        android:id="@+id/offlineView"
+        android:id="@+id/offline"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@color/page"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="32dp"
@@ -39,29 +42,35 @@
             android:layout_width="72dp"
             android:layout_height="72dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_offline" />
+            android:src="@mipmap/ic_launcher" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="20dp"
             android:text="@string/offline_title"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+            android:textColor="@color/ink"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/offlineMessage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="@string/offline_message"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:lineSpacingExtra="3dp"
+            android:text="@string/offline_body"
+            android:textColor="@color/muted"
+            android:textSize="15sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/retryButton"
+        <Button
+            android:id="@+id/retry"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="@string/retry" />
+            android:backgroundTint="@color/brand"
+            android:paddingHorizontal="28dp"
+            android:text="@string/retry"
+            android:textColor="@color/white" />
     </LinearLayout>
 </FrameLayout>
