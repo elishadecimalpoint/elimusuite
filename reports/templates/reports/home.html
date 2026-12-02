@@ -1,0 +1,9 @@
+{% extends "school/base.html" %}
+{% block title %}Reports · ElimuSuite{% endblock %}{% block topbar_title %}Reports{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">School</div><h1 class="es-h1">Reports</h1><p class="muted mb-0">{{ total }} reports available to your role. Each one can be filtered and downloaded as Excel, PDF or CSV.</p></div>
+{% if user_permissions.can_finance_view %}<a class="btn btn-soft" href="{% url 'ipsas_statements' %}">IPSAS financial statements</a>{% endif %}</div>
+<div class="row g-3">{% for cat, items in groups %}<div class="col-md-6 col-xl-4"><div class="es-card h-100"><div class="es-card-head"><h2>{{ cat }}</h2></div><div class="es-card-body">
+{% for r in items %}<a class="d-block py-2 text-decoration-none border-bottom" style="color:inherit;border-color:var(--es-line-2)!important" href="{% url 'report_view' r.key %}"><div class="fw-semibold">{{ r.title }}</div><div class="small muted">{{ r.description }}</div></a>{% endfor %}
+</div></div></div>{% endfor %}</div>
+{% endblock %}

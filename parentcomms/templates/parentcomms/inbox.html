@@ -1,0 +1,10 @@
+{% extends "school/base.html" %}
+{% block title %}Notices · ElimuSuite{% endblock %}{% block topbar_title %}Notices{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><h1 class="es-h1">Notices</h1><p class="muted mb-0">{% if guardian %}Messages from the school about your children.{% else %}School messages to parents that you are tagged on.{% endif %}</p></div></div>
+{% if tags %}<div class="es-card mb-3"><div class="es-card-head"><h2>You are tagged on</h2></div><div class="es-card-body d-grid gap-2">{% for t in tags %}<div class="p-3 rounded" style="background:var(--es-hover,#f6f8fb)"><div class="d-flex justify-content-between gap-2"><div><div class="fw-semibold">{{ t.notice.title }}</div><div class="small muted">{{ t.reason }} · parents of {{ t.notice.audience }} · {{ t.notice.created_at|date:"j M Y" }}</div></div>
+{% if t.acknowledged_at %}<span class="small up">Seen</span>{% else %}<form method="post">{% csrf_token %}<button class="btn btn-sm btn-primary" name="ack" value="{{ t.pk }}">Mark as seen</button></form>{% endif %}</div>
+<div class="small mt-2">{{ t.notice.info_text }}{% if t.notice.event_date %} <b>{{ t.notice.event_date|date:"D j M Y, g:i A" }}</b>{% endif %}{% if t.notice.venue %} · {{ t.notice.venue }}{% endif %}</div></div>{% endfor %}</div></div>{% endif %}
+{% if guardian %}<div class="es-card"><div class="es-card-body d-grid gap-2">{% for i in items %}<div class="p-3 rounded" style="background:var(--es-hover,#f6f8fb)"><div class="fw-semibold">{{ i.notice.title }} <span class="small muted fw-normal">· {{ i.created_at|date:"j M Y" }}{% if i.student %} · {{ i.student.first_name }}{% endif %}</span></div><div class="small mt-1">{{ i.body }}</div></div>{% empty %}<div class="muted">No messages yet.</div>{% endfor %}</div></div>
+{% elif not tags %}<div class="es-card"><div class="es-card-body muted">Nothing here yet.</div></div>{% endif %}
+{% endblock %}

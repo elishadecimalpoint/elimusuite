@@ -1,0 +1,25 @@
+{% extends "school/base.html" %}
+{% block title %}Cover planner · ElimuSuite{% endblock %}{% block topbar_title %}Timetable{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}<style>.cv-free{max-width:260px}.cbx{display:flex;flex-wrap:wrap;gap:4px 12px}.cbx label{font-size:13px}</style>{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Timetable</div><h1 class="es-h1">Substitute-teacher planner</h1>
+<p class="muted mb-0">{{ date|date:"l j F Y" }} · timetable day <b>{{ day_label }}</b>{% if week %} (Week {{ week }}){% endif %}. Pick who is absent; the planner lists their lessons and suggests free teachers — same subject first, then those with the lightest day.</p></div>
+<div class="d-flex gap-2 no-print"><a class="btn btn-soft btn-sm" target="_blank" href="{% url 'tt_cover_slips' %}?date={{ date|date:'Y-m-d' }}">Cover slips (PDF)</a><a class="btn btn-soft btn-sm" href="{% url 'tt_view' tt.pk %}">Timetable</a></div></div>
+<form method="get" class="es-card es-card-body mb-3"><div class="row g-2 align-items-end">
+<div class="col-md-3"><label class="form-label small fw-semibold">Date</label><input type="date" name="date" value="{{ date|date:'Y-m-d' }}" class="form-control"></div>
+<div class="col-md-3"><label class="form-label small fw-semibold">Timetable</label><select name="tt" class="form-select">{% for t in timetables %}<option value="{{ t.pk }}" {% if t.pk == tt.pk %}selected{% endif %}>{{ t.name }}{% if t.status == 'PUBLISHED' %} (published){% endif %}</option>{% endfor %}</select></div>
+<div class="col-12"><label class="form-label small fw-semibold">Absent teacher(s) — teaching on this day</label><div class="cbx">{% for t in teaching %}<label><input type="checkbox" name="absent" value="{{ t.pk }}" {% if t.pk in absent_ids %}checked{% endif %}> {{ t.full_name }} <span class="muted">({{ t.n }})</span></label>{% empty %}<span class="muted small">No lessons on this day.</span>{% endfor %}</div></div>
+<div class="col-12"><button class="btn btn-primary btn-sm">Show lessons to cover</button></div></div></form>
+{% if rows %}<form method="post" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}"><input type="hidden" name="tt" value="{{ tt.pk }}">{% for a in absent_ids %}<input type="hidden" name="absent" value="{{ a }}">{% endfor %}
+<div class="es-card-head"><h2>Lessons to cover ({{ rows|length }}{% if uncovered %}, {{ uncovered }} not yet covered{% endif %})</h2></div>
+<div class="table-responsive"><table class="table an-table mb-0"><thead><tr><th>Period</th><th>Class</th><th>Subject</th><th>Absent</th><th>Cover teacher</th><th>Work left</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="text-nowrap">{{ r.pl.period.label }}<div class="small muted">{{ r.pl.period.start|time:"H:i" }}</div></td><td>{{ r.pl.card.streams.all|join:", " }}</td><td>{{ r.pl.card.subject.name }}</td><td>{{ r.pl.card.teacher.full_name }}</td>
+<td><select name="cover_{{ r.pl.card_id }}_{{ r.pl.period_id }}" class="form-select form-select-sm cv-free"><option value="">— not covered —</option>{% for s in r.suggest %}<option value="{{ s.t.pk }}" {% if r.sub.cover_id == s.t.pk %}selected{% elif not r.sub and forloop.first %}selected{% endif %}>{% if s.same %}★ {% endif %}{{ s.t.full_name }} · {{ s.load }} today</option>{% endfor %}</select></td>
+<td><input name="work_{{ r.pl.card_id }}_{{ r.pl.period_id }}" value="{{ r.sub.work_set|default:'' }}" class="form-control form-control-sm" placeholder="e.g. Ex 4.2, page 51"></td></tr>{% endfor %}
+</tbody></table></div>
+<div class="es-card-body d-flex gap-3 flex-wrap align-items-center"><input name="reason" class="form-control form-control-sm" style="max-width:260px" placeholder="Reason (sick, official duty …)">
+<label class="small"><input type="checkbox" name="notify" value="1" checked> SMS each cover teacher</label><button class="btn btn-primary btn-sm">Save cover</button><span class="small muted">★ teaches this subject.</span></div></form>{% endif %}
+<div class="es-card"><div class="es-card-head"><h2>Cover booked for {{ date|date:"D j M" }}</h2></div><table class="table an-table mb-0"><thead><tr><th>Period</th><th>Class</th><th>Subject</th><th>Absent</th><th>Covered by</th><th>SMS</th></tr></thead><tbody>
+{% for s in subs %}<tr><td>{{ s.period.label }}</td><td>{{ s.card.streams.all|join:", " }}</td><td>{{ s.card.subject.name }}</td><td>{{ s.absent_teacher.full_name }}</td><td>{% if s.cover %}{{ s.cover.full_name }}{% else %}<span class="text-danger fw-semibold">Not covered</span>{% endif %}</td><td>{% if s.notified %}✓{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">None yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "resources/base.html" %}
+{% block title %}Recover account · {{ lib.library_name }}{% endblock %}
+{% block extra_head %}<style>.lb-form input{display:block;width:100%;padding:9px 11px;border:1px solid var(--lb-line);border-radius:8px}</style>{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-5"><form method="post" class="lb-card lb-card-b lb-form">{% csrf_token %}
+<div class="lb-kicker">Account recovery</div><h1 class="lb-h1">{% if change %}Change password{% elif found %}Set a new password{% else %}Recover your login{% endif %}</h1>
+{% if found %}<p class="lb-sub">Account: <b>{{ found.username }}</b></p>{% else %}<p class="lb-sub">No access to your email? Use the phone number and M-Pesa code from your membership payment.</p>{% endif %}
+{% for e in form.non_field_errors %}<div class="lb-msg error">{{ e }}</div>{% endfor %}
+{% for f in form %}{% include "resources/_field.html" %}{% endfor %}
+<button class="lb-btn lb-btn-navy w-100 justify-content-center mt-2">{% if change %}Change password{% elif found %}Save password and log in{% else %}Find my account{% endif %}</button>
+{% if found and not change %}<a class="small d-block text-center mt-2" href="?restart=1">Not your account? Start again</a>{% endif %}
+{% if lib.whatsapp_link %}<p class="small lb-sub mt-3 mb-0">Still stuck? <a href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">WhatsApp support</a>.</p>{% endif %}
+</form></div></div>
+{% endblock %}

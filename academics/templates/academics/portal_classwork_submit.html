@@ -1,0 +1,10 @@
+{% extends "school/base.html" %}
+{% block title %}{{ work.title }}{% endblock %}{% block topbar_title %}Class work{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{{ work.subject }} · due {{ work.due_date|date:"j M"|default:"—" }}</div><h1 class="es-h1">{{ work.title }}</h1></div><a class="btn btn-soft" href="{% url 'portal_classwork' %}">Back</a></div>
+<div class="es-card mb-3"><div class="es-card-body" style="white-space:pre-line">{{ work.instructions }}</div>{% if work.attachment %}<div class="es-card-body border-top"><a href="{% url 'classwork_file' work.pk %}">Download attachment</a></div>{% endif %}</div>
+{% if sub.score is not None and sub %}<div class="es-callout ok">Marked: <strong>{{ sub.score|floatformat:"-2" }}{% if work.max_marks %} / {{ work.max_marks|floatformat:"-2" }}{% endif %}</strong>{% if sub.feedback %} — {{ sub.feedback }}{% endif %}</div>
+{% elif work.accepts_submissions %}<form method="post" enctype="multipart/form-data" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>{% if sub %}Update your work{% else %}Hand in your work{% endif %}</h2></div>
+<div class="es-card-body d-grid gap-2"><textarea class="form-control" name="text" rows="8" placeholder="Type your answer here">{{ sub.text|default:'' }}</textarea><input type="file" name="attachment" class="form-control">
+{% if sub.attachment %}<div class="small">Current file: <a href="{% url 'submission_file' sub.pk %}">download</a></div>{% endif %}<div class="text-end"><button class="btn btn-primary">Submit</button></div></div></form>{% endif %}
+{% endblock %}

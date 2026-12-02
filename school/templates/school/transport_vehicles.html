@@ -1,0 +1,16 @@
+{% extends "school/base.html" %}
+{% block title %}Vehicles · ElimuSuite{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'transport_setup' %}">Routes & fares</a></div><h1 class="es-h1">Vehicles</h1><p class="muted mb-0">School buses and vans, drivers and compliance dates. Expiring documents are flagged 30 days ahead.</p></div></div>
+<div class="row g-3"><div class="{% if can_manage %}col-xl-8{% else %}col-12{% endif %}"><div class="es-card"><div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Registration</th><th>Seats</th><th>Driver</th><th>Insurance</th><th>Inspection</th><th>Licence</th><th>Routes</th><th></th></tr></thead><tbody>
+{% for v in vehicles %}<tr><td class="fw-semibold">{{ v.registration }}<div class="small muted">{{ v.make_model }}{% if not v.active %} · inactive{% endif %}</div></td><td>{{ v.capacity }}</td><td>{{ v.driver_name|default:"—" }}<div class="small muted">{{ v.driver_phone }}</div></td>
+<td><span class="{% if v.insurance_expiry and v.insurance_expiry <= soon %}text-danger fw-semibold{% endif %}">{{ v.insurance_expiry|date:"j M Y"|default:"—" }}</span></td>
+<td><span class="{% if v.inspection_expiry and v.inspection_expiry <= soon %}text-danger fw-semibold{% endif %}">{{ v.inspection_expiry|date:"j M Y"|default:"—" }}</span></td>
+<td><span class="{% if v.driver_licence_expiry and v.driver_licence_expiry <= soon %}text-danger fw-semibold{% endif %}">{{ v.driver_licence_expiry|date:"j M Y"|default:"—" }}</span></td>
+<td>{{ v.n_routes }}</td><td>{% if can_manage %}<a class="btn btn-soft btn-sm" href="{% url 'transport_vehicle_edit' v.pk %}">Edit</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="es-empty">No vehicles yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% if can_manage %}<div class="col-xl-4"><form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>{% if editing %}Edit {{ editing.registration }}{% else %}Add vehicle{% endif %}</h2></div><div class="es-card-body d-grid gap-2">
+{% for field in form %}{% if field.name == 'active' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">In service</label></div>{% else %}<div><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endif %}{% endfor %}
+<button class="btn btn-primary">Save vehicle</button></div></form></div>{% endif %}</div>
+{% endblock %}

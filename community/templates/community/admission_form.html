@@ -1,0 +1,8 @@
+{% extends "school/base.html" %}
+{% block title %}Record application · ElimuSuite{% endblock %}{% block topbar_title %}Admissions{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Admissions</div><h1 class="es-h1">Record an application</h1></div></div>
+<form method="post" enctype="multipart/form-data" class="es-card" style="max-width:900px">{% csrf_token %}<div class="es-card-body row g-3">
+{% for field in form %}<div class="{% if field.name == 'special_needs' %}col-12{% else %}col-md-6{% endif %}"><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}
+</div><div class="es-card-body border-top text-end"><button class="btn btn-primary">Save application</button></div></form>
+{% endblock %}

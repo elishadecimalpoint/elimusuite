@@ -1,0 +1,23 @@
+{% extends "school/base.html" %}
+{% block title %}Curriculum · ElimuSuite{% endblock %}{% block topbar_title %}Curriculum{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Curriculum</h1>
+<p class="muted mb-0">Strands, sub-strands and specific learning outcomes per learning area and grade. Lesson plans link to these.</p></div></div>
+<form method="get" class="es-card es-card-body es-filters mb-3">
+<div><label class="form-label">Learning area</label><select name="subject" class="form-select"><option value="">All</option>{% for s in subjects %}<option value="{{ s.pk }}" {% if subject and s.pk == subject.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+<div><label class="form-label">Grade</label><select name="class_level" class="form-select"><option value="">All</option>{% for l in levels %}<option value="{{ l.pk }}" {% if level and l.pk == level.pk %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div><button class="btn btn-soft">Show</button></div></form>
+<div class="row g-3"><div class="{% if can_manage %}col-xl-8{% else %}col-12{% endif %}">
+{% for st in strands %}<div class="es-card mb-3"><div class="es-card-head d-flex justify-content-between"><div><h2>{{ st.order }}. {{ st.name }}</h2><p>{{ st.subject }} · {{ st.class_level }}</p></div>
+{% if can_manage %}<form method="post" action="{% url 'curriculum_delete' 'strand' st.pk %}" onsubmit="return confirm('Delete strand and everything under it?')">{% csrf_token %}<button class="es-iconbtn"><svg class="es-ico"><use href="#i-trash"/></svg></button></form>{% endif %}</div>
+<div class="es-card-body">{% for sub in st.sub_strands.all %}<div class="mb-3"><div class="fw-semibold">{{ sub.name }} <span class="small muted">· {{ sub.suggested_lessons }} lesson{{ sub.suggested_lessons|pluralize }}</span></div>
+<ul class="mb-0 small">{% for o in sub.outcomes.all %}<li>{% if o.code %}<strong>{{ o.code }}</strong> {% endif %}{{ o.description }}</li>{% empty %}<li class="muted">No outcomes yet.</li>{% endfor %}</ul></div>{% empty %}<div class="muted small">No sub-strands yet.</div>{% endfor %}</div></div>
+{% empty %}<div class="es-card es-empty">No curriculum entries for this selection.</div>{% endfor %}
+</div>
+{% if can_manage %}<div class="col-xl-4">
+<form method="post" action="{% url 'curriculum_add' 'strand' %}" class="es-card mb-3">{% csrf_token %}<div class="es-card-head"><h2>Add strand</h2></div><div class="es-card-body d-grid gap-2">{{ forms.strand.subject }}{{ forms.strand.class_level }}{{ forms.strand.name }}<input type="number" name="order" value="1" class="form-control" min="1"><button class="btn btn-soft">Add strand</button></div></form>
+<form method="post" action="{% url 'curriculum_add' 'sub' %}" class="es-card mb-3">{% csrf_token %}<div class="es-card-head"><h2>Add sub-strand</h2></div><div class="es-card-body d-grid gap-2">{{ forms.sub.strand }}<input name="name" class="form-control" placeholder="Sub-strand name" required><div class="row g-2"><div class="col"><input type="number" name="suggested_lessons" value="1" min="1" class="form-control" title="Lessons"></div><div class="col"><input type="number" name="order" value="1" min="1" class="form-control" title="Order"></div></div><button class="btn btn-soft">Add sub-strand</button></div></form>
+<form method="post" action="{% url 'curriculum_add' 'outcome' %}" class="es-card mb-3">{% csrf_token %}<div class="es-card-head"><h2>Add learning outcome</h2></div><div class="es-card-body d-grid gap-2">{{ forms.outcome.sub_strand }}<input name="code" class="form-control" placeholder="Code (optional)"><textarea name="description" class="form-control" rows="2" placeholder="By the end of the sub-strand the learner should be able to…" required></textarea><button class="btn btn-soft">Add outcome</button></div></form>
+<form method="post" action="{% url 'curriculum_import' %}" enctype="multipart/form-data" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Import from CSV</h2><p>Columns: learning_area, class, strand, sub_strand, outcome_code, outcome, lessons</p></div><div class="es-card-body d-grid gap-2"><input type="file" name="file" accept=".csv" class="form-control" required><button class="btn btn-soft">Import</button></div></form>
+</div>{% endif %}</div>
+{% endblock %}

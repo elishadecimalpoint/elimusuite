@@ -1,0 +1,5 @@
+{% extends 'school/base.html' %}
+{% block title %}Select School | ElimuSuite{% endblock %}
+{% block topbar_title %}Select school{% endblock %}
+{% block breadcrumb %}Platform access{% endblock %}
+{% block content %}<div class="dashboard-heading"><div><h1>Select a school</h1><p>Choose the active school you are authorised to access.</p></div></div><div class="panel" style="max-width:720px"><form method="post">{% csrf_token %}<div class="mb-3"><label for="school_id" class="form-label">School</label><select class="form-select" name="school_id" id="school_id" required><option value="">Choose a school</option>{% for school in schools %}<option value="{{ school.pk }}" {% if request.session.active_school_id == school.pk %}selected{% endif %}>{{ school.name }} — {{ school.get_status_display }}</option>{% empty %}<option value="">No active schools available</option>{% endfor %}</select></div><button class="btn btn-primary" type="submit" {% if not schools %}disabled{% endif %}>Open school workspace</button></form></div>{% endblock %}

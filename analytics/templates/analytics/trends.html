@@ -1,0 +1,22 @@
+{% extends "school/base.html" %}{% load analytics_tags humanize_es %}
+{% block title %}Performance trends · ElimuSuite{% endblock %}{% block topbar_title %}Exam analytics{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'analytics_home' %}">Exam analytics</a></div><h1 class="es-h1">Performance trends</h1><p class="muted mb-0">Class, subject and stream mean points across exams.</p></div></div>
+<form method="get" class="es-card es-card-body es-filters mb-3 no-print">
+<div><label class="form-label">Class</label><select name="level" class="form-select" onchange="this.form.submit()">{% for l in levels %}<option value="{{ l.pk }}" {% if level and l.pk == level.pk %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></div>
+<div><label class="form-label">Academic year</label><select name="year" class="form-select" onchange="this.form.submit()"><option value="">All years</option>{% for y in years %}<option value="{{ y.pk }}" {% if year and y.pk == year.pk %}selected{% endif %}>{{ y.name }}</option>{% endfor %}</select></div>
+</form>
+{% if not t.exams %}<div class="es-card es-card-body es-empty">No exams for this class{% if year %} in {{ year.name }}{% endif %}.</div>{% else %}
+<div class="row g-3">
+<div class="col-12"><div class="es-card"><div class="es-card-head"><h2>Class mean points</h2></div><div class="es-card-body pt-0">{{ overall_chart }}</div>
+<div class="table-responsive"><table class="table an-table mb-0"><thead><tr><th>Exam</th>{% for p in t.overall %}<th class="text-center"><a href="{% url 'analytics_exam' p.exam.pk %}">{{ p.exam.name|truncatechars:14 }}</a></th>{% endfor %}</tr></thead><tbody>
+<tr><td>Mean points</td>{% for p in t.overall %}<td class="text-center fw-semibold">{{ p.mean_points|default:"–" }}</td>{% endfor %}</tr><tr><td>Mean grade</td>{% for p in t.overall %}<td class="text-center">{{ p.mean_grade }}</td>{% endfor %}</tr><tr><td>Entries</td>{% for p in t.overall %}<td class="text-center">{{ p.entries }}</td>{% endfor %}</tr></tbody></table></div></div></div>
+<div class="col-12"><div class="es-card"><div class="es-card-head d-flex justify-content-between flex-wrap gap-2"><div><h2>Subject trends</h2><p>Tick subjects to compare a few at a time.</p></div>
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center no-print"><input type="hidden" name="level" value="{{ level.pk }}">{% if year %}<input type="hidden" name="year" value="{{ year.pk }}">{% endif %}{% for name, vals in subject_rows %}<label class="small"><input type="checkbox" name="subject" value="{{ name }}" {% if name in subjects_chosen %}checked{% endif %}> {{ name }}</label>{% endfor %}<button class="btn btn-soft btn-sm">Show</button></form></div>
+<div class="es-card-body pt-0">{{ subject_chart }}</div>
+<div class="table-responsive"><table class="table an-table an-heat mb-0"><thead><tr><th>Subject</th>{% for e in t.exams %}<th class="text-center">{{ e.name|truncatechars:14 }}</th>{% endfor %}<th class="text-center">Change</th></tr></thead><tbody>
+{% for name, vals in subject_rows %}<tr><td>{{ name }}</td>{% for v in vals %}<td class="h" style="{{ v|heat:12 }}">{{ v|default:"–" }}</td>{% endfor %}<td class="h">{% with f=vals|first l=vals|last %}{% if f is not None and l is not None %}{% dev l|sub:f %}{% endif %}{% endwith %}</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% if stream_rows|length > 1 %}<div class="col-12"><div class="es-card"><div class="es-card-head"><h2>Stream trends</h2></div><div class="es-card-body pt-0">{{ stream_chart }}</div></div></div>{% endif %}
+</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}Receivables impairment · ElimuSuite{% endblock %}{% block topbar_title %}Receivables impairment{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Accounts · IPSAS 41 / 29</div><h1 class="es-h1">Fee receivables impairment</h1><p class="muted mb-0">An allowance for fee balances unlikely to be collected, based on how old each balance is. Rates are set in <a href="{% url 'reporting_settings' %}">reporting settings</a>.</p></div></div>
+{% include "fintech/_ipsas_nav.html" with active='impairment' %}
+<form method="get" class="es-card es-card-body es-filters mb-3"><div><label class="form-label">As at</label><input type="date" name="as_at" value="{{ as_at|date:'Y-m-d' }}" class="form-control"></div><div><button class="btn btn-soft">Recalculate</button></div></form>
+<div class="es-card"><table class="table mb-0"><thead><tr><th>Age of balance</th><th class="text-end">Gross outstanding</th><th class="text-end">Rate</th><th class="text-end">Allowance required</th></tr></thead><tbody>
+{% for label, gross, rate, allowance in lines %}<tr><td>{{ label }}</td><td class="text-end">{{ gross|money }}</td><td class="text-end">{{ rate }}%</td><td class="text-end">{{ allowance|money }}</td></tr>{% endfor %}
+<tr class="fw-bold"><td>Total</td><td class="text-end">{{ gross|money }}</td><td></td><td class="text-end">{{ target|money }}</td></tr>
+<tr><td colspan="3">Allowance currently in the ledger</td><td class="text-end">{{ booked|money }}</td></tr>
+<tr class="fw-bold"><td colspan="3">Adjustment needed</td><td class="text-end">{{ change|money }}</td></tr></tbody></table>
+{% if can_manage and change %}<form method="post" class="es-card-body border-top">{% csrf_token %}<input type="hidden" name="as_at" value="{{ as_at|date:'Y-m-d' }}"><button class="btn btn-primary">Post adjustment of {{ change|money }}</button> <span class="small muted ms-2">Dr Impairment of receivables / Cr Allowance (or the reverse if the allowance falls).</span></form>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+ELIMUSUITE — ZERAKI-INSPIRED WORKSPACE UPDATE
+
+Extract this full source update into the existing project folder:
+C:\Users\S.C TOWETT\Downloads\ElimuSuite_Implementation_Pack\school_management_system
+
+Do not extract it into the parent folder or backup directory. Do not delete db.sqlite3, .env, or .venv.
+
+From Command Prompt:
+  .venv\Scripts\activate
+  python manage.py check
+  python manage.py makemigrations --check --dry-run
+  python manage.py test
+
+If all pass:
+  python manage.py runserver
+
+Then open:
+  http://127.0.0.1:8000/
+  http://127.0.0.1:8000/modules/
+
+This ZIP includes the earlier operational module source update plus the new shared UI. It does not include the user's database or secrets. Django tests were not executed in the build environment; run them locally.

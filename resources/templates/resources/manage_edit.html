@@ -1,0 +1,29 @@
+{% extends "resources/base.html" %}
+{% block title %}{% if obj %}Edit {{ obj.title }}{% else %}New collection{% endif %} · {{ lib.library_name }}{% endblock %}
+{% block extra_head %}<style>.lb-form input:not([type=checkbox]):not([type=radio]),.lb-form select,.lb-form textarea{display:block;width:100%}</style>{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → <a href="{% url 'resource_manage' %}">Manage</a> → {% if obj %}{{ obj.title }}{% else %}New collection{% endif %}</div>{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="lb-form">{% csrf_token %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3"><div><h1 class="lb-h1">{% if obj %}{{ obj.title }}{% else %}New collection{% endif %}</h1>
+<p class="lb-sub mb-0">{% if obj %}{% if obj.school %}{{ obj.school.name }} only{% else %}Shared platform library{% endif %} · <a href="{{ obj.get_absolute_url }}">View page</a>{% elif is_admin %}A collection groups the files for one resource, e.g. “Grade 9 Exams – Term 2 2027”.{% else %}Visible only to {{ request.current_school.name }}.{% endif %}</p></div>
+<button class="lb-btn lb-btn-navy">Save collection</button></div>
+<div class="row g-3"><div class="col-lg-7"><section class="lb-card lb-card-b">
+{% if is_admin and not obj %}<div class="mb-3"><label class="form-label small fw-semibold">Publish to</label><select name="scope" class="form-select"><option value="platform">Shared library (all members)</option><option value="school" {% if request.GET.scope == 'school' %}selected{% endif %}>Only {{ request.current_school.name|default:'the selected school' }}</option></select></div>{% endif %}
+{% for e in form.non_field_errors %}<div class="lb-msg error">{{ e }}</div>{% endfor %}
+<div class="row g-2">{% for f in form %}<div class="{% if f.name == 'title' or f.name == 'summary' or f.name == 'description' %}col-12{% elif f.name == 'featured' or f.name == 'published' %}col-6{% else %}col-md-4{% endif %}">
+{% if f.field.widget.input_type == 'checkbox' %}<label class="d-flex gap-2 align-items-center mt-2">{{ f }} <span class="small fw-semibold">{{ f.label }}</span></label>{% else %}<label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% endif %}
+{% if f.help_text %}<div class="small lb-sub">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="small text-danger">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+</section></div>
+<div class="col-lg-5"><section class="lb-card lb-card-b"><h2 class="lb-h2">Add files</h2>
+{% for e in files_form.non_field_errors %}<div class="lb-msg error">{{ e }}</div>{% endfor %}
+{% for f in files_form %}<div class="mb-2"><label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% if f.help_text %}<div class="small lb-sub">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="small text-danger">{{ e }}</div>{% endfor %}</div>{% endfor %}
+<p class="small lb-sub mb-0">File names become titles; you can edit them below after saving.</p></section></div></div>
+{% if files %}<section class="lb-card lb-card-b mt-3"><h2 class="lb-h2">Files in this collection ({{ files|length }})</h2><div class="table-responsive"><table class="lb-table"><thead><tr><th>Title</th><th>Subject</th><th>Kind</th><th>Free sample</th><th class="text-end">Downloads</th><th></th></tr></thead><tbody>
+{% for f in files %}<tr><td><input class="form-control form-control-sm" name="title_{{ f.pk }}" value="{{ f.title }}"><div class="small lb-sub">{{ f.extension }}{% if f.size %} · {{ f.size|filesizeformat }}{% endif %}</div></td><td><input class="form-control form-control-sm" name="subject_{{ f.pk }}" value="{{ f.subject }}"></td>
+<td><select class="form-select form-select-sm" name="kind_{{ f.pk }}">{% for k, l in kinds %}<option value="{{ k }}" {% if f.kind == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></td>
+<td><input type="checkbox" class="form-check-input" name="free_{{ f.pk }}" {% if f.free_preview %}checked{% endif %}></td><td class="text-end">{{ f.download_count }}</td>
+<td class="text-end"><button class="btn btn-sm btn-outline-danger" name="action" value="delete_file" formnovalidate onclick="this.form.querySelector('[name=file]').value='{{ f.pk }}';return confirm('Remove this file?')">Remove</button></td></tr>{% endfor %}
+</tbody></table></div><input type="hidden" name="file" value=""><button class="lb-btn lb-btn-navy mt-2">Save changes</button></section>{% endif %}
+{% if obj %}<div class="text-end mt-3"><button class="btn btn-sm btn-outline-danger" name="action" value="delete_collection" formnovalidate onclick="return confirm('Delete this collection and all its files?')">Delete collection</button></div>{% endif %}
+</form>
+{% endblock %}

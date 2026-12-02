@@ -1,0 +1,22 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}{{ budget.name }} · Budget{% endblock %}{% block topbar_title %}Chart and budgets{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{{ budget.start_date|date:"j M Y" }} – {{ budget.end_date|date:"j M Y" }}</div><h1 class="es-h1">{{ budget.name }} <span class="status-pill {% if budget.status == 'APPROVED' %}pill-green{% elif budget.status == 'REVISED' %}pill-blue{% endif %}">{{ budget.get_status_display }}</span></h1>
+{% if budget.approved_by %}<div class="muted small">Approved by {{ budget.approved_by.get_full_name|default:budget.approved_by }} on {{ budget.approved_at|date:"j M Y" }}</div>{% endif %}</div>
+<div class="d-flex gap-2"><a class="btn btn-soft" href="{% url 'ipsas_statements' %}?tab=budget&budget={{ budget.pk }}&start={{ budget.start_date|date:'Y-m-d' }}&end={{ budget.end_date|date:'Y-m-d' }}">IPSAS 24 statement</a>
+{% if can_manage and budget.status == 'DRAFT' %}<form method="post">{% csrf_token %}<button class="btn btn-primary" name="action" value="approve" onclick="return confirm('Approve this budget? Further changes will be recorded as revisions.')">Approve</button></form>{% endif %}</div></div>
+<div class="row g-3 mb-3">
+<div class="col-md-3"><div class="es-card es-stat"><div class="n">{{ bva.income.final|money }}</div><div class="l">Budgeted revenue</div></div></div>
+<div class="col-md-3"><div class="es-card es-stat"><div class="n">{{ bva.income.actual|money }}</div><div class="l">Actual revenue</div></div></div>
+<div class="col-md-3"><div class="es-card es-stat"><div class="n">{{ bva.expense.final|money }}</div><div class="l">Budgeted expenditure</div></div></div>
+<div class="col-md-3"><div class="es-card es-stat"><div class="n">{{ bva.expense.actual|money }}</div><div class="l">Actual expenditure</div></div></div></div>
+<form method="post" class="es-card">{% csrf_token %}<div class="es-card-head d-flex justify-content-between"><div><h2>Budget lines</h2><p>{% if budget.status == 'DRAFT' %}Enter the original budget.{% else %}Changes now update the final (revised) budget; the original is kept.{% endif %}</p></div></div>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Account</th><th class="text-end">Original</th><th class="text-end" style="width:180px">{% if budget.status == 'DRAFT' %}Amount{% else %}Final{% endif %}</th><th class="text-end">Actual</th><th class="text-end">% used</th></tr></thead><tbody>
+{% for r in rows %}{% ifchanged r.a.account_type %}<tr><td colspan="5" class="fw-semibold pt-3">{{ r.a.get_account_type_display }}</td></tr>{% endifchanged %}
+<tr><td>{{ r.a.code }} {{ r.a.name }}</td><td class="text-end">{{ r.line.original_amount|default:0|money }}</td>
+<td>{% if can_manage %}<input class="form-control form-control-sm text-end" name="amt_{{ r.a.pk }}" value="{% if r.line %}{{ r.line.amount|floatformat:2 }}{% endif %}" inputmode="decimal">{% else %}<div class="text-end">{{ r.line.amount|default:0|money }}</div>{% endif %}</td>
+<td class="text-end">{% for x in bva.income.rows %}{% if x.account.pk == r.a.pk %}{{ x.actual|money }}{% endif %}{% endfor %}{% for x in bva.expense.rows %}{% if x.account.pk == r.a.pk %}{{ x.actual|money }}{% endif %}{% endfor %}</td>
+<td class="text-end">{% for x in bva.income.rows %}{% if x.account.pk == r.a.pk %}{{ x.pct|default_if_none:"—" }}{% endif %}{% endfor %}{% for x in bva.expense.rows %}{% if x.account.pk == r.a.pk %}{{ x.pct|default_if_none:"—" }}{% endif %}{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="5" class="es-empty">No income or expense accounts. Add accounts in Chart and budgets.</td></tr>{% endfor %}</tbody></table></div>
+{% if can_manage %}<div class="es-card-body border-top text-end"><button class="btn btn-primary">Save budget</button></div>{% endif %}</form>
+{% endblock %}

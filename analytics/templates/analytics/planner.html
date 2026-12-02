@@ -1,0 +1,33 @@
+{% extends "school/base.html" %}
+{% block title %}Exam planner · ElimuSuite{% endblock %}{% block topbar_title %}Exam analytics{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}<style>.pl td,.pl th{text-align:center;vertical-align:middle}.pl td:first-child,.pl th:first-child{text-align:left}.pl .have{font-size:12.5px}</style>{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'analytics_home' %}">Exam analytics</a></div><h1 class="es-h1">Exam planner</h1>
+<p class="muted mb-0">Each academic year has three terms; each term has an Opener, a Mid-term and an End-term exam for every class. Create them here in one go.</p></div>
+<button class="btn btn-soft" data-bs-toggle="collapse" data-bs-target="#newYear">+ New academic year</button></div>
+
+<form method="post" id="newYear" class="es-card mb-3 collapse {% if not year %}show{% endif %}">{% csrf_token %}<input type="hidden" name="action" value="new_year">
+<div class="es-card-head"><h2>New academic year with three terms</h2></div><div class="es-card-body row g-2">
+<div class="col-md-3"><label class="form-label">Year name</label><input name="name" class="form-control" placeholder="e.g. 2027" required></div>
+{% for n in "123" %}<div class="col-md-3"><label class="form-label">Term {{ n }} opens / closes</label><div class="d-flex gap-1"><input type="date" name="t{{ n }}s" class="form-control" required><input type="date" name="t{{ n }}e" class="form-control" required></div></div>{% endfor %}
+<div class="col-12 d-flex gap-3 align-items-center"><label class="d-flex gap-2 align-items-center"><input type="checkbox" class="form-check-input" name="current" checked> Make this the current year</label><button class="btn btn-primary">Create year and terms</button></div></div></form>
+
+{% if year %}
+<form method="get" class="es-card es-card-body es-filters mb-3"><div><label class="form-label">Academic year</label><select name="year" class="form-select" onchange="this.form.submit()">{% for y in years %}<option value="{{ y.pk }}" {% if y.pk == year.pk %}selected{% endif %}>{{ y.name }}{% if y.is_current %} (current){% endif %}</option>{% endfor %}</select></div></form>
+
+{% if missing_terms %}<form method="post" class="es-card es-card-body mb-3 d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="add_term"><input type="hidden" name="year" value="{{ year.pk }}">
+<div><div class="fw-semibold">{{ year.name }} has {{ grid|length }} term{{ grid|length|pluralize }}. Add Term {{ next_term }}:</div></div>
+<div><label class="form-label small">Opens</label><input type="date" name="start" class="form-control" required></div><div><label class="form-label small">Closes</label><input type="date" name="end" class="form-control" required></div><button class="btn btn-primary">Add term</button></form>{% endif %}
+
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="create_exams"><input type="hidden" name="year" value="{{ year.pk }}">
+{% for g in grid %}<div class="es-card mb-3"><div class="es-card-head d-flex flex-wrap justify-content-between gap-2"><div><h2>{{ g.term.name }}</h2><p>{{ g.term.start_date|date:"j M Y" }} – {{ g.term.end_date|date:"j M Y" }}</p></div>
+<div class="d-flex flex-wrap gap-2 align-items-end">{% for code, label in series %}<div><label class="form-label small mb-0">{{ label }} date</label><input type="date" class="form-control form-control-sm" name="date_{{ g.term.pk }}_{{ code }}" value="{% for k, d in g.dates.items %}{% if k == code %}{{ d|date:'Y-m-d' }}{% endif %}{% endfor %}"></div>{% endfor %}
+<button type="button" class="btn btn-soft btn-sm" onclick="this.closest('.es-card').querySelectorAll('input[name=make]').forEach(c=>c.checked=true)">Tick all missing</button></div></div>
+<div class="table-responsive"><table class="table an-table pl mb-0"><thead><tr><th>Class</th>{% for code, label in series %}<th>{{ label }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in g.rows %}<tr><td class="fw-semibold">{{ r.level.name }}</td>{% for c in r.cells %}<td>{% if c.exam %}<div class="have"><a href="{% url 'analytics_exam' c.exam.pk %}">{{ c.exam.name }}</a><div class="muted">{% if c.exam.nmarks %}{{ c.exam.nmarks }} marks · <a href="{% url 'examination_marks' c.exam.pk %}">enter marks</a>{% else %}<a href="{% url 'examination_marks' c.exam.pk %}">No marks yet — enter</a>{% endif %}</div></div>
+{% else %}<label class="small"><input type="checkbox" class="form-check-input" name="make" value="{{ g.term.pk }}:{{ r.level.pk }}:{{ c.series }}"> create</label>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% if g.others %}<div class="es-card-body small border-top">Other exams this term: {% for ex in g.others %}<a href="{% url 'analytics_exam' ex.pk %}">{{ ex.class_level.name }} · {{ ex.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+</div>{% empty %}<div class="es-card es-card-body">This year has no terms yet. Add Term 1 above.</div>{% endfor %}
+{% if grid %}<div class="es-card es-card-body d-flex flex-wrap gap-3 align-items-end"><div><label class="form-label">Marks out of</label><input type="number" name="maximum_marks" value="100" min="1" class="form-control" style="width:120px"></div><button class="btn btn-primary">Create ticked exams</button><span class="small muted">Exams are named e.g. “Opener Term 1”. Existing exams are never duplicated.</span></div>{% endif %}
+</form>{% endif %}
+{% endblock %}

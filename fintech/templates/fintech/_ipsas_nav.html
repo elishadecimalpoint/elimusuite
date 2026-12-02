@@ -1,0 +1,10 @@
+<div class="d-flex flex-wrap gap-2 mb-3 no-print">
+<a class="btn btn-soft btn-sm {% if active == 'annual' %}active{% endif %}" href="{% url 'annual_report' %}">Annual report</a>
+<a class="btn btn-soft btn-sm" href="{% url 'ipsas_statements' %}">Statements (any period)</a>
+<a class="btn btn-soft btn-sm {% if active == 'assets' %}active{% endif %}" href="{% url 'asset_register' %}">Fixed assets</a>
+<a class="btn btn-soft btn-sm {% if active == 'grants' %}active{% endif %}" href="{% url 'grant_list' %}">Grants</a>
+<a class="btn btn-soft btn-sm {% if active == 'impairment' %}active{% endif %}" href="{% url 'impairment' %}">Receivables impairment</a>
+<a class="btn btn-soft btn-sm" href="{% url 'budget_list' %}">Budgets</a>
+<a class="btn btn-soft btn-sm" href="{% url 'period_list' %}">Close periods</a>
+<a class="btn btn-soft btn-sm {% if active == 'settings' %}active{% endif %}" href="{% url 'reporting_settings' %}">Reporting settings</a>
+</div>

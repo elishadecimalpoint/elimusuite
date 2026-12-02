@@ -1,0 +1,12 @@
+{% extends "resources/base.html" %}
+{% block title %}Confirm payment · {{ lib.library_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6"><div class="lb-card lb-card-b text-center" id="box">
+<div class="lb-kicker">M-Pesa payment</div><h1 class="lb-h1" id="title">{% if pay.status == 'SUCCESS' %}Payment received{% elif pay.status == 'PENDING' %}Check your phone{% else %}Payment not completed{% endif %}</h1>
+<p class="lb-sub" id="msg">{% if pay.status == 'PENDING' %}Enter your M-Pesa PIN on <b>{{ pay.phone }}</b> to pay KSh {{ pay.amount|floatformat:"0g" }} for {{ pay.plan.name }}. This page updates by itself.{% elif pay.status == 'SUCCESS' %}Your access is active until {{ pay.membership.expires_at|date:"j M Y, H:i" }}. M-Pesa code {{ pay.mpesa_receipt }}.{% else %}{{ pay.result_desc|default:"The payment was cancelled or failed." }}{% endif %}</p>
+<div class="d-flex gap-2 justify-content-center"><a class="lb-btn lb-btn-navy" href="{{ next }}" id="go" {% if pay.status != 'SUCCESS' %}style="display:none"{% endif %}>Start downloading →</a><a class="lb-btn lb-btn-line" href="{% url 'resource_join' %}" id="retry" {% if pay.status != 'FAILED' and pay.status != 'ERROR' %}style="display:none"{% endif %}>Try again</a><a class="lb-btn lb-btn-line" href="{% url 'resource_account' %}">My account</a></div>
+</div></div></div>
+{% endblock %}
+{% block scripts %}{% if pay.status == 'PENDING' %}<script>
+(function(){var n=0;function poll(){n++;fetch('?format=json',{credentials:'same-origin'}).then(r=>r.json()).then(function(d){if(d.status==='SUCCESS'){document.getElementById('title').textContent='Payment received';document.getElementById('msg').textContent='Your access is active until '+d.expires+'.';document.getElementById('go').style.display='';}else if(d.status==='FAILED'||d.status==='ERROR'){document.getElementById('title').textContent='Payment not completed';document.getElementById('msg').textContent=d.desc||'The payment was cancelled.';document.getElementById('retry').style.display='';}else if(n<40){setTimeout(poll,3000);}else{document.getElementById('msg').textContent='Still waiting for M-Pesa. If you paid, refresh in a minute or contact support.';}}).catch(function(){if(n<40)setTimeout(poll,4000)})}setTimeout(poll,3000)})();
+</script>{% endif %}{% endblock %}

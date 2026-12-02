@@ -1,0 +1,9 @@
+<div><label class="form-label fw-semibold">Who</label>
+<div class="d-flex flex-wrap gap-3 mb-2">
+<label class="d-flex gap-2 align-items-center"><input type="radio" class="form-check-input" name="scope" value="student"> One learner</label>
+<label class="d-flex gap-2 align-items-center"><input type="radio" class="form-check-input" name="scope" value="stream" checked> A stream (e.g. Grade 7 Yellow)</label>
+<label class="d-flex gap-2 align-items-center"><input type="radio" class="form-check-input" name="scope" value="class"> Whole class / grade (all streams)</label></div>
+<div data-scope="student" class="d-none"><input name="q" class="form-control" placeholder="Admission number, e.g. EA/2026/014"></div>
+<div data-scope="stream"><select name="stream" class="form-select">{% for s in streams %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select></div>
+<div data-scope="class" class="d-none"><select name="level" class="form-select">{% for l in levels %}<option value="{{ l.pk }}">{{ l.name }}</option>{% endfor %}</select></div></div>
+<script>(function(){const f=document.currentScript.closest('form');function u(){const v=f.querySelector('[name=scope]:checked').value;f.querySelectorAll('[data-scope]').forEach(d=>d.classList.toggle('d-none',d.dataset.scope!==v))}f.querySelectorAll('[name=scope]').forEach(r=>r.addEventListener('change',u));u()})();</script>

@@ -1,0 +1,17 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}Fees · ElimuSuite{% endblock %}{% block topbar_title %}Fees & M-Pesa{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">My portal</div><h1 class="es-h1">Fees</h1></div></div>
+{% for r in rows %}<div class="es-card mb-3"><div class="es-card-head d-flex justify-content-between flex-wrap gap-2"><div><h2>{{ r.student.full_name }}</h2><p>{{ r.student.admission_number }} · {{ r.student.class_level }} {{ r.student.stream.name|default:'' }}</p></div>
+<div class="text-end"><div class="small muted">Balance</div><div class="fs-4 fw-bold {% if r.balance > 0 %}text-danger{% else %}text-success{% endif %}">KES {{ r.balance|money }}</div></div></div>
+<div class="row g-0"><div class="col-lg-6 es-card-body">
+{% if config.active %}{% if config.stk_enabled %}<form method="post" class="d-grid gap-2">{% csrf_token %}<input type="hidden" name="student" value="{{ r.student.pk }}"><label class="form-label mb-0">Pay with M-Pesa</label>
+<input class="form-control" name="phone" value="{{ default_phone }}" placeholder="M-Pesa phone number" required><input class="form-control" name="amount" type="number" min="1" value="{% if r.balance > 0 %}{{ r.balance|floatformat:0 }}{% endif %}" placeholder="Amount (KES)" required>
+<button class="btn btn-primary">Send payment prompt to my phone</button>{% if r.pending %}<div class="small muted">A prompt was sent in the last few minutes. Refresh this page after entering your PIN.</div>{% endif %}</form>{% endif %}
+{% if config.shortcode_type == 'PAYBILL' %}<div class="small mt-3"><strong>Or pay via Paybill:</strong> M-Pesa → Lipa na M-Pesa → Pay Bill → Business no. <strong>{{ config.shortcode }}</strong> → Account no. <strong>{{ r.student.admission_number }}</strong></div>{% else %}<div class="small mt-3"><strong>Or pay via Buy Goods:</strong> till number <strong>{{ config.shortcode }}</strong></div>{% endif %}
+{% elif not bank_channels %}<div class="muted small">Online payment is not set up yet. Pay at the school bursar's office.</div>{% endif %}
+{% if bank_channels %}<div class="small mt-3"><strong>Bank:</strong>{% for b in bank_channels %}<div class="mt-1">{{ b.get_bank_display }} — {{ b.account_name }}, account <strong>{{ b.account_number }}</strong>{% if b.branch %} ({{ b.branch }}){% endif %}.<br><span class="muted">{{ b.instructions|cut:"ADMISSION NUMBER" }}{% if "ADMISSION NUMBER" in b.instructions %}<strong>{{ r.student.admission_number }}</strong>{% endif %}</span></div>{% endfor %}</div>{% endif %}
+</div><div class="col-lg-6 es-card-body border-start"><div class="small muted mb-1">Billed KES {{ r.charged|money }} · Paid KES {{ r.paid|money }}</div>
+{% for p in r.payments %}<div class="es-row small"><span>{{ p.payment_date|date:"j M Y" }} · {{ p.get_method_display }} {{ p.reference }}</span><strong>KES {{ p.amount|money }}</strong></div>{% empty %}<div class="muted small">No payments yet.</div>{% endfor %}</div></div></div>
+{% empty %}<div class="es-card es-empty">No learners are linked to your account.</div>{% endfor %}
+{% endblock %}

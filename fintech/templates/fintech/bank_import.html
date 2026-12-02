@@ -1,0 +1,14 @@
+{% extends "school/base.html" %}
+{% block title %}Bank statement import · ElimuSuite{% endblock %}{% block topbar_title %}Cashbook & bank{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Accounts</div><h1 class="es-h1">Import a bank statement</h1><p class="muted mb-0">Upload the CSV your bank's internet banking produces. Lines are matched to receipts and paid vouchers by reference; the rest go to bank reconciliation.</p></div>
+<a class="btn btn-soft" href="{% url 'statement_line_list' %}">Bank reconciliation</a></div>
+<div class="row g-3"><div class="col-lg-5"><form method="post" enctype="multipart/form-data" class="es-card">{% csrf_token %}<div class="es-card-body d-grid gap-2">
+<label class="form-label mb-0">Bank account</label><select name="account" class="form-select" required>{% for a in accounts %}<option value="{{ a.pk }}">{{ a }}</option>{% empty %}<option value="">Add a bank account first</option>{% endfor %}</select>
+<label class="form-label mb-0">Statement (CSV)</label><input type="file" name="file" accept=".csv" class="form-control" required>
+<div class="form-text">Columns recognised: Date (or Transaction/Value date), Description/Narration, Reference, and either Amount or Credit + Debit. Dates like 2028-01-31, 31/01/2028 or 31 Jan 2028 work. Duplicate lines are skipped, so re-importing is safe.</div>
+<button class="btn btn-primary">Import</button></div></form></div>
+<div class="col-lg-7"><div class="es-card"><div class="es-card-head"><h2>Previous imports</h2></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>When</th><th>Account</th><th>File</th><th>Lines</th><th>Matched</th></tr></thead><tbody>
+{% for i in imports %}<tr><td>{{ i.created_at|date:"j M Y H:i" }}</td><td>{{ i.account.name }}</td><td class="small">{{ i.file_name }}<div class="muted">{{ i.period_from|date:"j M" }} – {{ i.period_to|date:"j M Y" }}</div></td><td>{{ i.lines_created }}{% if i.lines_skipped %} <span class="muted small">({{ i.lines_skipped }} skipped)</span>{% endif %}</td><td>{{ i.auto_matched }}</td></tr>
+{% empty %}<tr><td colspan="5" class="es-empty">No imports yet.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+{% endblock %}

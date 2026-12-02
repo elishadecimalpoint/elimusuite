@@ -1,0 +1,21 @@
+{% extends "school/base.html" %}
+{% block title %}{{ plan.title }} · Lesson plan{% endblock %}{% block topbar_title %}Lesson plans{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{{ plan.subject }} · {{ plan.class_level }} {{ plan.stream.name|default:'' }} · {{ plan.lesson_date|date:"l j F Y" }} · {{ plan.duration_minutes }} min</div>
+<h1 class="es-h1">{{ plan.title }} <span class="status-pill {% if plan.status == 'APPROVED' %}pill-green{% elif plan.status == 'SUBMITTED' %}pill-blue{% elif plan.status == 'RETURNED' %}pill-amber{% endif %}">{{ plan.get_status_display }}</span></h1>
+<div class="muted">Teacher: {{ plan.teacher.full_name }}{% if plan.sub_strand %} · {{ plan.sub_strand }}{% endif %}</div></div>
+<div class="d-flex gap-2 no-print"><button class="btn btn-soft" onclick="window.print()">Print</button>{% if mine and plan.status in 'DRAFT RETURNED' %}<a class="btn btn-primary" href="{% url 'lessonplan_edit' plan.pk %}">Edit</a>{% endif %}</div></div>
+{% if plan.reviewer_comment %}<div class="es-callout {% if plan.status == 'APPROVED' %}ok{% else %}warn{% endif %}">Reviewer ({{ plan.reviewer.get_full_name|default:plan.reviewer }}): {{ plan.reviewer_comment }}</div>{% endif %}
+<div class="es-card mb-3"><div class="es-card-body">
+<h6 class="fw-semibold">Specific learning outcomes</h6><p style="white-space:pre-line">{{ plan.learning_outcomes }}</p>
+{% if plan.key_inquiry_question %}<h6 class="fw-semibold">Key inquiry question</h6><p>{{ plan.key_inquiry_question }}</p>{% endif %}
+{% if plan.resources %}<h6 class="fw-semibold">Learning resources</h6><p style="white-space:pre-line">{{ plan.resources }}</p>{% endif %}
+{% if plan.introduction %}<h6 class="fw-semibold">Introduction</h6><p style="white-space:pre-line">{{ plan.introduction }}</p>{% endif %}
+{% if plan.development %}<h6 class="fw-semibold">Lesson development</h6><p style="white-space:pre-line">{{ plan.development }}</p>{% endif %}
+{% if plan.conclusion %}<h6 class="fw-semibold">Conclusion</h6><p style="white-space:pre-line">{{ plan.conclusion }}</p>{% endif %}
+{% if plan.assessment %}<h6 class="fw-semibold">Assessment</h6><p style="white-space:pre-line">{{ plan.assessment }}</p>{% endif %}
+{% if plan.reflection %}<h6 class="fw-semibold">Reflection</h6><p style="white-space:pre-line">{{ plan.reflection }}</p>{% endif %}
+</div></div>
+{% if mine %}<form method="post" class="es-card mb-3 no-print">{% csrf_token %}<div class="es-card-head"><h2>Reflection after teaching</h2></div><div class="es-card-body"><textarea class="form-control" name="reflection" rows="3">{{ plan.reflection }}</textarea><div class="text-end mt-2"><button class="btn btn-soft" name="action" value="reflection">Save reflection</button></div></div></form>{% endif %}
+{% if reviewer and plan.status == 'SUBMITTED' %}<form method="post" class="es-card no-print">{% csrf_token %}<div class="es-card-head"><h2>Review</h2></div><div class="es-card-body"><textarea class="form-control" name="comment" rows="2" placeholder="Comment for the teacher"></textarea><div class="d-flex justify-content-end gap-2 mt-2"><button class="btn btn-soft" name="action" value="return">Return for changes</button><button class="btn btn-primary" name="action" value="approve">Approve</button></div></div></form>{% endif %}
+{% endblock %}

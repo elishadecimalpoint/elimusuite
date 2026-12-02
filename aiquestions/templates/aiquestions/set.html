@@ -1,0 +1,19 @@
+{% extends "school/base.html" %}
+{% block title %}{{ qs.title }} · AI questions{% endblock %}{% block topbar_title %}AI questions{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'aiq_home' %}?level={{ qs.class_level_id }}&subject={{ qs.subject_id }}">AI question generator</a></div><h1 class="es-h1">{{ qs.title }}</h1>
+<p class="muted mb-0">{{ qs.questions|length }} questions · {{ qs.total_marks|floatformat:"-1" }} marks · {% if qs.provider == 'ai' %}AI, grounded in the documents{% else %}offline generator{% endif %} · {{ qs.created_at|date:"j M Y" }}</p></div>
+<div class="d-flex gap-2 flex-wrap"><a class="btn btn-soft" target="_blank" href="{% url 'aiq_pdf' qs.pk %}">Question paper + marking scheme (PDF)</a></div></div>
+{% if qs.notes %}<div class="alert alert-warning small">{{ qs.notes }}</div>{% endif %}
+<div class="es-card mb-3"><form method="post" class="es-card-body d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}<input type="hidden" name="action" value="import"><span class="fw-semibold">Use as an online exam:</span>
+<select name="exam" class="form-select form-select-sm" style="width:auto"><option value="">Create a new draft online exam</option>{% for e in exams %}<option value="{{ e.pk }}">Add to "{{ e.title }}"</option>{% endfor %}</select><button class="btn btn-sm btn-primary">Add questions</button>
+{% if qs.imported_exam %}<span class="small muted">Added to <a href="{% url 'exam_edit' qs.imported_exam.pk %}">{{ qs.imported_exam.title }}</a>.</span>{% endif %}</form></div>
+{% for r in rows %}<div class="es-card mb-2"><div class="es-card-body"><div class="d-flex justify-content-between gap-3"><div class="flex-grow-1">
+<div class="small muted mb-1">Q{{ forloop.counter }} · {{ r.q.type|title }} · {{ r.q.marks|floatformat:"-1" }} mark{{ r.q.marks|pluralize }}</div>
+<div class="fw-semibold">{{ r.q.text }}</div>
+{% if r.q.options %}<ol type="a" class="small mb-1 mt-1">{% for o in r.q.options %}<li {% if forloop.counter0 in r.q.correct %}class="up"{% endif %}>{{ o }}</li>{% endfor %}</ol>{% endif %}
+{% if r.answer %}<div class="small"><b>Answer:</b> {{ r.answer }}</div>{% endif %}{% if r.q.explanation %}<div class="small muted"><b>Marking guide:</b> {{ r.q.explanation }}</div>{% endif %}
+<div class="small mt-2 p-2 rounded" style="background:#eef4ff">{% for s in r.sources %}<div><b>Source:</b> {{ s.title }}{% if s.page %}, page {{ s.page }}{% endif %}{% if s.heading %} — {{ s.heading }}{% endif %}</div>{% endfor %}{% if r.q.basis %}<div class="muted">“{{ r.q.basis }}”</div>{% endif %}</div></div>
+<div class="text-nowrap"><button class="btn btn-sm btn-soft" data-bs-toggle="collapse" data-bs-target="#e{{ r.i }}">Edit</button><form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="i" value="{{ r.i }}"><button class="btn btn-sm btn-link text-danger">Remove</button></form></div></div>
+<form method="post" class="collapse mt-2" id="e{{ r.i }}">{% csrf_token %}<input type="hidden" name="action" value="edit"><input type="hidden" name="i" value="{{ r.i }}"><textarea name="text" rows="2" class="form-control form-control-sm mb-1">{{ r.q.text }}</textarea><textarea name="explanation" rows="2" class="form-control form-control-sm mb-1" placeholder="Marking guide">{{ r.q.explanation }}</textarea><div class="d-flex gap-2"><input name="marks" value="{{ r.q.marks }}" class="form-control form-control-sm" style="width:90px"><button class="btn btn-sm btn-primary">Save</button></div></form></div></div>{% endfor %}
+{% endblock %}

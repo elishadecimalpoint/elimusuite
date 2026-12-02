@@ -1,0 +1,14 @@
+{% extends "school/base.html" %}
+{% block title %}Online exams · ElimuSuite{% endblock %}{% block topbar_title %}Online exams{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">My portal</div><h1 class="es-h1">Online exams</h1></div></div>
+<div class="row g-3">{% for r in rows %}<div class="col-md-6 col-xl-4"><div class="es-card h-100"><div class="es-card-body d-flex flex-column h-100">
+<div class="d-flex justify-content-between"><div class="small muted">{{ r.exam.subject }}{% if not is_learner %} · {{ r.student.first_name }}{% endif %}</div>{% if r.exam.is_practice %}<span class="status-pill pill-blue">Practice</span>{% endif %}</div>
+<div class="fw-semibold mt-1" style="font-size:16px">{{ r.exam.title }}</div>
+<div class="small muted">{{ r.exam.time_allowed }} min · {{ r.exam.total_marks|floatformat:"-2" }} marks{% if r.exam.closes_at %} · closes {{ r.exam.closes_at|date:"j M H:i" }}{% endif %}</div>
+{% for a in r.attempts|slice:":3" %}<div class="small mt-1">{{ a.started_at|date:"j M" }}: {% if a.score is not None and a.status != 'IN_PROGRESS' %}<a href="{% url 'learner_exam_result' a.pk %}">{{ a.score|floatformat:"-2" }} / {{ a.max_score|floatformat:"-2" }}</a>{% else %}{{ a.get_status_display }}{% endif %}</div>{% endfor %}
+<div class="mt-auto pt-3">{% if r.in_progress and is_learner %}<a class="btn btn-primary w-100" href="{% url 'learner_exam_take' r.in_progress.pk %}">Continue</a>
+{% elif r.can_start %}<form method="post" action="{% url 'learner_exam_start' r.exam.pk %}">{% csrf_token %}<button class="btn btn-primary w-100">{% if r.attempts %}Sit again{% else %}Start exam{% endif %}</button></form>
+{% elif not r.available %}<div class="small muted">Not open right now.</div>{% elif not is_learner %}<div class="small muted">Learners sit exams from their own account.</div>{% endif %}</div>
+</div></div></div>{% empty %}<div class="col-12"><div class="es-card es-empty">No online exams yet.</div></div>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "school/base.html" %}
+{% block title %}{{ attempt.exam.title }}{% endblock %}{% block topbar_title %}{{ attempt.exam.title }}{% endblock %}
+{% block content %}
+<form method="post" id="takeForm" action="{% url 'learner_exam_take' attempt.pk %}">{% csrf_token %}
+<input type="hidden" name="action" value="submit">
+<div class="d-flex justify-content-between align-items-center mb-2"><div><div class="es-kicker">{{ attempt.exam.subject }}</div><div class="fw-semibold">{{ attempt.exam.title }}</div></div>
+<div class="es-timer" id="esTimer" aria-live="polite">--:--</div></div>
+{% if attempt.exam.instructions %}<div class="es-callout info">{{ attempt.exam.instructions|linebreaksbr }}</div>{% endif %}
+{% include "academics/_exam_stepper.html" %}
+{% for item in items %}{% include "academics/_question_input.html" %}{% endfor %}
+<div class="es-qcard border-0 bg-transparent p-0 mt-3 d-flex gap-2"><button class="btn btn-soft px-4" data-prev>Previous</button><button class="btn btn-soft px-4" data-next>Next</button>
+<button class="btn btn-primary px-4" data-submit onclick="return confirm('Submit your answers? You cannot change them afterwards.')">Submit</button></div>
+<p class="small muted text-center mt-3">Your answers save automatically. When the timer reaches zero the exam is submitted for you.</p>
+</form>
+{% with form_id='takeForm' autosave=True seconds_left=attempt.seconds_left %}{% include "academics/_exam_nav_js.html" %}{% endwith %}
+{% endblock %}

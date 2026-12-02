@@ -1,0 +1,21 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}{{ rep.title }} · Reports{% endblock %}{% block topbar_title %}Reports{% endblock %}
+{% block extra_head %}<style>.rpt td.num,.rpt th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.rpt tfoot td{font-weight:700;border-top:2px solid var(--es-ink)!important}.rpt td,.rpt th{padding:6px 8px!important;font-size:13px}</style>{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'reports_home' %}">Reports</a> · {{ rep.category }}</div><h1 class="es-h1">{{ rep.title }}</h1><p class="muted mb-0">{{ rep.description }}</p></div>
+{% if data %}<div class="d-flex gap-2 no-print"><a class="btn btn-soft" href="?{{ query }}&format=xlsx">Excel</a><a class="btn btn-soft" href="?{{ query }}&format=pdf">PDF</a><a class="btn btn-soft" href="?{{ query }}&format=csv">CSV</a><button class="btn btn-soft" onclick="window.print()">Print</button></div>{% endif %}</div>
+{% if form %}<form method="get" class="es-card es-card-body es-filters mb-3 no-print">{% for f in form %}<div><label class="form-label">{{ f.label }}</label>
+{% if f.type == 'select' %}<select name="{{ f.name }}" class="form-select">{% if f.optional %}<option value="">All</option>{% else %}<option value="">Choose…</option>{% endif %}{% for o in f.options %}<option value="{{ o.pk }}" {% if o.pk == f.value %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+{% elif f.type == 'choice' %}<select name="{{ f.name }}" class="form-select">{% for v, l in f.options %}<option value="{{ v }}" {% if v == f.value %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+{% else %}<input type="{{ f.type }}" name="{{ f.name }}" value="{{ f.value }}" class="form-control">{% endif %}</div>{% endfor %}
+<div><button class="btn btn-primary">Run report</button></div></form>{% endif %}
+{% if missing %}<div class="es-card es-empty">Choose {{ missing|join:", " }} to run this report.</div>
+{% elif data %}
+<div class="es-card"><div class="es-card-head"><h2>{{ school_identity.name }}</h2><p>{{ rep.title }}{% if data.subtitle %} · {{ data.subtitle }}{% endif %} · {{ data.rows|length }} row{{ data.rows|length|pluralize }}</p></div>
+<div class="table-responsive"><table class="table table-hover rpt mb-0"><thead><tr>{% for c in data.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in data.rows %}<tr>{% for c in row %}{% with k=c|kind %}{% if k == 'money' %}<td class="num">{{ c|money }}</td>{% elif k == 'date' %}<td class="text-nowrap">{{ c|date:"j M Y" }}</td>{% elif k == 'num' %}<td class="num">{{ c }}</td>{% else %}<td>{{ c|default_if_none:"" }}</td>{% endif %}{% endwith %}{% endfor %}</tr>
+{% empty %}<tr><td colspan="{{ data.columns|length }}" class="es-empty">No records for the selected filters.</td></tr>{% endfor %}</tbody>
+{% if data.totals %}<tfoot><tr>{% for c in data.totals %}{% with k=c|kind %}{% if k == 'money' %}<td class="num">{{ c|money }}</td>{% elif k == 'num' %}<td class="num">{{ c }}</td>{% else %}<td>{{ c|default_if_none:"" }}</td>{% endif %}{% endwith %}{% endfor %}</tr></tfoot>{% endif %}</table></div>
+{% if data.notes %}<div class="es-card-body border-top small">{{ data.notes }}</div>{% endif %}</div>
+{% endif %}
+{% endblock %}

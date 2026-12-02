@@ -1,0 +1,32 @@
+{% extends "school/base.html" %}
+{% block title %}AI question generator · ElimuSuite{% endblock %}{% block topbar_title %}AI questions{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">AI question generator</h1><p class="muted mb-0">Questions built <b>only</b> from the curriculum designs and notes in the resource library — every question shows the page and outcome it comes from.</p></div>
+<span class="status-pill {% if ai_on %}pill-green{% else %}pill-amber{% endif %}">{% if ai_on %}AI connected{% else %}Offline generator (no AI key){% endif %}</span></div>
+<div class="row g-3"><div class="col-xl-8">
+<form method="get" class="es-card mb-3"><div class="es-card-head"><h2>1. Class and learning area</h2></div><div class="es-card-body row g-2 align-items-end">
+<div class="col-md-4"><label class="form-label fw-semibold">Class</label><select name="level" class="form-select" required><option value="">—</option>{% for l in levels %}<option value="{{ l.pk }}" {% if level and l.pk == level.pk %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></div>
+<div class="col-md-5"><label class="form-label fw-semibold">Learning area</label><select name="subject" class="form-select" required><option value="">—</option>{% for s in subjects %}<option value="{{ s.pk }}" {% if subject and s.pk == subject.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-3"><button class="btn btn-soft w-100">Find documents</button></div></div></form>
+{% if level and subject %}
+<form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="level" value="{{ level.pk }}"><input type="hidden" name="subject" value="{{ subject.pk }}"><input type="hidden" name="action" value="generate">
+<div class="es-card-head"><h2>2. Documents to use — {{ subject.name }}, {{ level.name }}</h2><p>Curriculum designs first, then notes. Leave all ticked to search them all.</p></div>
+<table class="table an-table mb-0"><tbody>{% for f in files %}<tr><td style="width:30px"><input type="checkbox" class="form-check-input" name="files" value="{{ f.pk }}" checked></td><td class="fw-semibold">{{ f.title }}<div class="small muted">{{ f.collection.get_rtype_display }} · {{ f.collection.level_label }}{% if f.collection.school_id %} · your school{% endif %}</div></td><td class="small text-end">{{ f.extension }}</td></tr>
+{% empty %}<tr><td class="muted">No curriculum design or notes for {{ subject.name }} {{ level.name }} yet. Upload one on the right.</td></tr>{% endfor %}</tbody></table>
+<div class="es-card-head"><h2>3. What to generate</h2></div><div class="es-card-body row g-3">
+<div class="col-12"><label class="form-label fw-semibold">Strand / sub-strand / topic</label><input name="topic" list="strands" class="form-control" value="{{ topic }}" placeholder="e.g. Mixtures, elements and compounds — separation of mixtures" required>
+<datalist id="strands">{% for s in strands %}<option value="{{ s.name }}">{% for ss in s.sub_strands.all %}<option value="{{ s.name }} — {{ ss.name }}">{% endfor %}{% endfor %}</datalist></div>
+<div class="col-md-3"><label class="form-label fw-semibold">How many</label><input type="number" name="count" min="1" max="40" value="{{ src.count|default:10 }}" class="form-control"></div>
+<div class="col-md-3"><label class="form-label fw-semibold">Difficulty</label><select name="difficulty" class="form-select"><option value="mixed">Mixed</option><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></div>
+<div class="col-md-6"><label class="form-label fw-semibold">Engine</label><select name="engine" class="form-select">{% if ai_on %}<option value="ai">AI, grounded in the documents</option>{% endif %}<option value="offline">Offline (rules, no internet)</option></select></div>
+<div class="col-12"><label class="form-label fw-semibold">Question types</label><div class="d-flex flex-wrap gap-3">{% for k, l in kind_labels %}<label class="small d-flex gap-2"><input type="checkbox" class="form-check-input" name="kinds" value="{{ k }}" {% if k in chosen_kinds %}checked{% endif %}> {{ l }}</label>{% endfor %}</div></div>
+<div class="col-12"><button class="btn btn-primary" {% if not files %}disabled{% endif %} onclick="this.textContent='Generating…'">Generate questions</button></div></div></form>{% endif %}</div>
+<div class="col-xl-4"><form method="post" action="{% url 'aiq_upload' %}" enctype="multipart/form-data" class="es-card mb-3">{% csrf_token %}<div class="es-card-head"><h2>Upload a curriculum design or notes</h2><p>Saved privately to your school's resource library and read for questions.</p></div>
+<div class="es-card-body d-grid gap-2"><select name="rtype" class="form-select form-select-sm"><option value="CURRICULUM">Curriculum design (KICD)</option><option value="NOTES">Course notes</option></select>
+<select name="level" class="form-select form-select-sm">{% for l in levels %}<option value="{{ l.pk }}" {% if level and l.pk == level.pk %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+<select name="subject" class="form-select form-select-sm">{% for s in subjects %}<option value="{{ s.pk }}" {% if subject and s.pk == subject.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+<input name="title" class="form-control form-control-sm" placeholder="Title (optional)"><input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.docx,.pptx,.txt" required>
+<button class="btn btn-sm btn-soft">Upload</button><div class="small muted">PDF (text, not scanned), Word, PowerPoint or text.</div></div></form>
+<div class="es-card"><div class="es-card-head"><h2>Recent question sets</h2></div><table class="table an-table mb-0"><tbody>{% for s in sets %}<tr><td><a href="{% url 'aiq_set' s.pk %}">{{ s.title }}</a><div class="small muted">{{ s.questions|length }} questions · {{ s.created_at|date:"j M" }} · {{ s.provider }}</div></td></tr>{% empty %}<tr><td class="muted small">None yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% endblock %}

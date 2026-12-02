@@ -1,0 +1,12 @@
+{% extends "school/base.html" %}
+{% block title %}{{ tt.name }} · Master timetable{% endblock %}{% block topbar_title %}Timetable{% endblock %}
+{% block extra_head %}{% include "timetabling/_style.html" %}{% endblock %}
+{% block content %}
+{% include "timetabling/_head.html" %}
+<div class="d-flex gap-2 mb-2 align-items-center"><a class="btn btn-sm {% if mode != 'teachers' %}btn-primary{% else %}btn-soft{% endif %}" href="?mode=classes">By class</a><a class="btn btn-sm {% if mode == 'teachers' %}btn-primary{% else %}btn-soft{% endif %}" href="?mode=teachers">By teacher</a>
+{% if hidden %}<a class="small" href="?mode={{ mode }}&all=1">Show {{ hidden }} without lessons</a>{% endif %}<a class="btn btn-sm btn-soft ms-auto" target="_blank" href="{% url 'tt_pdf' tt.pk %}?kind={% if mode == 'teachers' %}summary_teachers{% else %}summary{% endif %}">Print summary (A3 PDF)</a></div>
+<div class="es-card"><div class="tt-wrap"><table class="tt-sum"><thead><tr><th class="ent" rowspan="2">{% if mode == 'teachers' %}Teacher{% else %}Class{% endif %}</th>{% for d, n, s in days %}<th colspan="{{ periods|length }}" class="dstart">{{ n }}</th>{% endfor %}</tr>
+<tr>{% for d in days %}{% for p in periods %}<th class="{% if forloop.first %}dstart{% endif %}">{{ forloop.counter }}</th>{% endfor %}{% endfor %}</tr></thead><tbody>
+{% for r in rows %}<tr><th class="ent">{% if mode == 'teachers' %}{{ r.e.full_name }}{% else %}{{ r.e }}{% endif %} <span class="muted" style="font-weight:400">{{ r.count }}</span></th>
+{% for c in r.cells %}<td class="{% if c.first %}dstart{% endif %}" {% if c.pl %}style="background:{{ c.colour }}"{% endif %}>{% if c.pl %}<div class="s">{{ c.pl.card.subject.code|default:c.pl.card.subject.name|slice:":5" }}</div><div class="m">{% if mode == 'teachers' %}{% for s in c.pl.card.streams.all %}{{ s.class_level.name|cut:"Grade "|cut:"Form " }}{{ s.name|slice:":1" }}{% if not forloop.last %}/{% endif %}{% endfor %}{% else %}{{ c.pl.card.teacher.full_name|default:""|slice:":12" }}{% endif %}</div>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

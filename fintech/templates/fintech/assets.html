@@ -1,0 +1,24 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}Fixed assets · ElimuSuite{% endblock %}{% block topbar_title %}Fixed assets{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Accounts · IPSAS 17</div><h1 class="es-h1">Fixed asset register</h1><p class="muted mb-0">Property, plant and equipment at cost less accumulated depreciation. Additions, depreciation and disposals post to the ledger automatically.</p></div></div>
+{% include "fintech/_ipsas_nav.html" with active='assets' %}
+<div class="row g-3 mb-3">
+<div class="col-sm-4"><div class="es-card es-stat"><div class="n">{{ total_cost|money }}</div><div class="l">Cost of assets in use</div></div></div>
+<div class="col-sm-4"><div class="es-card es-stat"><div class="n">{{ total_nbv|money }}</div><div class="l">Net book value</div></div></div>
+<div class="col-sm-4"><div class="es-card es-stat"><div class="n">{% if runs %}{{ runs.0.run_date|date:"j M Y" }}{% else %}Never{% endif %}</div><div class="l">Depreciated up to</div></div></div></div>
+<div class="row g-3"><div class="col-xl-8">
+<form method="get" class="es-card es-card-body es-filters mb-3"><div><label class="form-label">Category</label><select name="category" class="form-select" onchange="this.form.submit()"><option value="">All</option>{% for c, l in categories %}<option value="{{ c }}" {% if c == cat %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div><label class="form-label">Status</label><select name="status" class="form-select" onchange="this.form.submit()"><option value="IN_USE" {% if status == 'IN_USE' %}selected{% endif %}>In use</option><option value="DISPOSED" {% if status == 'DISPOSED' %}selected{% endif %}>Disposed</option><option value="WRITTEN_OFF" {% if status == 'WRITTEN_OFF' %}selected{% endif %}>Written off</option><option value="" {% if not status %}selected{% endif %}>All</option></select></div></form>
+<div class="es-card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Tag</th><th>Asset</th><th>Category</th><th>Acquired</th><th class="text-end">Cost</th><th class="text-end">Acc. dep.</th><th class="text-end">NBV</th></tr></thead><tbody>
+{% for a in assets %}<tr><td><a href="{% url 'asset_detail' a.pk %}" class="fw-semibold">{{ a.tag }}</a></td><td>{{ a.description }}<div class="small muted">{{ a.location }}</div></td><td>{{ a.get_category_display }}</td><td>{{ a.acquisition_date|date:"j M Y" }}</td><td class="text-end">{{ a.cost|money }}</td><td class="text-end">{{ a.accumulated_depreciation|money }}</td><td class="text-end fw-semibold">{{ a.net_book_value|money }}</td></tr>
+{% empty %}<tr><td colspan="7" class="es-empty">No assets match. Add your land, buildings, furniture, ICT, vehicles and equipment to build the register.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if by_cat %}<div class="es-card mt-3"><div class="es-card-head"><h2>By category</h2></div><div class="es-card-body">{% for c in by_cat %}<div class="es-row"><div>{{ c.label }}</div><div class="text-end"><div class="fw-semibold">{{ c.nbv|money }}</div><div class="small muted">cost {{ c.cost|money }}</div></div></div>{% endfor %}</div></div>{% endif %}
+</div><div class="col-xl-4">
+{% if can_manage %}<form method="post" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="action" value="depreciate"><div class="es-card-head"><h2>Run depreciation</h2><p>Straight-line, pro-rata by month, up to the date chosen. Run at least at year end.</p></div>
+<div class="es-card-body d-grid gap-2"><input type="date" name="run_date" value="{{ today|date:'Y-m-d' }}" class="form-control"><button class="btn btn-primary">Charge depreciation</button></div></form>
+<form method="post" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="action" value="add"><div class="es-card-head"><h2>Add asset</h2><p>Default lives: buildings 40, furniture 8, ICT 3, vehicles 4, equipment 8, books 5 years; land not depreciated.</p></div>
+<div class="es-card-body d-grid gap-2">{% include "fintech/_form_fields.html" %}<button class="btn btn-primary">Add to register</button></div></form>{% endif %}
+<div class="es-card"><div class="es-card-head"><h2>Depreciation runs</h2></div><div class="es-card-body">{% for r in runs %}<div class="es-row"><div>{{ r.run_date|date:"j M Y" }}<div class="small muted">{{ r.journal_reference|default:"no charge" }}</div></div><div class="fw-semibold">{{ r.total|money }}</div></div>{% empty %}<div class="muted">None yet.</div>{% endfor %}</div></div>
+</div></div>
+{% endblock %}

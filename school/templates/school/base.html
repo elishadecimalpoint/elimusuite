@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10b981">
+<title>{% block title %}ElimuSuite{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{% url 'favicon_svg' %}">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/school/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<script>(function(){try{var t=localStorage.getItem('es-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);if(/ElimuSuiteApp/.test(navigator.userAgent))document.documentElement.classList.add('in-app')}catch(e){}})();</script>
+<link href="/static/school/vendor/bootstrap.min.css" rel="stylesheet">
+<link href="/static/school/legacy.css" rel="stylesheet">
+<link href="/static/school/elimu.css" rel="stylesheet">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% load elimu_nav %}{% include "school/_icons.html" %}
+{% if user.is_authenticated %}
+<div class="es-shell">
+  <aside class="es-sidebar" id="esSidebar" aria-label="Main navigation">
+    <a class="es-school" href="{% if user.is_superuser %}{% url 'school_select' %}{% else %}{% url 'dashboard' %}{% endif %}" title="{% if user.is_superuser %}Switch school{% endif %}">
+      <span class="es-school-mark">{% if request.current_school.logo %}<img src="{{ request.current_school.logo.url }}" alt="">{% else %}{{ school_identity.name|default:'ElimuSuite'|initials }}{% endif %}</span>
+      <span class="min-w-0 flex-grow-1"><span class="es-school-name d-block text-truncate">{{ school_identity.name|default:'ElimuSuite' }}</span>
+      <span class="es-school-role d-block text-truncate">School · {% if user.is_superuser %}Platform admin{% elif request.school_membership %}{% for r in request.school_membership.roles.all|slice:':1' %}{{ r.name }}{% empty %}Staff{% endfor %}{% elif request.portal_user %}Family portal{% else %}Staff{% endif %}</span></span>
+      {% if user.is_superuser %}<svg class="es-ico"><use href="#i-chevrons"/></svg>{% endif %}
+    </a>
+    <nav class="es-nav">{% include "school/_sidebar.html" %}</nav>
+    <div class="es-side-foot">
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-soft w-100 d-flex align-items-center justify-content-center gap-2"><svg class="es-ico"><use href="#i-logout"/></svg>Sign out</button></form>
+    </div>
+  </aside>
+  <div class="es-backdrop" id="esBackdrop"></div>
+  <div class="es-main">
+    <header class="es-topbar">
+      <button type="button" class="es-iconbtn" id="esMenu" aria-label="Toggle navigation"><svg class="es-ico"><use href="#i-panel"/></svg></button>
+      <div class="min-w-0"><div class="es-topbar-title">{% block topbar_title %}Workspace{% endblock %}</div><div class="es-topbar-sub d-none d-md-block">{% block breadcrumb %}{% endblock %}</div></div>
+      {% if user.is_staff or user.is_superuser %}{% if user_permissions.can_students_view or user_permissions.can_staff_view %}
+      <div class="es-search" role="search">
+        <svg class="es-ico"><use href="#i-search"/></svg>
+        <input id="esSearch" type="search" autocomplete="off" placeholder="Search learners, admission numbers, people…" aria-label="Search learners and people">
+        <span class="es-kbd">Ctrl K</span>
+        <div class="es-search-results" id="esSearchResults"></div>
+      </div>{% endif %}{% endif %}
+      <div class="d-flex align-items-center gap-2 {% if not user.is_staff and not user.is_superuser %}ms-auto{% endif %}">
+        <button type="button" class="es-iconbtn" id="esTheme" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="es-ico"><use href="#i-moon"/></svg></button>
+        <div class="dropdown">
+          <button class="es-avatar border-0" data-bs-toggle="dropdown" aria-label="Account menu">{{ user.get_full_name|default:user.get_username|initials }}</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small"><strong>{{ user.get_full_name|default:user.get_username }}</strong><br><span class="muted">{% if user.is_superuser %}Platform administrator{% elif user.is_staff %}School staff{% else %}Student / guardian{% endif %}</span></span></li>
+            <li><hr class="dropdown-divider"></li>
+            {% if user.is_superuser %}<li><a class="dropdown-item" href="{% url 'school_select' %}">Switch school</a></li><li><a class="dropdown-item" href="{% url 'platform_school_list' %}">Platform schools</a></li>{% endif %}
+            <li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item">Sign out</button></form></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+    <main class="es-content">
+      {% if school_trial %}<div class="alert {% if school_trial.days_left <= 5 %}alert-warning{% else %}alert-info{% endif %} py-2 small d-flex flex-wrap gap-2 align-items-center">Free trial: <b>{{ school_trial.days_left }} day{{ school_trial.days_left|pluralize }} left</b> (ends {{ school_trial.ends|date:"j M Y" }}). Everything is unlocked and your data is real. <a href="{% url 'getting_started' %}" class="fw-semibold">Set-up checklist →</a></div>{% endif %}
+      {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}{% endif %}
+      {% block content %}{% endblock %}
+      <footer class="es-footer">© {% now "Y" %} ElimuSuite · School management in one workspace.</footer>
+    </main>
+  </div>
+</div>
+{% else %}<main class="public-page">{% block public_content %}{% endblock %}</main>{% endif %}
+<script src="/static/school/vendor/bootstrap.bundle.min.js" defer></script>
+<script src="/static/school/elimu.js" defer></script>
+{% block extra_js %}{% endblock %}
+{% include "school/_support.html" %}
+</body></html>

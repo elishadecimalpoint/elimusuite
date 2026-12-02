@@ -1,0 +1,19 @@
+{% extends "school/base.html" %}{% load humanize %}
+{% block title %}Transport routes · ElimuSuite{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Transport</div><h1 class="es-h1">Routes & charges</h1><p class="muted mb-0">Set each route's one-way charge. The term charge is <b>one-way charge × 2 × (term days − 1)</b>{% if term %}: {{ term }} runs {{ term.start_date|date:"j M" }} – {{ term.end_date|date:"j M Y" }}, so {{ days }} days{% endif %}. It is added to the learner's fee balance when they are marked as using the school vehicle.</p></div></div>
+{% with tab='routes' %}{% include "transport/_nav.html" %}{% endwith %}
+<div class="row g-3"><div class="col-xl-8"><div class="es-card"><table class="table an-table mb-0"><thead><tr><th>Route</th><th>Vehicle</th><th class="text-end">One way</th><th class="text-end">{% if term %}{{ term.name }} charge{% else %}Term charge{% endif %}</th><th class="text-end">Learners</th><th></th></tr></thead><tbody>
+{% for x in rows %}<tr {% if not x.r.active %}class="text-muted"{% endif %}><td class="fw-semibold">{{ x.r.name }}<div class="small muted">{{ x.r.pickup_points|truncatechars:70 }}</div></td><td class="small">{{ x.r.vehicle.registration|default:"—" }}</td>
+<td class="n">{% if x.r.one_way_charge is not None %}{{ x.r.one_way_charge|floatformat:2|intcomma }}{% else %}<span class="text-danger small">not set</span>{% endif %}</td><td class="n fw-semibold">{% if x.term_charge is not None %}{{ x.term_charge|floatformat:2|intcomma }}{% else %}—{% endif %}</td>
+<td class="n"><a href="{% url 'tr_learners' %}?route={{ x.r.pk }}">{{ x.n }}</a></td><td class="text-end">{% if can_manage %}<a class="btn btn-sm btn-soft" href="?edit={{ x.r.pk }}">Edit</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No routes yet. Add the first one.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if can_manage %}<div class="col-xl-4"><form method="post" class="es-card">{% csrf_token %}{% if edit %}<input type="hidden" name="pk" value="{{ edit.pk }}">{% endif %}<div class="es-card-head"><h2>{% if edit %}Edit {{ edit.name }}{% else %}Add a route{% endif %}</h2></div>
+<div class="es-card-body d-grid gap-2"><div><label class="form-label small fw-semibold">Route name</label><input name="name" class="form-control" value="{{ edit.name|default:'' }}" placeholder="e.g. Kapsoit – Litein" required></div>
+<div><label class="form-label small fw-semibold">One-way charge (KES per trip)</label><input name="one_way_charge" type="number" step="0.01" min="0" class="form-control" value="{{ edit.one_way_charge|default_if_none:'' }}" required></div>
+<div><label class="form-label small fw-semibold">Pickup points (optional)</label><input name="pickup_points" class="form-control" value="{{ edit.pickup_points|default:'' }}"></div>
+<div><label class="form-label small fw-semibold">Vehicle (optional)</label><select name="vehicle" class="form-select"><option value="">—</option>{% for v in vehicles %}<option value="{{ v.pk }}" {% if edit.vehicle_id == v.pk %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+{% if edit %}<div><select name="active" class="form-select form-select-sm"><option value="1">Active</option><option value="0" {% if not edit.active %}selected{% endif %}>Not in use</option></select></div>{% endif %}
+<div><button class="btn btn-primary">Save route</button>{% if edit %} <a href="{% url 'tr_routes' %}" class="btn btn-link">Cancel</a>{% endif %}</div></div></form></div>{% endif %}</div>
+{% endblock %}

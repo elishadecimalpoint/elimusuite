@@ -1,0 +1,5 @@
+{% extends 'school/base.html' %}
+{% block title %}Edit User Access | ElimuSuite{% endblock %}
+{% block topbar_title %}Edit user access{% endblock %}
+{% block breadcrumb %}Administration / Access control{% endblock %}
+{% block content %}<div class="dashboard-heading"><div><h1>Edit access: {{ membership.user.username }}</h1><p>School-specific permissions. This does not change roles the user holds at other schools.</p></div><a class="btn btn-soft" href="{% url 'school_user_access' %}">← Back to users</a></div><div class="panel" style="max-width:900px"><form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}<button class="btn btn-primary" type="submit">Save access</button></form></div>{% endblock %}

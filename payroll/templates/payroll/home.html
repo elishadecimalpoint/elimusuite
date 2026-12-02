@@ -1,0 +1,22 @@
+{% extends "school/base.html" %}{% load humanize %}
+{% block title %}Payroll · ElimuSuite{% endblock %}{% block topbar_title %}Payroll{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Finance</div><h1 class="es-h1">Payroll</h1><p class="muted mb-0">Support staff and BOM teachers paid by the school. PAYE, NSSF, SHIF and the housing levy are worked out automatically; approved payrolls post to the ledger.</p></div></div>
+{% with tab='runs' %}{% include "payroll/_nav.html" %}{% endwith %}
+<div class="an-kpis mb-3">
+<div class="es-card an-kpi"><div class="n">{{ profile_count }}</div><div class="l">Staff on payroll</div></div>
+<div class="es-card an-kpi"><div class="n">{{ counts.SUPPORT }}</div><div class="l">Support staff</div></div>
+<div class="es-card an-kpi"><div class="n">{{ counts.BOM }}</div><div class="l">BOM teachers</div></div>
+<div class="es-card an-kpi"><div class="n">{{ monthly_basic|floatformat:0|intcomma }}</div><div class="l">Monthly basic pay (KES)</div></div>
+</div>
+<div class="row g-3"><div class="col-lg-8"><div class="es-card"><div class="es-card-head"><h2>Payroll months</h2></div>
+<table class="table an-table mb-0"><thead><tr><th>Month</th><th>Status</th><th class="text-end">Staff</th><th class="text-end">Gross</th><th class="text-end">Net pay</th><th></th></tr></thead><tbody>
+{% for r in runs %}<tr><td class="fw-semibold"><a href="{% url 'payroll_run' r.pk %}">{{ r.label }}</a></td><td><span class="status-pill {% if r.status == 'PAID' %}pill-green{% elif r.status == 'APPROVED' %}pill-blue{% else %}pill-amber{% endif %}">{{ r.get_status_display }}</span></td>
+<td class="n">{{ r.n }}</td><td class="n">{{ r.gross|floatformat:2|intcomma }}</td><td class="n">{{ r.net|floatformat:2|intcomma }}</td><td class="text-end"><a class="btn btn-sm btn-soft" href="{% url 'payroll_run' r.pk %}">Open</a></td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No payroll yet. Add staff pay details, then prepare the first month.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if can_manage %}<div class="col-lg-4"><form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Prepare a month</h2><p>Creates payslips for every active staff member with pay details.</p></div>
+<div class="es-card-body d-grid gap-2"><div class="d-flex gap-2"><select name="month" class="form-select">{% for i, n in months %}<option value="{{ i }}" {% if i == today.month %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+<select name="year" class="form-select" style="max-width:110px">{% for y in years %}<option {% if y == today.year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+<div><button class="btn btn-primary">Prepare payroll</button></div></div></form></div>{% endif %}</div>
+{% endblock %}

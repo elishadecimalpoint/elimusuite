@@ -1,0 +1,10 @@
+{% extends "school/base.html" %}{% load elimu_nav %}
+{% block title %}Report cards · ElimuSuite{% endblock %}{% block topbar_title %}Report cards{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">My portal</div><h1 class="es-h1">Report cards</h1></div></div>
+<div class="es-card"><div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Learner</th><th>Term</th><th>Published</th><th></th></tr></thead>
+<tbody>{% for c in cards %}<tr><td>{{ c.student.full_name }}</td><td>{{ c.term.name }}, {{ c.term.academic_year.name }}</td><td>{{ c.published_at|date:"j M Y" }}</td>
+<td class="text-end">{% rc_whatsapp c '' as wa %}<a class="btn btn-sm" style="background:#25d366;color:#fff" target="_blank" rel="noopener" href="{{ wa }}">Share on WhatsApp</a> <a class="btn btn-soft btn-sm" href="{% url 'portal_report_card_pdf' c.pk %}" target="_blank">View</a> <a class="btn btn-primary btn-sm" href="{% url 'portal_report_card_pdf' c.pk %}?download=1">Download PDF</a></td></tr>
+{% empty %}<tr><td colspan="4" class="es-empty">No published report cards yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

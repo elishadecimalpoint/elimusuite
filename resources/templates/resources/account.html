@@ -1,0 +1,23 @@
+{% extends "resources/base.html" %}
+{% block title %}My account · {{ lib.library_name }}{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → Member account</div>{% endblock %}
+{% block content %}
+<div class="row g-3"><div class="col-lg-8">
+<section class="lb-card lb-card-b mb-3"><div class="lb-kicker">Member account</div><h1 class="lb-h1">{{ user|display_name }}</h1>
+<table class="lb-table mt-2"><tbody>
+<tr><th style="width:40%">Logged in as</th><td>{{ user.username }}{% if user.email %} · {{ user.email }}{% endif %}</td></tr>
+<tr><th>Account status</th><td>{% if acc.member %}<span class="lb-badge free">Active</span>{% else %}<span class="lb-badge mem">No active access</span>{% endif %}</td></tr>
+<tr><th>Membership</th><td>{% if acc.admin %}Platform administrator{% elif acc.free_member %}Free member access (every collection){% elif acc.staff_school %}Free teacher access ({{ acc.staff_school.name }}){% elif acc.membership %}{{ acc.membership.plan.name|default:"Membership"|upper }} ACCESS{% elif acc.licence %}School licence ({{ acc.licence.school.name }}){% else %}—{% endif %}</td></tr>
+<tr><th>Access expires</th><td>{% if acc.staff_school and not acc.membership %}While you are registered with your school{% elif acc.membership %}{% with last=history.0 %}{{ last.expires_at|date:"d/m/Y H:i" }}{% endwith %}{% elif acc.licence %}{{ acc.licence.expires_on|date:"d/m/Y" }}{% else %}—{% endif %}</td></tr>
+</tbody></table>
+<div class="d-flex flex-wrap gap-2 mt-3"><a class="lb-btn lb-btn-amber" href="{% url 'resource_join' %}">{% if acc.membership %}Renew access{% else %}Get access{% endif %}</a><a class="lb-btn lb-btn-line" href="{% url 'resource_home' %}">Browse resources</a>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="lb-btn lb-btn-line">Log out</button></form></div></section>
+{% if downloads %}<section class="lb-card lb-card-b mb-3"><h2 class="lb-h2">Recent downloads</h2><ul class="lb-list">{% for d in downloads %}<li><a href="{{ d.file.collection.get_absolute_url }}"><span>{{ d.file.title }} <span class="small lb-sub">· {{ d.file.collection.title }}</span></span><span class="small lb-sub">{{ d.at|date:"j M" }}</span></a></li>{% endfor %}</ul></section>{% endif %}
+{% if history or payments %}<section class="lb-card lb-card-b"><h2 class="lb-h2">Membership history</h2><table class="lb-table"><thead><tr><th>Plan</th><th>From</th><th>To</th><th>Paid</th><th>M-Pesa code</th></tr></thead><tbody>
+{% for m in history %}<tr><td>{{ m.plan.name|default:"—" }}</td><td>{{ m.starts_at|date:"j M Y" }}</td><td>{{ m.expires_at|date:"j M Y" }}</td><td>KSh {{ m.amount|floatformat:"0g" }}</td><td>{{ m.mpesa_receipt|default:m.get_source_display }}</td></tr>{% endfor %}
+{% for p in payments %}{% if p.status != 'SUCCESS' %}<tr class="lb-sub"><td>{{ p.plan.name }}</td><td colspan="2">{{ p.created_at|date:"j M Y H:i" }}</td><td>KSh {{ p.amount|floatformat:"0g" }}</td><td>{{ p.get_status_display }}</td></tr>{% endif %}{% endfor %}
+</tbody></table></section>{% endif %}
+</div><div class="col-lg-4"><section class="lb-card lb-card-b"><div class="fw-semibold">Account help</div><ul class="lb-list mt-1">
+<li><a href="{% url 'resource_join' %}">Renew membership</a></li><li><a href="{% url 'resource_password' %}">Change password</a></li><li><a href="{% url 'resource_recover' %}">Recover login with M-Pesa code</a></li>
+{% if lib.whatsapp_link %}<li><a href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">WhatsApp support</a></li>{% endif %}{% if can_manage %}<li><a href="{% url 'resource_manage' %}">Manage resources</a></li>{% endif %}</ul></section></div></div>
+{% endblock %}

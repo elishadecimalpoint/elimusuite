@@ -1,0 +1,24 @@
+{% extends "school/base.html" %}
+{% block title %}Timetables · ElimuSuite{% endblock %}{% block topbar_title %}Timetable{% endblock %}
+{% block extra_head %}{% include "timetabling/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Timetable generator</h1><p class="muted mb-0">Set bell times, lessons and teacher availability, then let ElimuSuite build a clash-free timetable for every class, teacher and room. Print class, personal and master timetables as PDF.</p></div>
+<div class="d-flex gap-2"><a class="btn btn-soft" href="{% url 'my_timetable' %}">My timetable</a><a class="btn btn-soft" href="{% url 'timetable' %}">Published lessons</a></div></div>
+<div class="row g-3">
+<div class="col-lg-7"><div class="es-card"><div class="es-card-head"><h2>Timetables</h2><p>Keep drafts side by side; publishing one makes it the school timetable.</p></div>
+<table class="table an-table mb-0"><thead><tr><th>Name</th><th>Term</th><th class="text-end">Lessons</th><th>Status</th><th>Generated</th><th></th></tr></thead><tbody>
+{% for t in timetables %}<tr><td class="fw-semibold"><a href="{% url 'tt_view' t.pk %}">{{ t.name }}</a></td><td class="small">{{ t.term|default:"—" }}</td><td class="n">{{ t.ncards }} cards</td>
+<td>{% if t.status == 'PUBLISHED' %}<span class="tt-pill ok">Published</span>{% else %}<span class="tt-pill">Draft</span>{% endif %}</td>
+<td class="small">{% if t.generated_at %}{{ t.generated_at|date:"j M, H:i" }}{% if t.last_result.complete %} · complete{% elif t.last_result %} · {{ t.last_result.unplaced|length }} unplaced{% endif %}{% else %}<span class="muted">not yet</span>{% endif %}</td>
+<td class="text-end text-nowrap"><a class="btn btn-sm btn-soft" href="{% url 'tt_view' t.pk %}">Open</a>{% if can_manage %} <a class="btn btn-sm btn-soft" href="{% url 'tt_setup' t.pk %}">Set up</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">No timetables yet.{% if can_manage %} Create the first one on the right.{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+{% if can_manage %}<div class="col-lg-5"><form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>New timetable</h2><p>Start from a bell-time template or copy an existing timetable.</p></div>
+<div class="es-card-body d-grid gap-3">
+<div><label class="form-label fw-semibold">Name</label><input name="name" class="form-control" placeholder="e.g. Term 1 2027 — Junior & Senior" required></div>
+<div><label class="form-label fw-semibold">Term</label><select name="term" class="form-select"><option value="">—</option>{% for t in terms %}<option value="{{ t.pk }}">{{ t }}</option>{% endfor %}</select></div>
+<div><label class="form-label fw-semibold">School days</label><div class="cbx">{% for i, d in weekdays %}<label><input type="checkbox" name="days" value="{{ i }}" {% if i < 5 %}checked{% endif %}> {{ d }}</label>{% endfor %}</div></div>
+<div><label class="form-label fw-semibold">Bell times</label><select name="preset" class="form-select">{% for k, label in presets %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+{% if timetables %}<div><label class="form-label fw-semibold">…or copy from</label><select name="copy_from" class="form-select"><option value="">Don't copy</option>{% for t in timetables %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select></div>{% endif %}
+<div><button class="btn btn-primary">Create</button></div></div></form></div>{% endif %}
+</div>
+{% endblock %}

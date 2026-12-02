@@ -1,0 +1,46 @@
+{% extends 'school/base.html' %}
+{% block title %}Subject Paper Ratios | ElimuSuite{% endblock %}
+{% block topbar_title %}Subject Paper Ratios{% endblock %}
+{% block breadcrumb %}Academics / Examinations / Subject Paper Ratios{% endblock %}
+{% block content %}
+{% include 'school/exam_subnav.html' %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+  <div><h1 class="page-title">Subject Paper Ratios</h1><p class="page-subtitle">Configure optional paper breakdowns for each subject. An assessment can use one overall score or the configured papers and their relative weighting ratios.</p></div>
+</div>
+<div class="row g-3 mb-4" id="paper-form">
+  <div class="col-12">
+    <section class="panel">
+      <div class="section-title mb-1">Add Subject Paper</div>
+      <p class="muted small mb-3">Example: English can use three papers with relative weights 3, 4 and 4. A single paper can use ratio 1. In Create Assessment, choose whether that assessment uses one overall score or paper-by-paper scores.</p>
+      <form method="post" class="row g-3 align-items-end" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger">{{ form.non_field_errors }}</div></div>{% endif %}
+        <div class="col-md-4"><label for="{{ form.subject.id_for_label }}" class="form-label">Subject</label>{{ form.subject }}{% for error in form.subject.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-3"><label for="{{ form.name.id_for_label }}" class="form-label">Paper name</label>{{ form.name }}{% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-2"><label for="{{ form.maximum_marks.id_for_label }}" class="form-label">Paper Out Of</label>{{ form.maximum_marks }}{% for error in form.maximum_marks.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-2"><label for="{{ form.ratio.id_for_label }}" class="form-label">Ratio</label>{{ form.ratio }}{% for error in form.ratio.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-1"><button type="submit" class="btn btn-primary w-100">Add</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+<section class="panel">
+  <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap"><div class="section-title">Configured papers by subject</div><span class="muted small">{{ subjects|length }} subject(s)</span></div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle"><thead><tr><th style="width:42px">#</th><th>Subject</th><th>Paper</th><th>Maximum raw score</th><th>Weighting ratio</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for subject in subjects %}
+        <tr class="table-light"><td class="fw-bold">{{ forloop.counter }}</td><td colspan="4" class="fw-bold">{{ subject.name }}</td><td><a class="btn btn-sm btn-soft" href="{% url 'subject_paper_ratio_list' %}?subject={{ subject.pk }}#paper-form">＋ Add Subject Paper</a></td></tr>
+        {% for paper in subject.papers.all %}
+          <tr><td></td><td class="muted">↳ {{ subject.name }}</td><td>{{ paper.name }}</td><td>{{ paper.maximum_marks }}</td><td>{{ paper.ratio|floatformat:2 }}</td><td><div class="d-flex gap-2"><a class="btn btn-sm btn-light border" href="{% url 'subject_paper_ratio_edit' paper.pk %}">Edit</a><form method="post" action="{% url 'subject_paper_ratio_delete' paper.pk %}" onsubmit="return confirm('Delete {{ paper.name|escapejs }}? Existing paper marks prevent deletion.');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form></div></td></tr>
+        {% empty %}
+          <tr><td></td><td colspan="5" class="muted small">No paper breakdown configured. This subject can be assessed with one overall score; add papers only where the assessment requires them.</td></tr>
+        {% endfor %}
+      {% empty %}
+        <tr><td colspan="6" class="text-center muted py-4">No subjects found. Add subjects in Academic Setup first.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<div class="alert alert-info mt-3 small">Paper definitions are reusable subject defaults. For an assessment set to “One overall score per subject”, ElimuSuite ignores paper definitions and accepts one mark. For an assessment set to “Paper-by-paper scores”, subjects with configured papers use the separate paper columns and ratios; subjects without configured papers still accept one overall score. Ratio defaults to 1 if left blank. Assessment weighting is a calculation setting, not a national grading scale.</div>
+{% endblock %}

@@ -1,0 +1,1 @@
+<div class="es-stepper" id="esStepper">{% for item in items %}{% if not forloop.first %}<span class="es-step-line"></span>{% endif %}<span class="es-step {% if forloop.first %}current{% endif %}" data-go="{{ forloop.counter0 }}" title="Question {{ forloop.counter }}"></span>{% endfor %}</div>

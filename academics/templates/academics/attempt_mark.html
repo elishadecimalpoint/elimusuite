@@ -1,0 +1,17 @@
+{% extends "school/base.html" %}
+{% block title %}Mark attempt · {{ attempt.student.full_name }}{% endblock %}{% block topbar_title %}Online exams{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{{ attempt.exam.title }}</div><h1 class="es-h1">{{ attempt.student.full_name }}</h1>
+<p class="muted mb-0">Score {{ attempt.score|default_if_none:"–"|floatformat:"-2" }} / {{ attempt.max_score|floatformat:"-2" }} · {{ attempt.get_status_display }}</p></div>
+<a class="btn btn-soft" href="{% url 'exam_results' attempt.exam.pk %}">Back to results</a></div>
+<form method="post">{% csrf_token %}
+{% for r in rows %}<div class="es-card mb-2"><div class="es-card-body">
+<div class="d-flex gap-2"><span class="muted">{{ r.q.order }}.</span><div class="fw-semibold flex-grow-1" style="white-space:pre-line">{{ r.q.text }}</div><span class="small muted">{{ r.q.get_kind_display }}</span></div>
+<div class="mt-2"><span class="muted small">Answer:</span> <span style="white-space:pre-line">{{ r.given }}</span></div>
+{% if r.correct %}<div class="small text-success">Expected: {{ r.correct }}</div>{% endif %}
+<div class="row g-2 mt-1 align-items-center"><div class="col-auto"><div class="input-group input-group-sm"><input class="form-control" style="width:90px" name="award_{{ r.a.pk }}" value="{{ r.a.awarded|default_if_none:''|floatformat:'-2' }}" placeholder="{% if r.a.awarded is None %}mark{% endif %}"><span class="input-group-text">/ {{ r.q.marks|floatformat:"-2" }}</span></div></div>
+<div class="col"><input class="form-control form-control-sm" name="feedback_{{ r.a.pk }}" value="{{ r.a.feedback }}" placeholder="Feedback (optional)"></div>
+{% if r.a.awarded is None %}<div class="col-auto"><span class="status-pill pill-amber">Needs marking</span></div>{% endif %}</div>
+</div></div>{% endfor %}
+<div class="text-end"><button class="btn btn-primary">Save marks</button></div></form>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "school/base.html" %}
+{% block title %}Facilities · ElimuSuite{% endblock %}{% block topbar_title %}Facilities{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">School</div><h1 class="es-h1">Facilities</h1><p class="muted mb-0">Rooms, labs, fields and vehicles: book them without clashes and report repairs.</p></div></div>
+<div class="row g-3"><div class="col-xl-8">
+<div class="es-card mb-3"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Facility</th><th>Type</th><th>Capacity</th><th>Location</th><th>Condition</th><th>Open issues</th></tr></thead>
+<tbody>{% for f in facilities %}<tr><td class="fw-semibold">{{ f.name }}</td><td>{{ f.get_kind_display }}</td><td>{{ f.capacity|default:"—" }}</td><td>{{ f.location|default:"—" }}</td>
+<td><span class="status-pill {% if f.condition == 'GOOD' %}pill-green{% elif f.condition == 'FAIR' %}pill-blue{% elif f.condition == 'POOR' %}pill-amber{% else %}pill-red{% endif %}">{{ f.get_condition_display }}</span></td><td>{{ f.open_issues }}</td></tr>
+{% empty %}<tr><td colspan="6" class="es-empty">No facilities recorded.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="es-card mb-3"><div class="es-card-head"><h2>Upcoming bookings</h2></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>When</th><th>Facility</th><th>What</th><th>Booked by</th><th></th></tr></thead>
+<tbody>{% for b in upcoming %}<tr><td class="text-nowrap">{{ b.start|date:"D j M H:i" }}–{{ b.end|date:"H:i" }}</td><td>{{ b.facility }}</td><td>{{ b.title }}</td><td>{{ b.booked_by.get_full_name|default:b.booked_by }}</td>
+<td>{% if b.booked_by_id == user.pk or can_manage %}<form method="post" action="{% url 'booking_cancel' b.pk %}">{% csrf_token %}<button class="btn btn-soft btn-sm">Cancel</button></form>{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="es-empty">No upcoming bookings.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="es-card"><div class="es-card-head"><h2>Repairs & issues</h2></div><div class="es-card-body">{% for i in issues %}<div class="es-row"><div><strong>{{ i.facility }}</strong> — {{ i.description }}<div class="small muted">{{ i.reported_by.get_full_name|default:i.reported_by }} · {{ i.created_at|date:"j M" }}</div></div>
+{% if can_manage %}<form method="post" action="{% url 'facility_issue_update' i.pk %}" class="d-flex gap-1">{% csrf_token %}<button class="btn btn-soft btn-sm" name="status" value="FIXING">Fixing</button><button class="btn btn-primary btn-sm" name="status" value="RESOLVED">Resolved</button></form>{% else %}<span class="status-pill">{{ i.get_status_display }}</span>{% endif %}</div>{% empty %}<div class="muted">No open issues.</div>{% endfor %}</div></div>
+</div><div class="col-xl-4">
+<form method="post" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="form" value="booking"><div class="es-card-head"><h2>Book a facility</h2></div><div class="es-card-body d-grid gap-2">
+{% if booking_form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ booking_form.non_field_errors|join:" " }}</div>{% endif %}
+{% for field in booking_form %}<div><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}<button class="btn btn-primary">Book</button></div></form>
+<form method="post" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="form" value="issue"><div class="es-card-head"><h2>Report an issue</h2></div><div class="es-card-body d-grid gap-2">
+<select name="facility" class="form-select" required>{% for f in facilities %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select><textarea name="description" class="form-control" rows="2" placeholder="What needs fixing?" required></textarea><button class="btn btn-soft">Report</button></div></form>
+{% if can_manage %}<form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="form" value="facility"><div class="es-card-head"><h2>Add facility</h2></div><div class="es-card-body d-grid gap-2">
+{% for field in facility_form %}{% if field.name == 'bookable' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">Can be booked</label></div>{% else %}<div><label class="form-label">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}<button class="btn btn-soft">Add facility</button></div></form>{% endif %}
+</div></div>
+{% endblock %}

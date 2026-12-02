@@ -1,0 +1,10 @@
+<div style="max-width:760px;margin:32px auto;padding:0 16px">
+<div class="es-kicker">Online admission application</div><h1 class="es-h1 mb-1">{{ school.name }}</h1>
+<p class="muted">Fill in the learner's and parent's details. The school will contact you on the phone number you give.</p>
+<form method="post" enctype="multipart/form-data" class="es-card">{% csrf_token %}{{ form.website }}
+<div class="es-card-body row g-3">
+{% if form.non_field_errors %}<div class="col-12 alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+<div class="col-12"><strong>Learner</strong></div>
+{% for field in form.visible_fields %}{% if field.name == 'guardian_name' %}<div class="col-12 mt-3"><strong>Parent / guardian</strong></div>{% endif %}{% if field.name == 'birth_certificate' %}<div class="col-12 mt-3"><strong>Documents (optional — PDF or photo)</strong></div>{% endif %}
+<div class="{% if field.name == 'special_needs' %}col-12{% else %}col-md-6{% endif %}"><label class="form-label">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}
+</div><div class="es-card-body border-top d-flex justify-content-between align-items-center"><span class="small muted">Your information is used only for admission.</span><button class="btn btn-primary">Submit application</button></div></form></div>

@@ -1,0 +1,9 @@
+{% extends "school/base.html" %}
+{% block title %}Getting started · ElimuSuite{% endblock %}{% block topbar_title %}Getting started{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><h1 class="es-h1">Set up your school</h1><p class="muted mb-0">Everything is unlocked during the trial and all you enter is your real data. Work down this list — {{ done }} of {{ total }} done.</p></div></div>
+<div class="progress mb-3" style="height:8px"><div class="progress-bar bg-success" style="width:{{ pct }}%"></div></div>
+<div class="es-card" style="max-width:860px">{% for r in rows %}<div class="d-flex gap-3 align-items-center p-3 {% if not forloop.last %}border-bottom{% endif %}">
+<span class="fs-5">{% if r.done %}✅{% else %}⬜{% endif %}</span><div class="flex-grow-1"><div class="fw-semibold">{{ r.title }}{% if r.done %} <span class="small muted fw-normal">({{ r.n }})</span>{% endif %}</div><div class="small muted">{{ r.hint }}</div></div>
+{% if r.url %}<a class="btn btn-sm {% if r.done %}btn-soft{% else %}btn-primary{% endif %}" href="{{ r.url }}">{% if r.done %}Open{% else %}Set up{% endif %}</a>{% endif %}</div>{% endfor %}</div>
+{% endblock %}

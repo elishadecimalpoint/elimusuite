@@ -1,0 +1,10 @@
+{% extends "school/base.html" %}
+{% block title %}Statutory rates · Payroll{% endblock %}{% block topbar_title %}Payroll{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'payroll_home' %}">Payroll</a></div><h1 class="es-h1">Statutory rates</h1><p class="muted mb-0">Set to the 2026 Kenyan rates: PAYE 10%–35% with KES 2,400 personal relief; NSSF 6% up to KES 108,000 (Year 4, from Feb 2026); SHIF 2.75% (min KES 300); housing levy 1.5% each for employee and employer. Update here when the law changes.</p></div></div>
+{% with tab='settings' %}{% include "payroll/_nav.html" %}{% endwith %}
+<form method="post" class="es-card" style="max-width:860px">{% csrf_token %}<div class="es-card-body row g-3">
+{% for f in form %}<div class="{% if f.name == 'bands_text' or f.name == 'payslip_note' %}col-12{% elif f.field.widget.input_type == 'checkbox' %}col-12{% else %}col-md-4{% endif %}">{% if f.field.widget.input_type == 'checkbox' %}<label class="d-flex gap-2 align-items-center">{{ f }} <span class="fw-semibold">{{ f.label }}</span></label>{% else %}<label class="form-label fw-semibold">{{ f.label }}</label>{{ f }}{% endif %}{% if f.help_text %}<div class="small muted">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+<div class="col-12"><button class="btn btn-primary">Save rates</button></div></div></form>
+{% endblock %}

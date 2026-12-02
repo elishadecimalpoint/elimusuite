@@ -1,0 +1,36 @@
+ElimuSuite CBC/CBE Assessment Update — Installation
+
+This is a patch for the ElimuSuite source version that already contains:
+  school/migrations/0003_school_registry_rbac_transport.py
+  school/migrations/0004_subject_papers.py
+
+Do not apply this patch to a different branch without first reconciling migration files. If another migration is already named 0005_*.py (for example from a separate patch), stop and ask for a migration review before copying or migrating.
+
+1. Stop the development server with Ctrl+C.
+2. Back up the current database and source tree.
+   From the existing project folder, run:
+     copy db.sqlite3 db.sqlite3_before_cbc_assessment_20261029.bak
+3. Extract the ZIP directly into the existing project root:
+   C:\Users\S.C TOWETT\Downloads\ElimuSuite_Implementation_Pack\school_management_system
+   Merge folders and replace only the files included in this patch. Do not replace db.sqlite3, .env or .venv.
+4. Activate the environment and run these checks:
+     .venv\Scripts\activate
+     python manage.py check
+     python manage.py makemigrations --check --dry-run
+     python manage.py migrate --plan
+5. Review the plan. It should include school.0005_cbc_assessment_options after school.0004_subject_papers. If additional or conflicting migrations appear, stop and review before applying changes.
+6. If the plan is correct, run:
+     python manage.py migrate
+     python manage.py test
+7. Start the server:
+     python manage.py runserver
+
+Using the assessment module:
+- Choose a CBE assessment type when creating an assessment.
+- “One overall score per subject” means one mark is entered for each subject, ignoring any paper templates.
+- “Paper-by-paper scores with optional ratios” uses configured subject papers for subjects that have them. Subjects without paper templates still accept one overall mark.
+- A blank paper ratio defaults to 1. For multiple papers, enter relative weights such as 3, 4 and 4.
+- The scoring method cannot be changed after marks are saved, because switching modes would make the existing records ambiguous.
+- Existing assessments with saved paper marks are automatically migrated to paper-by-paper mode; other existing assessments default to one overall score.
+
+Testing note: Python syntax and template URL references were checked, but Django database-backed tests must be run in the user's local environment before relying on the changes.

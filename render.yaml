@@ -1,0 +1,75 @@
+# Render Blueprint: New → Blueprint → connect your private GitHub repo containing this project.
+databases:
+  - name: elimusuite-db
+    plan: basic-256mb          # choose a paid plan with backups for live schools
+    databaseName: elimusuite
+    user: elimusuite
+
+services:
+  - type: web
+    name: elimusuite
+    runtime: python
+    plan: starter               # free instances sleep; use a paid plan for schools
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application -c gunicorn.conf.py
+    healthCheckPath: /health/
+    disk:                       # persistent uploads (logos, class work, admissions). Or set USE_S3=1.
+      name: media
+      mountPath: /var/data/media
+      sizeGB: 5
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: DATABASE_URL
+        fromDatabase: { name: elimusuite-db, property: connectionString }
+      - key: DATABASE_SSL
+        value: "1"
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: elimusuite.onrender.com,www.elimusuite.co.ke
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: https://elimusuite.onrender.com,https://www.elimusuite.co.ke
+      - key: PUBLIC_BASE_URL
+        value: https://www.elimusuite.co.ke
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "1"
+      - key: MEDIA_ROOT
+        value: /var/data/media
+      - key: WEB_CONCURRENCY
+        value: "3"
+
+  # Daily jobs: automatic fee reminders go out on the last day of each month (once per school per month).
+  # 06:00 UTC = 9:00 am East Africa Time. The job checks each school's own schedule, so it is safe to run every day.
+  - type: cron
+    name: elimusuite-daily-jobs
+    runtime: python
+    plan: starter
+    schedule: "0 6 * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py daily_jobs
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: DATABASE_URL
+        fromDatabase: { name: elimusuite-db, property: connectionString }
+      - key: DATABASE_SSL
+        value: "1"
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        fromService: { type: web, name: elimusuite, envVarKey: DJANGO_SECRET_KEY }
+      - key: FIELD_ENCRYPTION_KEY
+        fromService: { type: web, name: elimusuite, envVarKey: FIELD_ENCRYPTION_KEY }
+      - key: DJANGO_ALLOWED_HOSTS
+        value: localhost
+      - key: AT_USERNAME
+        sync: false
+      - key: AT_API_KEY
+        sync: false
+      - key: AT_SENDER_ID
+        sync: false

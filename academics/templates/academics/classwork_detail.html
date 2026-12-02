@@ -1,0 +1,16 @@
+{% extends "school/base.html" %}
+{% block title %}{{ work.title }} · Class work{% endblock %}{% block topbar_title %}Class work{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{{ work.get_kind_display }} · {{ work.subject }} · {{ work.class_level }} {{ work.stream.name|default:'' }}</div><h1 class="es-h1">{{ work.title }}</h1>
+<div class="muted">Due {{ work.due_date|date:"l j F"|default:"—" }} · {{ submitted }} handed in{% if work.max_marks %} · out of {{ work.max_marks|floatformat:"-2" }}{% endif %}</div></div>
+<form method="post" action="{% url 'classwork_delete' work.pk %}" onsubmit="return confirm('Delete this work?')">{% csrf_token %}<button class="btn btn-soft">Delete</button></form></div>
+<div class="es-card mb-3"><div class="es-card-body" style="white-space:pre-line">{{ work.instructions }}</div>{% if work.attachment %}<div class="es-card-body border-top"><a href="{% url 'classwork_file' work.pk %}">Download attachment</a></div>{% endif %}</div>
+<form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Learners</h2></div><div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Learner</th><th>Handed in</th><th>Work</th><th style="width:110px">Score</th><th>Feedback</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td><div class="fw-semibold">{{ r.student.full_name }}</div><div class="small muted">{{ r.student.admission_number }}</div></td>
+<td>{% if r.sub %}{{ r.sub.submitted_at|date:"j M H:i" }}{% if r.sub.is_late %} <span class="status-pill pill-amber">Late</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+<td class="small">{% if r.sub.text %}<details><summary>Read</summary><div style="white-space:pre-line">{{ r.sub.text }}</div></details>{% endif %}{% if r.sub.attachment %}<a href="{% url 'submission_file' r.sub.pk %}">File</a>{% endif %}</td>
+<td><input class="form-control form-control-sm" name="score_{{ r.student.pk }}" value="{{ r.sub.score|default_if_none:''|floatformat:'-2' }}"></td>
+<td><input class="form-control form-control-sm" name="feedback_{{ r.student.pk }}" value="{{ r.sub.feedback|default:'' }}"></td></tr>{% endfor %}</tbody></table></div>
+<div class="es-card-body border-top text-end"><button class="btn btn-primary">Save marks</button></div></form>
+{% endblock %}

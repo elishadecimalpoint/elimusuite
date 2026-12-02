@@ -1,0 +1,1 @@
+<div class="mb-2"><label class="form-label small fw-semibold" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% if f.help_text %}<div class="small lb-sub">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="small text-danger">{{ e }}</div>{% endfor %}</div>

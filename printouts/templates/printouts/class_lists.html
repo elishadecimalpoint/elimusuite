@@ -1,0 +1,16 @@
+{% extends "school/base.html" %}
+{% block title %}Class lists · ElimuSuite{% endblock %}{% block topbar_title %}Class lists{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Learners</div><h1 class="es-h1">Class lists</h1><p class="muted mb-0">Choose who, which columns and the format. Add blank columns for marks, attendance or signatures.</p></div></div>
+<form method="get" target="_blank" class="es-card" style="max-width:860px"><input type="hidden" name="go" value="1"><div class="es-card-body d-grid gap-3">
+{% include "printouts/_scope.html" %}
+<div><label class="form-label fw-semibold">Columns</label><div class="d-flex flex-wrap gap-3">{% for k, l in columns %}<label class="small d-flex gap-2"><input type="checkbox" class="form-check-input" name="cols" value="{{ k }}" {% if k in default_cols %}checked{% endif %}> {{ l }}</label>{% endfor %}</div></div>
+<div class="row g-2"><div class="col-md-3"><label class="form-label fw-semibold">Blank columns</label><input type="number" name="blanks" min="0" max="15" value="0" class="form-control"></div>
+<div class="col-md-5"><label class="form-label fw-semibold">Blank column heading</label><input name="blank_title" class="form-control" placeholder="e.g. CAT 1, Mon, Signature"></div>
+<div class="col-md-4"><label class="form-label fw-semibold">Sort by</label><select name="sort" class="form-select"><option value="name">Name</option><option value="adm">Admission number</option><option value="gender">Gender, then name</option></select></div></div>
+<div class="row g-2"><div class="col-md-6"><label class="form-label fw-semibold">Title (optional)</label><input name="title" class="form-control" placeholder="Class list — Grade 7 Yellow"></div>
+<div class="col-md-3"><label class="form-label fw-semibold">Page</label><select name="orient" class="form-select"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+<div class="col-md-3 d-flex align-items-end"><label class="small d-flex gap-2"><input type="checkbox" class="form-check-input" name="split" value="1" checked> Whole class: one page per stream</label></div></div>
+<div><label class="form-label fw-semibold">Format</label><div class="d-flex gap-3"><label class="d-flex gap-2"><input type="radio" class="form-check-input" name="format" value="pdf" checked> PDF</label><label class="d-flex gap-2"><input type="radio" class="form-check-input" name="format" value="excel"> Excel</label></div></div>
+<div><button class="btn btn-primary">Generate class list</button></div></div></form>
+{% endblock %}

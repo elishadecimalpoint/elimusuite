@@ -1,0 +1,7 @@
+<section class="lb-plans" id="plans"><h2 class="lb-h2 text-white">Get access to member resource collections</h2>
+<p class="mb-0" style="color:#cdd8ee">Exams, notes, past papers, mocks, schemes of work and setbook guides. Choose an access period and pay with M-Pesa{% if acc.membership %}; renewing adds time to your current access{% endif %}.</p>
+<div class="lb-plan-grid">{% for p in plans %}<a class="lb-plan {% if p.highlight %}hi{% endif %}" href="{% url 'resource_join' %}?plan={{ p.pk }}"><div class="small">{{ p.name }}{% if p.highlight %} · best value{% endif %}</div><div class="p">KSh {{ p.price|floatformat:"0g" }}</div></a>{% endfor %}</div>
+<div class="d-flex flex-wrap gap-3 align-items-center"><a class="lb-btn lb-btn-amber" href="{% url 'resource_join' %}">{% if acc.membership %}Renew membership{% else %}Choose your membership{% endif %}</a>
+{% if not user.is_authenticated %}<a class="text-white text-decoration-underline" href="{% url 'login' %}?next={% url 'resource_home' %}">Member login</a>{% endif %}<a class="text-white text-decoration-underline" href="{% url 'resource_recover' %}">Recover login with M-Pesa code</a></div>
+{% if acc.licence %}<p class="small mt-3 mb-0" style="color:#cdd8ee">Your school's licence already gives you member access until {{ acc.licence.expires_on|date:"j M Y" }}.</p>{% endif %}
+</section>

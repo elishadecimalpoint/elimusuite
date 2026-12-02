@@ -1,0 +1,21 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}Routes & fares · ElimuSuite{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Transport</div><h1 class="es-h1">Routes & fares</h1>
+<p class="muted mb-0">Register routes, assign vehicles, add pickup points and set termly fares{% if term %} (showing fare status for {{ term }}){% endif %}.</p></div>
+<div class="d-flex gap-2 flex-wrap"><a class="btn btn-soft" href="{% url 'transport_vehicles' %}">Vehicles</a><a class="btn btn-soft" href="{% url 'transport_manifest' %}">Route manifest</a><a class="btn btn-soft" href="{% url 'transport_assignments' %}">Assign learners</a><a class="btn btn-soft" href="{% url 'transport_generate_invoices' %}">Generate bills</a></div></div>
+{% for v, items in alerts %}<div class="es-callout warn"><svg class="es-ico mt-1"><use href="#i-alert"/></svg><div><strong>{{ v.registration }}</strong>: {{ items|join:", " }} expired or expiring within 30 days.</div></div>{% endfor %}
+{% for r in over_capacity %}<div class="es-callout warn"><svg class="es-ico mt-1"><use href="#i-alert"/></svg><div><strong>{{ r.code }}</strong> has {{ r.n_learners }} learners but {{ r.vehicle.registration }} seats {{ r.vehicle.capacity }}.</div></div>{% endfor %}
+<div class="row g-3"><div class="{% if can_manage %}col-xl-8{% else %}col-12{% endif %}"><div class="es-card"><div class="table-responsive"><table class="table table-hover align-middle">
+<thead><tr><th>Route</th><th>Vehicle & driver</th><th>Departs</th><th>Pickup points</th><th>Learners</th><th>Fares this term</th><th></th></tr></thead>
+<tbody>{% for r in routes %}<tr><td><div class="fw-semibold">{{ r.code }} — {{ r.name }}</div><div class="small muted">{% if r.distance_km %}{{ r.distance_km }} km{% endif %}{% if not r.active %} · inactive{% endif %}</div></td>
+<td>{% if r.vehicle %}{{ r.vehicle.registration }}<div class="small muted">{{ r.vehicle.driver_name|default:"No driver" }} {{ r.vehicle.driver_phone }}</div>{% else %}<span class="muted">Not assigned</span>{% endif %}</td>
+<td class="small">{% if r.morning_departure %}AM {{ r.morning_departure|time:"H:i" }}{% endif %}{% if r.evening_departure %}<br>PM {{ r.evening_departure|time:"H:i" }}{% endif %}</td>
+<td>{{ r.n_stops }}</td><td>{{ r.n_learners }}{% if r.vehicle %} / {{ r.vehicle.capacity }}{% endif %}</td>
+<td>{% if r.n_fares %}<span class="status-pill pill-green">{{ r.n_fares }} set</span>{% else %}<span class="status-pill pill-amber">Not set</span>{% endif %}</td>
+<td class="text-end text-nowrap"><a class="btn btn-primary btn-sm" href="{% url 'transport_route_fares' r.pk %}">Stops & fares</a> {% if can_manage %}<a class="btn btn-soft btn-sm" href="{% url 'transport_route_edit' r.pk %}">Edit</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="es-empty">No routes yet. Register the first route on the right.</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% if can_manage %}<div class="col-xl-4"><form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Register a route</h2></div><div class="es-card-body d-grid gap-2">
+{% for field in form %}{% if field.name == 'active' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">Active</label></div>{% else %}<div><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endif %}{% endfor %}
+<button class="btn btn-primary">Register route</button></div></form></div>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+<script>
+(function(){
+  var form = document.getElementById('{{ form_id }}'); if(!form) return;
+  var cards = form.querySelectorAll('.es-q'), steps = form.querySelectorAll('.es-step'), i = 0;
+  var prev = form.querySelector('[data-prev]'), next = form.querySelector('[data-next]'), submit = form.querySelector('[data-submit]');
+  function answered(card){ return Array.prototype.some.call(card.querySelectorAll('input[type=radio],input[type=checkbox]'), function(x){return x.checked}) ||
+      Array.prototype.some.call(card.querySelectorAll('input[type=number],input:not([type]),textarea'), function(x){return x.value.trim()!==''}); }
+  function show(n){ if(n<0||n>=cards.length) return; i=n;
+    cards.forEach(function(c,k){ c.style.display = k===i ? '' : 'none'; });
+    steps.forEach(function(s,k){ s.classList.toggle('current', k===i); s.classList.toggle('done', k!==i && answered(cards[k])); });
+    if(prev) prev.style.visibility = i===0 ? 'hidden' : 'visible';
+    if(next) next.style.display = i===cards.length-1 ? 'none' : '';
+    if(submit) submit.style.display = i===cards.length-1 ? '' : 'none';
+    {% if autosave %}autosave();{% endif %}
+  }
+  steps.forEach(function(s){ s.addEventListener('click', function(){ show(parseInt(s.dataset.go,10)); }); });
+  if(prev) prev.addEventListener('click', function(e){ e.preventDefault(); show(i-1); });
+  if(next) next.addEventListener('click', function(e){ e.preventDefault(); show(i+1); });
+  {% if autosave %}
+  function autosave(){ var fd = new FormData(form); fd.set('action','autosave');
+    fetch(form.action, {method:'POST', body: fd, credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){ if(d&&typeof d.seconds_left==='number'){ left=d.seconds_left; } }).catch(function(){}); }
+  var left = {{ seconds_left|default:0 }}, timerEl = document.getElementById('esTimer');
+  function tick(){ if(left<=0){ form.querySelector('[name=action]') && (form.querySelector('[name=action]').value='submit'); form.submit(); return; }
+    var m=Math.floor(left/60), s=left%60; if(timerEl){ timerEl.textContent = m+':'+(s<10?'0':'')+s; timerEl.classList.toggle('low', left<120); } left--; setTimeout(tick,1000); }
+  tick(); setInterval(autosave, 30000);
+  window.addEventListener('beforeunload', function(e){ if(left>0 && !form.dataset.submitting){ e.preventDefault(); e.returnValue=''; } });
+  form.addEventListener('submit', function(){ form.dataset.submitting='1'; });
+  {% endif %}
+  show(0);
+})();
+</script>

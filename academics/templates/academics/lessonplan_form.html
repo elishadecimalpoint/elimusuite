@@ -1,0 +1,11 @@
+{% extends "school/base.html" %}
+{% block title %}Lesson plan · ElimuSuite{% endblock %}{% block topbar_title %}Lesson plans{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">{% if plan %}Edit lesson plan{% else %}New lesson plan{% endif %}</h1>
+{% if plan.reviewer_comment and plan.status != 'APPROVED' %}<div class="es-callout warn mt-2 mb-0">Reviewer: {{ plan.reviewer_comment }}</div>{% endif %}</div>
+{% if ai_enabled %}<a class="btn btn-soft d-flex align-items-center gap-2" href="{% url 'ai_drafting' %}" target="_blank"><svg class="es-ico"><use href="#i-sparkles"/></svg>Draft with AI</a>{% endif %}</div>
+<form method="post" class="es-card">{% csrf_token %}<div class="es-card-body row g-3">
+{% for field in form %}<div class="{% if field.name in 'learning_outcomes introduction development conclusion assessment resources reflection title key_inquiry_question' %}col-md-12{% else %}col-md-4{% endif %}">
+<label class="form-label">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}
+</div><div class="es-card-body border-top d-flex justify-content-end gap-2"><button class="btn btn-soft" name="action" value="save">Save draft</button><button class="btn btn-primary" name="action" value="submit">Submit for review</button></div></form>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "school/base.html" %}{% load analytics_tags %}
+{% block title %}{{ student.full_name }} · performance{% endblock %}{% block topbar_title %}Learner performance{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{% if staff %}<a href="{% url 'analytics_home' %}">Exam analytics</a> · {% endif %}Learner performance</div><h1 class="es-h1">{{ student.full_name }}</h1>
+<p class="muted mb-0">{{ student.admission_number }} · {{ student.class_level.name }} {{ student.stream.name|default:"" }} · {{ h.history|length }} exam{{ h.history|length|pluralize }}</p></div>
+<div class="d-flex gap-2 no-print">{% if latest %}<a class="btn btn-primary" href="{% url 'analytics_slip' latest.exam.pk student.pk %}">Latest result slip (PDF)</a>{% endif %}<button class="btn btn-soft" onclick="window.print()">Print</button></div></div>
+{% if not latest %}<div class="es-card es-card-body es-empty">No exam results yet.</div>{% else %}{% with r=latest.row go=latest.row.marks %}
+<div class="an-kpis mb-3">
+<div class="es-card an-kpi"><div class="n">{{ r.mean_points }}</div><div class="l">Latest mean points</div></div>
+<div class="es-card an-kpi"><div class="n">{{ r.mean_grade }}</div><div class="l">Mean grade · {{ latest.exam.name }}</div></div>
+{% if show_pos %}<div class="es-card an-kpi"><div class="n">{{ r.position|default:"–" }}<span class="muted" style="font-size:14px">/{{ latest.size }}</span></div><div class="l">Overall position</div></div>
+<div class="es-card an-kpi"><div class="n">{{ r.stream_position|default:"–" }}<span class="muted" style="font-size:14px">/{{ r.stream_size|default:"–" }}</span></div><div class="l">Stream position</div></div>{% endif %}
+<div class="es-card an-kpi"><div class="n">{{ latest.class_mean|default:"–" }}</div><div class="l">Class mean</div></div>
+<div class="es-card an-kpi"><div class="n">{% if r.prev %}{% dev r.prev.deviation %}{% else %}–{% endif %}</div><div class="l">Change from previous</div></div></div>{% endwith %}
+<div class="row g-3">
+<div class="col-xl-6"><div class="es-card h-100"><div class="es-card-head"><h2>Mean points over time</h2><p>Against the class mean</p></div><div class="es-card-body pt-0">{{ mean_chart }}</div></div></div>
+<div class="col-xl-6"><div class="es-card h-100"><div class="es-card-head"><h2>Subjects over time (%)</h2></div><div class="es-card-body pt-0">{{ subj_chart }}</div></div></div>
+<div class="col-xl-5"><div class="es-card h-100"><div class="es-card-head"><h2>Strengths and areas to improve</h2><p>{{ latest.exam.name }}, best to weakest</p></div><table class="table an-table mb-0"><tbody>
+{% for name, e in strengths %}<tr><td>{{ name }}</td><td class="n">{{ e.score|floatformat:0 }}</td><td class="n">{{ e.pct|floatformat:0 }}%</td><td class="fw-semibold">{{ e.grade }}</td><td style="width:40%"><div style="background:var(--es-line);border-radius:4px;height:8px"><div style="width:{{ e.pct|floatformat:0 }}%;height:8px;border-radius:4px;background-color:hsl({{ e.pct|floatformat:0 }},65%,45%)"></div></div></td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-xl-7"><div class="es-card h-100"><div class="es-card-head"><h2>Exam history</h2></div><div class="table-responsive"><table class="table an-table mb-0"><thead><tr><th>Exam</th><th class="text-end">Subjects</th><th class="text-end">Total</th><th class="text-end">Mean</th><th>Grade</th>{% if show_pos %}<th class="text-end">Position</th><th class="text-end">Stream</th>{% endif %}<th class="text-end">Class mean</th><th></th></tr></thead><tbody>
+{% for x in h.history reversed %}<tr><td>{% if staff %}<a href="{% url 'analytics_exam' x.exam.pk %}">{{ x.exam.name }}</a>{% else %}{{ x.exam.name }}{% endif %}<div class="small muted">{{ x.exam.class_level.name }} · {{ x.exam.term.name }} {{ x.exam.academic_year.name }}</div></td><td class="n">{{ x.row.n }}</td><td class="n">{{ x.row.total|floatformat:0 }}</td><td class="n fw-semibold">{{ x.row.mean_points }}</td><td>{{ x.row.mean_grade }}</td>{% if show_pos %}<td class="n">{{ x.row.position|default:"–" }}/{{ x.size }}</td><td class="n">{{ x.row.stream_position|default:"–" }}/{{ x.row.stream_size|default:"–" }}</td>{% endif %}<td class="n">{{ x.class_mean }}</td><td><a class="small" href="{% url 'analytics_slip' x.exam.pk student.pk %}">Slip</a></td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-12"><div class="es-card"><div class="es-card-head"><h2>Subject results by exam</h2></div><div class="table-responsive"><table class="table an-table an-heat mb-0"><thead><tr><th>Subject</th>{% for e in h.exams %}<th class="text-center">{{ e.name|truncatechars:14 }}</th>{% endfor %}</tr></thead><tbody>
+{% for name, vals in h.subjects.items %}<tr><td>{{ name }}</td>{% for e in h.exams %}{% with v=vals|getkey:e.pk %}<td class="h" style="{% if v %}{{ v.pct|heat:100 }}{% endif %}">{% if v %}{{ v.pct|floatformat:0 }} <b>{{ v.grade }}</b>{% else %}<span class="muted">·</span>{% endif %}</td>{% endwith %}{% endfor %}</tr>{% endfor %}</tbody></table></div></div></div>
+{% if show_pos and pos_chart %}<div class="col-12"><div class="es-card"><div class="es-card-head"><h2>Position over time</h2><p>Higher on the chart is better (1st is at the top)</p></div><div class="es-card-body pt-0">{{ pos_chart }}</div></div></div>{% endif %}
+</div>{% endif %}
+{% endblock %}

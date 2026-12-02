@@ -1,0 +1,7 @@
+from django.apps import AppConfig
+
+
+class BursariesConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'bursaries'
+    verbose_name = 'Bursaries & sponsors'

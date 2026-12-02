@@ -1,0 +1,28 @@
+{% extends "school/base.html" %}
+{% block title %}Leave · ElimuSuite{% endblock %}{% block topbar_title %}Leave{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Leave</h1><p class="muted mb-0">Request leave, track your balance{% if approver %}, and approve requests from staff{% endif %}.</p></div></div>
+<div class="row g-3"><div class="col-xl-8">
+{% if approver %}<div class="es-card mb-3"><div class="es-card-head"><h2>Awaiting your decision</h2></div><div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Staff</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason / relief</th><th></th></tr></thead>
+<tbody>{% for l in pending %}<tr><td class="fw-semibold">{{ l.staff.full_name }}</td><td>{{ l.leave_type }}</td><td class="text-nowrap">{{ l.start_date|date:"j M" }} – {{ l.end_date|date:"j M Y" }}</td><td>{{ l.days }}</td>
+<td class="small">{{ l.reason|truncatechars:80 }}{% if l.relief_staff %}<div class="muted">Relief: {{ l.relief_staff.full_name }}</div>{% endif %}{% if l.document %}<div><a href="{% url 'leave_file' l.pk %}">View document</a></div>{% endif %}</td>
+<td><form method="post" action="{% url 'leave_decide' l.pk %}" class="d-flex gap-1">{% csrf_token %}<input class="form-control form-control-sm" name="comment" placeholder="Comment" style="width:120px"><button class="btn btn-soft btn-sm" name="decision" value="REJECTED">Decline</button><button class="btn btn-primary btn-sm" name="decision" value="APPROVED">Approve</button></form></td></tr>
+{% empty %}<tr><td colspan="6" class="es-empty">Nothing pending.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if on_leave %}<div class="es-card mb-3"><div class="es-card-head"><h2>On leave today</h2></div><div class="es-card-body">{% for l in on_leave %}<div class="es-row"><span>{{ l.staff.full_name }} · {{ l.leave_type }}</span><span class="muted">back after {{ l.end_date|date:"j M" }}</span></div>{% endfor %}</div></div>{% endif %}{% endif %}
+<div class="es-card"><div class="es-card-head"><h2>My leave</h2></div><div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for l in mine %}<tr><td>{{ l.leave_type }}</td><td>{{ l.start_date|date:"j M" }} – {{ l.end_date|date:"j M Y" }}</td><td>{{ l.days }}</td>
+<td><span class="status-pill {% if l.status == 'APPROVED' %}pill-green{% elif l.status == 'PENDING' %}pill-amber{% elif l.status == 'REJECTED' %}pill-red{% endif %}">{{ l.get_status_display }}</span>{% if l.decision_comment %}<div class="small muted">{{ l.decision_comment }}</div>{% endif %}</td>
+<td class="text-end">{% if l.status == 'PENDING' or l.status == 'APPROVED' %}<form method="post" action="{% url 'leave_cancel' l.pk %}">{% csrf_token %}<button class="btn btn-soft btn-sm">Cancel</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="es-empty">No leave requests.</td></tr>{% endfor %}</tbody></table></div></div>
+</div><div class="col-xl-4">
+{% if balances %}<div class="es-card mb-3"><div class="es-card-head"><h2>Balance this year</h2></div><div class="es-card-body">{% for b in balances %}<div class="es-row"><span>{{ b.type.name }}</span><strong>{% if b.left is None %}{{ b.taken }} taken{% else %}{{ b.left }} of {{ b.type.days_per_year }} left{% endif %}</strong></div>{% endfor %}</div></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="form" value="request"><div class="es-card-head"><h2>Request leave</h2></div>
+<div class="es-card-body d-grid gap-2">{% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+{% for field in form %}<div><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}
+<div class="form-text">Days are counted Monday–Friday.</div><button class="btn btn-primary">Submit request</button></div></form>
+{% if approver %}<form method="post" action="{% url 'leave_type_add' %}" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Leave types</h2><p>{% for t in types %}{{ t.name }} ({{ t.days_per_year|default:"no limit" }}){% if not forloop.last %} · {% endif %}{% endfor %}</p></div>
+<div class="es-card-body d-grid gap-2">{{ type_form.name }}<input type="number" name="days_per_year" value="0" min="0" class="form-control" title="Days per year"><div class="form-check"><input type="checkbox" name="requires_document" class="form-check-input" id="rd"><label for="rd" class="form-check-label">Needs a document</label></div><input type="hidden" name="active" value="on"><button class="btn btn-soft">Add leave type</button></div></form>{% endif %}
+</div></div>
+{% endblock %}

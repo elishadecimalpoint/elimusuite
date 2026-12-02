@@ -1,0 +1,70 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}IPSAS statements · ElimuSuite{% endblock %}{% block topbar_title %}Statements{% endblock %}
+{% block extra_head %}<style>.fs td{padding:6px 10px!important}.fs .tot td{font-weight:700;border-top:1px solid var(--es-ink)!important}.fs .grand td{font-weight:700;border-top:1px solid var(--es-ink)!important;border-bottom:3px double var(--es-ink)!important}.fs .sec td{font-weight:650;padding-top:16px!important}.fs .acc td{color:var(--es-muted);font-size:13px}.fs td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:160px}@media print{.tab-pane{display:block!important;opacity:1!important;page-break-after:always}.nav-tabs{display:none}}</style>{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Accounts · {{ school_identity.name }}</div><h1 class="es-h1">Financial statements (IPSAS)</h1>
+<p class="muted mb-0">Accrual-basis statements from posted ledger entries, {{ start|date:"j M Y" }} – {{ end|date:"j M Y" }}. Figures in {{ school_identity.currency }}.</p></div></div>
+{% include "fintech/_period_bar.html" %}
+<div class="es-callout info no-print"><svg class="es-ico mt-1"><use href="#i-report"/></svg><div>For the year-end PSASB pack with prior-year comparatives, notes and PDF, open the <a href="{% url 'annual_report' %}">annual report</a>.</div></div>
+<div class="es-callout info no-print"><svg class="es-ico mt-1"><use href="#i-info"/></svg><div>These follow the IPSAS presentation formats. Accuracy depends on account mapping (see <a href="{% url 'budget_list' %}">Chart and budgets</a>), opening balances and complete posting. Have a qualified accountant review them before submitting to the Board, Ministry or auditors.</div></div>
+<ul class="nav nav-tabs mb-3 no-print">
+<li class="nav-item"><a class="nav-link {% if tab == 'performance' %}active{% endif %}" data-bs-toggle="tab" href="#perf">Financial performance</a></li>
+<li class="nav-item"><a class="nav-link {% if tab == 'position' %}active{% endif %}" data-bs-toggle="tab" href="#pos">Financial position</a></li>
+<li class="nav-item"><a class="nav-link {% if tab == 'changes' %}active{% endif %}" data-bs-toggle="tab" href="#chg">Changes in net assets</a></li>
+<li class="nav-item"><a class="nav-link {% if tab == 'cash' %}active{% endif %}" data-bs-toggle="tab" href="#cash">Cash flow</a></li>
+<li class="nav-item"><a class="nav-link {% if tab == 'budget' %}active{% endif %}" data-bs-toggle="tab" href="#bva">Budget vs actual</a></li></ul>
+<div class="tab-content">
+<div class="tab-pane fade {% if tab == 'performance' %}show active{% endif %}" id="perf"><div class="es-card"><div class="es-card-head"><h2>Statement of Financial Performance</h2><p>For the period {{ start|date:"j F Y" }} to {{ end|date:"j F Y" }}</p></div>
+<table class="table fs mb-0"><tbody>
+<tr class="sec"><td>Revenue</td><td class="n"></td></tr>
+{% for g in perf.revenue %}<tr><td>{{ g.label }}</td><td class="n">{{ g.total|money }}</td></tr>{% for a in g.accounts %}<tr class="acc"><td class="ps-4">{{ a.account.code }} {{ a.account.name }}</td><td class="n">{{ a.amount|money }}</td></tr>{% endfor %}{% empty %}<tr class="acc"><td>No revenue posted in this period</td><td></td></tr>{% endfor %}
+<tr class="tot"><td>Total revenue</td><td class="n">{{ perf.total_revenue|money }}</td></tr>
+<tr class="sec"><td>Expenses</td><td class="n"></td></tr>
+{% for g in perf.expenses %}<tr><td>{{ g.label }}</td><td class="n">{{ g.total|money }}</td></tr>{% for a in g.accounts %}<tr class="acc"><td class="ps-4">{{ a.account.code }} {{ a.account.name }}</td><td class="n">{{ a.amount|money }}</td></tr>{% endfor %}{% empty %}<tr class="acc"><td>No expenses posted in this period</td><td></td></tr>{% endfor %}
+<tr class="tot"><td>Total expenses</td><td class="n">{{ perf.total_expenses|money }}</td></tr>
+<tr class="grand"><td>Surplus / (deficit) for the period</td><td class="n">{{ perf.surplus|money }}</td></tr>
+</tbody></table></div></div>
+
+<div class="tab-pane fade {% if tab == 'position' %}show active{% endif %}" id="pos"><div class="es-card"><div class="es-card-head"><h2>Statement of Financial Position</h2><p>As at {{ end|date:"j F Y" }}</p></div>
+<table class="table fs mb-0"><tbody>
+<tr class="sec"><td>Current assets</td><td></td></tr>{% for g in pos.current_assets %}<tr><td>{{ g.label }}</td><td class="n">{{ g.total|money }}</td></tr>{% endfor %}<tr class="tot"><td>Total current assets</td><td class="n">{{ pos.total_current_assets|money }}</td></tr>
+<tr class="sec"><td>Non-current assets</td><td></td></tr>{% for g in pos.noncurrent_assets %}<tr><td>{{ g.label }}</td><td class="n">{{ g.total|money }}</td></tr>{% empty %}<tr class="acc"><td>None recorded</td><td></td></tr>{% endfor %}<tr class="tot"><td>Total non-current assets</td><td class="n">{{ pos.total_noncurrent_assets|money }}</td></tr>
+<tr class="grand"><td>Total assets</td><td class="n">{{ pos.total_assets|money }}</td></tr>
+<tr class="sec"><td>Current liabilities</td><td></td></tr>{% for g in pos.current_liabilities %}<tr><td>{{ g.label }}</td><td class="n">{{ g.total|money }}</td></tr>{% empty %}<tr class="acc"><td>None recorded</td><td></td></tr>{% endfor %}<tr class="tot"><td>Total current liabilities</td><td class="n">{{ pos.total_current_liabilities|money }}</td></tr>
+<tr class="sec"><td>Non-current liabilities</td><td></td></tr>{% for g in pos.noncurrent_liabilities %}<tr><td>{{ g.label }}</td><td class="n">{{ g.total|money }}</td></tr>{% empty %}<tr class="acc"><td>None recorded</td><td></td></tr>{% endfor %}
+<tr class="grand"><td>Total liabilities</td><td class="n">{{ pos.total_liabilities|money }}</td></tr>
+<tr class="sec"><td>Net assets</td><td></td></tr>{% for g in pos.equity %}<tr><td>{{ g.label }} (contributed / brought forward)</td><td class="n">{{ g.total|money }}</td></tr>{% endfor %}
+<tr><td>Accumulated surplus from operations</td><td class="n">{{ pos.surplus_to_date|money }}</td></tr>
+<tr class="grand"><td>Total net assets</td><td class="n">{{ pos.net_assets|money }}</td></tr>
+</tbody></table>
+<div class="es-card-body border-top small">{% if pos.balanced %}<span class="text-success">✓ Assets less liabilities equal net assets.</span>{% else %}<span class="text-danger">Assets less liabilities ({{ pos.total_assets|sub:pos.total_liabilities|money }}) do not equal net assets. Check for unposted or one-sided entries.</span>{% endif %}
+{% if pos.student_advance %} Fees paid in advance by learners ({{ pos.student_advance|money }}) are shown as a liability, not as negative receivables.{% endif %}</div></div></div>
+
+<div class="tab-pane fade {% if tab == 'changes' %}show active{% endif %}" id="chg"><div class="es-card"><div class="es-card-head"><h2>Statement of Changes in Net Assets</h2><p>For the period ended {{ end|date:"j F Y" }}</p></div>
+<table class="table fs mb-0"><tbody>
+<tr><td>Balance at {{ start|date:"j F Y" }}</td><td class="n">{{ changes.opening|money }}</td></tr>
+<tr><td>Surplus / (deficit) for the period</td><td class="n">{{ changes.surplus|money }}</td></tr>
+<tr><td>Capital contributions and other movements in net assets</td><td class="n">{{ changes.other_movements|money }}</td></tr>
+<tr class="grand"><td>Balance at {{ end|date:"j F Y" }}</td><td class="n">{{ changes.closing|money }}</td></tr></tbody></table>
+{% if not changes.reconciles %}<div class="es-card-body border-top small text-danger">The movement does not reconcile; check entries dated outside the period that affect net assets.</div>{% endif %}</div></div>
+
+<div class="tab-pane fade {% if tab == 'cash' %}show active{% endif %}" id="cash"><div class="es-card"><div class="es-card-head"><h2>Cash Flow Statement (direct method)</h2><p>For the period {{ start|date:"j F Y" }} to {{ end|date:"j F Y" }}</p></div>
+<table class="table fs mb-0"><tbody>
+<tr class="sec"><td>Cash flows from operating activities</td><td></td></tr>{% for r in cash.rows %}{% if r.section == 'operating' %}<tr><td class="ps-4">{{ r.label }}</td><td class="n">{{ r.amount|money }}</td></tr>{% endif %}{% endfor %}<tr class="tot"><td>Net cash flows from operating activities</td><td class="n">{{ cash.operating|money }}</td></tr>
+<tr class="sec"><td>Cash flows from investing activities</td><td></td></tr>{% for r in cash.rows %}{% if r.section == 'investing' %}<tr><td class="ps-4">{{ r.label }}</td><td class="n">{{ r.amount|money }}</td></tr>{% endif %}{% endfor %}<tr class="tot"><td>Net cash flows from investing activities</td><td class="n">{{ cash.investing|money }}</td></tr>
+<tr class="sec"><td>Cash flows from financing activities</td><td></td></tr>{% for r in cash.rows %}{% if r.section == 'financing' %}<tr><td class="ps-4">{{ r.label }}</td><td class="n">{{ r.amount|money }}</td></tr>{% endif %}{% endfor %}<tr class="tot"><td>Net cash flows from financing activities</td><td class="n">{{ cash.financing|money }}</td></tr>
+<tr class="tot"><td>Net increase / (decrease) in cash and cash equivalents</td><td class="n">{{ cash.net|money }}</td></tr>
+<tr><td>Cash and cash equivalents at the beginning of the period</td><td class="n">{{ cash.opening|money }}</td></tr>
+<tr class="grand"><td>Cash and cash equivalents at the end of the period</td><td class="n">{{ cash.closing|money }}</td></tr></tbody></table>
+<div class="es-card-body border-top small">{% if cash.reconciles %}<span class="text-success">✓ Reconciles to cash, bank and M-Pesa ledger balances.</span>{% else %}<span class="text-danger">Does not reconcile to cash balances.</span>{% endif %} Negative amounts are outflows.</div></div></div>
+
+<div class="tab-pane fade {% if tab == 'budget' %}show active{% endif %}" id="bva"><div class="es-card"><div class="es-card-head"><h2>Statement of Comparison of Budget and Actual Amounts</h2><p>{% if budget %}{{ budget.name }} · {{ budget.start_date|date:"j M Y" }} – {{ budget.end_date|date:"j M Y" }} · {{ budget.get_status_display }}{% else %}No budget covers this period. <a href="{% url 'budget_list' %}">Create one</a>.{% endif %}</p></div>
+{% if bva %}<div class="table-responsive"><table class="table fs mb-0"><thead><tr><th></th><th class="text-end">Original budget</th><th class="text-end">Final budget</th><th class="text-end">Actual</th><th class="text-end">Variance</th><th class="text-end">% used</th></tr></thead><tbody>
+<tr class="sec"><td colspan="6">Revenue</td></tr>{% for r in bva.income.rows %}<tr><td>{{ r.account.code }} {{ r.account.name }}{% if r.unbudgeted %} <span class="status-pill pill-amber">not budgeted</span>{% endif %}</td><td class="n">{{ r.original|money }}</td><td class="n">{{ r.final|money }}</td><td class="n">{{ r.actual|money }}</td><td class="n">{{ r.variance|money }}</td><td class="n">{{ r.pct|default_if_none:"—" }}</td></tr>{% endfor %}
+<tr class="tot"><td>Total revenue</td><td class="n">{{ bva.income.original|money }}</td><td class="n">{{ bva.income.final|money }}</td><td class="n">{{ bva.income.actual|money }}</td><td class="n">{{ bva.income.variance|money }}</td><td></td></tr>
+<tr class="sec"><td colspan="6">Expenditure</td></tr>{% for r in bva.expense.rows %}<tr><td>{{ r.account.code }} {{ r.account.name }}{% if r.unbudgeted %} <span class="status-pill pill-amber">not budgeted</span>{% endif %}</td><td class="n">{{ r.original|money }}</td><td class="n">{{ r.final|money }}</td><td class="n">{{ r.actual|money }}</td><td class="n {% if r.variance < 0 %}text-danger{% endif %}">{{ r.variance|money }}</td><td class="n">{{ r.pct|default_if_none:"—" }}</td></tr>{% endfor %}
+<tr class="tot"><td>Total expenditure</td><td class="n">{{ bva.expense.original|money }}</td><td class="n">{{ bva.expense.final|money }}</td><td class="n">{{ bva.expense.actual|money }}</td><td class="n">{{ bva.expense.variance|money }}</td><td></td></tr>
+<tr class="grand"><td>Net (revenue less expenditure)</td><td></td><td class="n">{{ bva.net_final|money }}</td><td class="n">{{ bva.net_actual|money }}</td><td></td><td></td></tr>
+</tbody></table></div>{% endif %}</div></div>
+</div>
+{% endblock %}

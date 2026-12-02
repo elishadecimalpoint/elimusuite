@@ -1,0 +1,5 @@
+{% extends 'school/base.html' %}
+{% block title %}Edit Transport Route | ElimuSuite{% endblock %}
+{% block topbar_title %}Edit transport route{% endblock %}
+{% block breadcrumb %}Transport billing / Routes{% endblock %}
+{% block content %}<div class="dashboard-heading"><div><h1>Edit {{ route.name }}</h1><p>Existing invoices keep their billed amounts when route details or rates change.</p></div><a class="btn btn-soft" href="{% url 'transport_routes' %}">← Routes</a></div><div class="panel" style="max-width:760px"><form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}<button class="btn btn-primary" type="submit">Save changes</button></form></div>{% endblock %}

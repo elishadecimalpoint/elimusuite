@@ -1,0 +1,25 @@
+{% extends 'school/base.html' %}
+{% block title %}{{ page_title }} | ElimuSuite{% endblock %}
+{% block topbar_title %}{{ page_title }}{% endblock %}
+{% block breadcrumb %}Management / {{ page_title }}{% endblock %}
+{% block content %}{% if show_exam_nav %}{% include 'school/exam_subnav.html' %}{% endif %}
+<div class="mb-4"><h1 class="page-title">{{ page_title }}</h1><p class="page-subtitle">{{ page_subtitle }}</p></div>
+<section class="panel" style="max-width: 900px">
+  <form method="post" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+      <div class="mb-3">
+        {% if field.field.widget.input_type == 'checkbox' %}
+          <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+        {% else %}
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+          {{ field }}
+        {% endif %}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="d-flex gap-2 mt-4"><button class="btn btn-primary" type="submit">{{ submit_label|default:'Save' }}</button><a class="btn btn-light border" href="{% url cancel_url %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

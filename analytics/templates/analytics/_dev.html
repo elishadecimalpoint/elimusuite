@@ -1,0 +1,1 @@
+{% if v is None %}<span class="flat">–</span>{% elif v > 0 %}<span class="up">▲ {{ v }}</span>{% elif v < 0 %}<span class="down">▼ {{ v|stringformat:"s"|slice:"1:" }}</span>{% else %}<span class="flat">0.00</span>{% endif %}

@@ -1,0 +1,26 @@
+{% extends "school/base.html" %}
+{% block title %}{{ app.full_name }} · Admissions{% endblock %}{% block topbar_title %}Admissions{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{{ app.reference }} · applying for {{ app.class_applied }}</div><h1 class="es-h1">{{ app.full_name }} <span class="status-pill {% if app.status == 'ENROLLED' %}pill-green{% endif %}">{{ app.get_status_display }}</span></h1></div>
+<a class="btn btn-soft" href="{% url 'admission_list' %}">All applications</a></div>
+<div class="row g-3"><div class="col-lg-7"><div class="es-card"><div class="es-card-body">
+<div class="es-row"><span class="muted">Date of birth</span><strong>{{ app.date_of_birth|date:"j M Y"|default:"—" }}</strong></div>
+<div class="es-row"><span class="muted">Gender</span><strong>{{ app.get_gender_display|default:"—" }}</strong></div>
+<div class="es-row"><span class="muted">Previous school</span><strong>{{ app.previous_school|default:"—" }}</strong></div>
+<div class="es-row"><span class="muted">Assessment / UPI no.</span><strong>{{ app.assessment_number|default:"—" }}</strong></div>
+<div class="es-row"><span class="muted">Parent / guardian</span><strong>{{ app.guardian_name }} ({{ app.guardian_relationship|default:"—" }})</strong></div>
+<div class="es-row"><span class="muted">Phone</span><strong><a href="tel:{{ app.guardian_phone }}">{{ app.guardian_phone }}</a></strong></div>
+<div class="es-row"><span class="muted">Email</span><strong>{{ app.guardian_email|default:"—" }}</strong></div>
+{% if app.special_needs %}<div class="es-row"><span class="muted">Needs</span><strong>{{ app.special_needs }}</strong></div>{% endif %}
+<div class="es-row"><span class="muted">Documents</span><strong>{% if app.birth_certificate %}<a href="{% url 'admission_file' app.pk 'birth' %}">Birth certificate</a>{% endif %} {% if app.report_form %}<a href="{% url 'admission_file' app.pk 'report' %}">Report form</a>{% endif %}{% if not app.birth_certificate and not app.report_form %}—{% endif %}</strong></div>
+{% if app.interview_at %}<div class="es-row"><span class="muted">Interview</span><strong>{{ app.interview_at|date:"D j M Y, H:i" }}</strong></div>{% endif %}
+{% if app.enrolled_student %}<div class="es-row"><span class="muted">Learner record</span><strong><a href="{% url 'student_detail' app.enrolled_student.pk %}">{{ app.enrolled_student.admission_number }}</a></strong></div>{% endif %}
+</div></div></div>
+<div class="col-lg-5">{% if app.status != 'ENROLLED' %}
+<form method="post" action="{% url 'admission_action' app.pk %}" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="action" value="status"><div class="es-card-head"><h2>Update status</h2></div>
+<div class="es-card-body d-grid gap-2"><select class="form-select" name="status">{% for code, label in statuses %}{% if code != 'ENROLLED' %}<option value="{{ code }}" {% if app.status == code %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select>
+<label class="form-label mb-0">Interview / assessment date</label><input type="datetime-local" name="interview_at" class="form-control"><textarea class="form-control" name="notes" rows="3" placeholder="Notes">{{ app.notes }}</textarea><button class="btn btn-soft">Save</button></div></form>
+{% if user_permissions.can_students_register %}<form method="post" action="{% url 'admission_action' app.pk %}" class="es-card" onsubmit="return confirm('Create a learner record and admission number?')">{% csrf_token %}<input type="hidden" name="action" value="enrol"><div class="es-card-head"><h2>Enrol</h2><p>Creates the learner, links the parent and issues the next admission number.</p></div>
+<div class="es-card-body d-grid gap-2"><select class="form-select" name="stream"><option value="">No stream yet</option>{% for s in streams %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select><button class="btn btn-primary">Enrol learner</button></div></form>{% endif %}
+{% else %}<div class="es-callout ok">Enrolled. See the learner record for fees and class placement.</div>{% endif %}</div></div>
+{% endblock %}

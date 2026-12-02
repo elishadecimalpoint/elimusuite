@@ -1,0 +1,27 @@
+{% extends "resources/base.html" %}
+{% block title %}Manage resources · {{ lib.library_name }}{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → Manage</div>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3"><div><div class="lb-kicker">{% if is_admin %}Platform library{% else %}{{ request.current_school.name }}{% endif %}</div><h1 class="lb-h1">Manage resources</h1>
+<p class="lb-sub mb-0">{% if is_admin %}Shared collections sold by membership, plus every school's own uploads.{% else %}Your school's own collections, visible only to your staff, learners and parents.{% endif %}</p></div>
+<div class="d-flex gap-2">{% if is_admin %}<a class="lb-btn lb-btn-line" href="{% url 'resource_members' %}">Members, plans & M-Pesa</a>{% endif %}<a class="lb-btn lb-btn-navy" href="{% url 'resource_manage_new' %}">+ New collection</a></div></div>
+{% if stats %}<div class="row g-2 mb-3">
+<div class="col-6 col-md-2"><div class="lb-card lb-stat"><div class="n">{{ stats.collections }}</div><div class="l">Shared collections</div></div></div>
+<div class="col-6 col-md-2"><div class="lb-card lb-stat"><div class="n">{{ stats.files }}</div><div class="l">Files</div></div></div>
+<div class="col-6 col-md-2"><div class="lb-card lb-stat"><div class="n">{{ stats.members }}</div><div class="l">Active members</div></div></div>
+<div class="col-6 col-md-2"><div class="lb-card lb-stat"><div class="n">{{ stats.licences }}</div><div class="l">School licences</div></div></div>
+<div class="col-6 col-md-2"><div class="lb-card lb-stat"><div class="n">KSh {{ stats.revenue_30|floatformat:"0g" }}</div><div class="l">M-Pesa, last 30 days</div></div></div>
+<div class="col-6 col-md-2"><div class="lb-card lb-stat"><div class="n">{{ stats.downloads_30 }}</div><div class="l">Downloads, 30 days</div></div></div></div>{% endif %}
+<form method="get" class="lb-card lb-card-b d-flex flex-wrap gap-2 align-items-end mb-3">
+<div><label class="form-label small">Search</label><input name="q" value="{{ q }}" class="form-control"></div>
+<div><label class="form-label small">Type</label><select name="rtype" class="form-select"><option value="">All</option>{% for c, n in type_choices %}<option value="{{ c }}" {% if request.GET.rtype == c %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+<div><label class="form-label small">Level</label><select name="level" class="form-select"><option value="">All</option>{% for c, n in levels %}<option value="{{ c }}" {% if request.GET.level == c %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+{% if is_admin %}<div><label class="form-label small">Scope</label><select name="scope" class="form-select"><option value="">All</option><option value="platform" {% if scope == 'platform' %}selected{% endif %}>Shared library</option><option value="schools" {% if scope == 'schools' %}selected{% endif %}>School uploads</option></select></div>{% endif %}
+<button class="lb-btn lb-btn-line">Filter</button></form>
+<div class="lb-card"><div class="table-responsive"><table class="lb-table"><thead><tr><th>Collection</th><th>Type · level</th><th>Year</th><th>Access</th><th class="text-end">Files</th><th class="text-end">Views</th><th class="text-end">Downloads</th></tr></thead><tbody>
+{% for c in page %}<tr><td><a class="fw-semibold" href="{% url 'resource_manage_edit' c.pk %}">{{ c.title }}</a>{% if not c.published %} <span class="lb-badge" style="background:#fee2e2;color:#991b1b">Draft</span>{% endif %}{% if c.featured %} <span class="lb-badge new">Popular</span>{% endif %}{% if c.school %}<div class="small lb-sub">{{ c.school.name }}</div>{% endif %}</td>
+<td>{{ c.get_rtype_display }} · {{ c.level_label }}</td><td>{{ c.year }}{% if c.term %} T{{ c.term }}{% endif %}</td><td>{% if c.school_id %}<span class="lb-badge sch">School</span>{% elif c.access == 'FREE' %}<span class="lb-badge free">Free</span>{% else %}<span class="lb-badge mem">Members</span>{% endif %}</td>
+<td class="text-end">{{ c.nfiles }}</td><td class="text-end">{{ c.view_count }}</td><td class="text-end">{{ c.downloads|default:0 }}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center lb-sub py-4">No collections yet. <a href="{% url 'resource_manage_new' %}">Create the first one</a>.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if page.has_other_pages %}<div class="text-center mt-3 small">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Previous</a>{% endif %} Page {{ page.number }} of {{ page.paginator.num_pages }} {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next →</a>{% endif %}</div>{% endif %}
+{% endblock %}

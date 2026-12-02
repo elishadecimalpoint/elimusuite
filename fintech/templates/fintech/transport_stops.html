@@ -1,0 +1,11 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}Pickup points · ElimuSuite{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Transport</div><h1 class="es-h1">Pickup points & stop prices</h1><p class="muted mb-0">Give a stop its own termly price to charge by pickup point. Stops without a price use the route charge.</p></div><a class="btn btn-soft" href="{% url 'transport_home' %}">Transport home</a></div>
+<div class="row g-3"><div class="col-lg-8"><div class="es-card"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Route</th><th>Stop</th><th>Order</th><th class="text-end">Termly price</th><th>Learners</th><th></th></tr></thead><tbody>
+{% for s in stops %}<tr><td>{{ s.route.name }}</td><td class="fw-semibold">{{ s.name }}{% if not s.active %} <span class="status-pill">inactive</span>{% endif %}</td><td>{{ s.order }}</td><td class="text-end">{% if s.term_amount %}KES {{ s.term_amount|money }}{% else %}<span class="muted">route rate</span>{% endif %}</td><td>{{ s.assignments.count }}</td>
+<td class="text-end">{% if can_manage %}<form method="post">{% csrf_token %}<input type="hidden" name="stop" value="{{ s.pk }}"><button class="es-iconbtn" name="action" value="delete"><svg class="es-ico"><use href="#i-trash"/></svg></button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="es-empty">No pickup points yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% if can_manage %}<div class="col-lg-4"><form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Add pickup point</h2></div><div class="es-card-body d-grid gap-2">
+{% for field in form %}{% if field.name == 'active' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">Active</label></div>{% else %}<div><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>{% endif %}{% endfor %}<button class="btn btn-primary">Save</button></div></form></div>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}{{ asset.tag }} · ElimuSuite{% endblock %}{% block topbar_title %}Fixed assets{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'asset_register' %}">Fixed assets</a> · {{ asset.get_category_display }}</div><h1 class="es-h1">{{ asset.tag }} — {{ asset.description }}</h1>
+<p class="muted mb-0">{{ asset.get_status_display }}{% if asset.location %} · {{ asset.location }}{% endif %} · acquired {{ asset.acquisition_date|date:"j M Y" }}{% if asset.supplier %} from {{ asset.supplier }}{% endif %}</p></div></div>
+<div class="row g-3 mb-3">
+<div class="col-sm-3"><div class="es-card es-stat"><div class="n">{{ asset.cost|money }}</div><div class="l">Cost</div></div></div>
+<div class="col-sm-3"><div class="es-card es-stat"><div class="n">{{ asset.accumulated_depreciation|money }}</div><div class="l">Accumulated depreciation</div></div></div>
+<div class="col-sm-3"><div class="es-card es-stat"><div class="n">{{ asset.net_book_value|money }}</div><div class="l">Net book value</div></div></div>
+<div class="col-sm-3"><div class="es-card es-stat"><div class="n">{% if asset.useful_life_years %}{{ asset.useful_life_years }} yrs{% else %}—{% endif %}</div><div class="l">Useful life · residual {{ asset.residual_value|money }}</div></div></div></div>
+<div class="row g-3"><div class="col-lg-7"><div class="es-card"><div class="es-card-head"><h2>Depreciation history</h2></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Period</th><th class="text-end">Charge</th><th>Journal</th></tr></thead><tbody>
+{% for l in lines %}<tr><td>{{ l.period_from|date:"j M Y" }} – {{ l.period_to|date:"j M Y" }}</td><td class="text-end">{{ l.amount|money }}</td><td class="small muted">{{ l.run.journal_reference }}</td></tr>{% empty %}<tr><td colspan="3" class="es-empty">No depreciation charged yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-lg-5">{% if asset.status == 'IN_USE' and can_manage %}<form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Dispose or write off</h2><p>Depreciation is brought up to the disposal date, then the gain or loss is posted.</p></div>
+<div class="es-card-body d-grid gap-2"><div><label class="form-label">Date</label><input type="date" name="disposal_date" value="{{ today|date:'Y-m-d' }}" class="form-control"></div>
+<div><label class="form-label">Sale proceeds</label><input type="number" step="0.01" min="0" name="proceeds" value="0" class="form-control"></div>
+<div><label class="form-label">Received into</label><select name="received_into" class="form-select"><option value="BANK">Bank</option><option value="MPESA">M-Pesa</option><option value="CASH">Cash</option></select></div>
+<div class="d-flex gap-2"><button class="btn btn-primary" name="action" value="dispose" onclick="return confirm('Dispose of {{ asset.tag }}?')">Record disposal</button><button class="btn btn-soft" name="action" value="write_off" onclick="return confirm('Write off {{ asset.tag }} with no proceeds?')">Write off</button></div></div></form>
+{% elif asset.status != 'IN_USE' %}<div class="es-card es-card-body">{{ asset.get_status_display }} on {{ asset.disposal_date|date:"j M Y" }}{% if asset.disposal_proceeds %} for {{ asset.disposal_proceeds|money }}{% endif %}.</div>{% endif %}</div></div>
+{% endblock %}

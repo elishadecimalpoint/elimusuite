@@ -1,0 +1,21 @@
+ELIMUSUITE MULTI-SCHOOL / RBAC / TRANSPORT UPGRADE
+
+1. Stop runserver (Ctrl+C).
+2. Back up db.sqlite3 and the entire project folder.
+3. Ensure a trusted Django superuser exists before upgrading. If not, run `python manage.py createsuperuser` before migration.
+4. Extract this source ZIP over your existing school_management_system folder. Do not replace db.sqlite3, .env, .venv, media, or backups.
+5. Run in CMD:
+   .venv\Scripts\activate
+   python manage.py check
+   python manage.py makemigrations --check --dry-run
+   python manage.py migrate --plan
+6. Confirm the expected migration is school.0003_school_registry_rbac_transport. If the migration plan contains a conflicting 0003, stop. This is especially important if a separate IPSAS patch was previously installed; do not mix it blindly with this update.
+7. If the plan is correct:
+   python manage.py migrate
+   python manage.py seed_finance_accounts
+   python manage.py test
+8. Sign in as platform superuser; open Platform Schools to approve self-registered schools, then switch into each school and open User Access & Roles to assign memberships/roles.
+9. Test permissions with separate roles: School Admin, Principal, Bursar, Examination Officer and Teacher.
+10. Add transport route + rate for the right year/term, assign test student, generate transport invoice, record test transport receipt. Confirm regular fee totals do not change.
+
+This package leaves IPSAS out of scope. It provides IPSAS readiness? No claim of IPSAS compliance is made. Django tests were not run in the build environment; run them locally before production deployment.

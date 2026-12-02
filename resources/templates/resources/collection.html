@@ -1,0 +1,23 @@
+{% extends "resources/base.html" %}
+{% block title %}{{ c.title }} · {{ lib.library_name }}{% endblock %}{% block meta %}{{ c.summary|default:c.title }}{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → <a href="{% url 'resource_type' c.rtype %}">{{ c.type_info.name }}</a> → <a href="{% url 'resource_level_type' c.level c.rtype %}">{{ c.level_label }}</a> → {{ c.title }}</div>{% endblock %}
+{% block content %}
+<div class="row g-3"><div class="col-lg-8">
+<section class="lb-card lb-card-b mb-3"><div class="d-flex flex-wrap gap-2 mb-1">{% if c.school_id %}<span class="lb-badge sch">{{ c.school.name }} only</span>{% elif c.access == 'FREE' %}<span class="lb-badge free">Free download</span>{% else %}<span class="lb-badge mem">Members</span>{% endif %}{% if c.is_new %}<span class="lb-badge new">Updated {{ c.updated_at|date:"j M Y" }}</span>{% endif %}{% if not c.published %}<span class="lb-badge" style="background:#fee2e2;color:#991b1b">Unpublished</span>{% endif %}</div>
+<h1 class="lb-h1">{{ c.title }}</h1>
+<p class="lb-sub mb-2">{{ c.type_info.name }} · {{ c.level_label }} · {{ c.year }}{% if c.term %} · Term {{ c.term }}{% else %} · Terms 1, 2 & 3{% endif %}{% if c.subject %} · {{ c.subject }}{% endif %} · {{ nfiles }} file{{ nfiles|pluralize }}</p>
+{% if c.summary %}<p class="mb-1">{{ c.summary }}</p>{% endif %}{% if c.description %}<div class="small lb-sub">{{ c.description|linebreaksbr }}</div>{% endif %}
+{% if can_manage and acc.admin or can_manage and c.school_id %}<a class="small d-inline-block mt-2" href="{% url 'resource_manage_edit' c.pk %}">Edit this collection</a>{% endif %}</section>
+{% if locked %}<div class="lb-lock mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2"><div><div class="fw-bold">This is a member collection</div><div class="small">{% if lib.free_membership %}Create a free account or log in to download these files — no payment needed.{% elif user.is_authenticated %}Your account has no active membership. Choose a plan to unlock every file.{% else %}Log in or choose a plan to download these files.{% endif %}</div></div>
+<div class="d-flex gap-2">{% if not user.is_authenticated %}<a class="lb-btn lb-btn-line" href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a>{% endif %}<a class="lb-btn lb-btn-navy" href="{% url 'resource_join' %}?next={{ request.path|urlencode }}">{% if lib.free_membership %}Create free account{% else %}Get access from KSh {{ plans.0.price|floatformat:"0g" }}{% endif %}</a></div></div>{% endif %}
+<section class="lb-card lb-card-b">{% for subject, files in groups.items %}<h2 class="lb-h2 mt-2" style="font-size:16px">{{ subject }}</h2><ul class="lb-files">{% for f in files %}
+<li><span class="lb-ext {{ f.extension }}">{{ f.extension|slice:":4" }}</span><div class="flex-grow-1 min-w-0"><div class="fw-semibold">{{ f.title }}</div><div class="small lb-sub">{{ f.get_kind_display }}{% if f.size %} · {{ f.size|filesizeformat }}{% endif %}{% if f.download_count %} · {{ f.download_count }} download{{ f.download_count|pluralize }}{% endif %}{% if f.free_preview and c.access == 'MEMBERS' %} · <span class="lb-badge free">Free sample</span>{% endif %}</div></div>
+{% if f.allowed %}<a class="lb-btn lb-btn-green" href="{% url 'resource_download' f.pk %}">{% if f.extension == 'LINK' %}Open{% else %}Download{% endif %}</a>{% else %}<a class="lb-btn lb-btn-line" href="{% url 'resource_join' %}?next={{ request.path|urlencode }}">🔒 Unlock</a>{% endif %}</li>{% endfor %}</ul>
+{% empty %}<p class="lb-sub mb-0">Files are being added to this collection. Check back soon{% if lib.whatsapp_link %} or <a href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">ask on WhatsApp</a>{% endif %}.</p>{% endfor %}</section>
+</div>
+<div class="col-lg-4"><div class="lb-side d-grid gap-3">
+{% if related %}<section class="lb-card lb-card-b"><h2 class="lb-h2" style="font-size:16px">More for {{ c.level_label }}</h2><ul class="lb-list">{% for r in related %}<li><a href="{{ r.get_absolute_url }}"><span>{{ r.title }}</span></a></li>{% endfor %}</ul></section>{% endif %}
+{% if same_type %}<section class="lb-card lb-card-b"><h2 class="lb-h2" style="font-size:16px">Other {{ c.type_info.name|lower }}</h2><ul class="lb-list">{% for r in same_type %}<li><a href="{{ r.get_absolute_url }}"><span>{{ r.title }}</span></a></li>{% endfor %}</ul></section>{% endif %}
+{% if lib.whatsapp_link %}<a class="small" href="{{ lib.whatsapp_link }}?text={{ 'I found a broken resource link: '|urlencode }}{{ request.build_absolute_uri|urlencode }}" target="_blank" rel="noopener">Report a broken link</a>{% endif %}
+</div></div></div>
+{% endblock %}

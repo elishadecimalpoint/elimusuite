@@ -1,0 +1,15 @@
+{% extends "school/base.html" %}
+{% block title %}Exam analytics · ElimuSuite{% endblock %}{% block topbar_title %}Exam analytics{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Academics</div><h1 class="es-h1">Exam analytics</h1><p class="muted mb-0">Mean scores, grades, merit lists, subject, stream and teacher performance, and trends for every class.</p></div>
+<div class="d-flex gap-2 no-print">{% if user_permissions.can_analytics_manage %}<a class="btn btn-primary" href="{% url 'analytics_planner' %}">Exam planner</a>{% endif %}<a class="btn btn-soft" href="{% url 'analytics_trends' %}">Trends</a><a class="btn btn-soft" href="{% url 'analytics_settings' %}">Grading & ranking</a></div></div>
+<form method="get" class="es-card es-card-body es-filters mb-3 no-print"><div><label class="form-label">Academic year</label><select name="year" class="form-select" onchange="this.form.submit()">{% for y in years %}<option value="{{ y.pk }}" {% if year and y.pk == year.pk %}selected{% endif %}>{{ y.name }}</option>{% endfor %}</select></div></form>
+<div class="row g-3">{% for c in cards %}<div class="col-xl-6"><div class="es-card h-100"><div class="es-card-head d-flex justify-content-between align-items-start"><div><h2>{{ c.level.name }}</h2><p>Latest: {{ c.latest.exam.name }} · mean <b>{{ c.latest.o.mean_points|default:"–" }}</b> ({{ c.latest.o.mean_grade }}) · {{ c.latest.o.entries }} learners</p></div>
+<a class="btn btn-primary btn-sm" href="{% url 'analytics_exam' c.latest.exam.pk %}">Analyse</a></div>
+<div class="es-card-body pt-0">{{ c.chart }}</div>
+<div class="table-responsive"><table class="table an-table mb-0"><thead><tr><th>Exam</th><th class="text-end">Entries</th><th class="text-end">Mean</th><th>Grade</th><th class="text-end">Dev</th><th>Top learner</th></tr></thead><tbody>
+{% for r in c.rows %}<tr><td><a href="{% url 'analytics_exam' r.exam.pk %}">{{ r.exam.name }}</a><div class="small muted">{{ r.exam.term.name }}</div></td><td class="n">{{ r.o.entries }}</td><td class="n fw-semibold">{{ r.o.mean_points|default:"–" }}</td><td>{{ r.o.mean_grade }}</td><td class="n">{% include "analytics/_dev.html" with v=r.o.deviation %}</td><td class="small">{{ r.top.student.full_name|default:"" }}</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% empty %}<div class="col-12"><div class="es-card es-card-body es-empty">No exams with marks for this year yet. {% if user_permissions.can_analytics_manage %}Use the <a href="{% url 'analytics_planner' %}">exam planner</a> to create Opener, Mid-term and End-term exams, {% else %}Once exams are created {% endif %}enter marks, then return here.</div></div>{% endfor %}</div>
+{% endblock %}

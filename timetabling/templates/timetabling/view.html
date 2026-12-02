@@ -1,0 +1,64 @@
+{% extends "school/base.html" %}
+{% block title %}{% if mine %}My timetable{% else %}{{ tt.name }}{% endif %} · ElimuSuite{% endblock %}{% block topbar_title %}Timetable{% endblock %}
+{% block extra_head %}{% include "timetabling/_style.html" %}{% endblock %}
+{% block content %}
+{% if mine %}
+<div class="es-page-head"><div><div class="es-kicker">{{ tt.name }}</div><h1 class="es-h1">{% if kind == 'teacher' %}My timetable — {{ obj.full_name }}{% else %}Timetable — {{ obj }}{% endif %}</h1><p class="muted mb-0">{{ count }} lessons a week.</p></div>
+<div class="d-flex gap-2">{% if family_students|length > 1 %}<form method="get"><select name="student" class="form-select" onchange="this.form.submit()">{% for s in family_students %}<option value="{{ s.pk }}" {% if s.pk == student.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></form>{% endif %}
+<a class="btn btn-primary" target="_blank" href="{% url 'tt_pdf' tt.pk %}?kind={{ kind }}&id={{ obj.pk }}">Download PDF</a></div></div>
+{% else %}
+{% include "timetabling/_head.html" %}
+<div class="es-card mb-3"><div class="es-card-body d-flex flex-wrap gap-2 align-items-center">
+<div class="btn-group"><a class="btn btn-sm {% if kind == 'class' %}btn-primary{% else %}btn-soft{% endif %}" href="?kind=class">Classes</a><a class="btn btn-sm {% if kind == 'teacher' %}btn-primary{% else %}btn-soft{% endif %}" href="?kind=teacher">Teachers</a>{% if rooms %}<a class="btn btn-sm {% if kind == 'room' %}btn-primary{% else %}btn-soft{% endif %}" href="?kind=room">Rooms</a>{% endif %}</div>
+<form method="get" class="d-flex gap-2"><input type="hidden" name="kind" value="{{ kind }}"><select name="id" class="form-select form-select-sm" onchange="this.form.submit()">{% for o in options %}<option value="{{ o.pk }}" {% if obj and o.pk == obj.pk %}selected{% endif %}>{% if kind == 'teacher' %}{{ o.full_name }}{% else %}{{ o }}{% endif %}</option>{% endfor %}</select></form>
+{% if obj %}<a class="btn btn-sm btn-soft" target="_blank" href="{% url 'tt_pdf' tt.pk %}?kind={{ kind }}&id={{ obj.pk }}">PDF for {% if kind == 'teacher' %}{{ obj.full_name }}{% else %}{{ obj }}{% endif %}</a>{% endif %}
+<span class="ms-auto small muted">{{ count }} lessons a week</span>
+{% if can_manage %}<form method="post" action="{% url 'tt_publish' tt.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary" onclick="return confirm('Publish {{ tt.name|escapejs }} as the school timetable?')">{% if tt.status == 'PUBLISHED' %}Re-publish changes{% else %}Publish{% endif %}</button></form>{% endif %}</div></div>
+{% if can_manage %}<p class="small muted"><b>Drag and drop</b> a lesson to move it: green slots are free, red ones would clash (hover to see why). Drop a lesson on another lesson of the same class to <b>swap</b> them. Drag a lesson to "Lessons to place" to take it off, or drag from there onto the grid. On a phone, tap a lesson then tap the slot. Double-click a lesson to <b>lock</b> it.</p>{% endif %}
+{% endif %}
+{% if not obj %}<div class="es-card"><div class="es-card-body muted">Nothing to show yet — add lessons and generate the timetable.</div></div>
+{% else %}
+<div class="es-card"><div class="es-card-body" style="overflow:auto"><table class="tt-grid {% if can_manage and not mine %}editable{% endif %}" id="ttg"><thead><tr><th class="day"></th>{% for p in periods %}{% if p.kind == 'LESSON' %}<th>{{ p.label }}<br><span style="font-weight:400">{{ p.start|time:"H:i" }}–{{ p.end|time:"H:i" }}</span></th>{% else %}<th style="width:26px"></th>{% endif %}{% endfor %}</tr></thead><tbody>
+{% for r in rows %}<tr><th class="day">{{ r.name }}</th>{% for c in r.cells %}{% if c.p.kind != 'LESSON' %}{% if forloop.parentloop.first %}<td class="brk" rowspan="{{ rows|length }}">{{ c.p.label }}</td>{% endif %}
+{% elif c.pl %}<td class="lesson {% if c.pl.locked %}locked{% endif %}" style="--c:{{ c.colour }}" {% if can_manage and not mine %}draggable="true"{% endif %} data-pl="{{ c.pl.pk }}" data-day="{{ r.day }}" data-period="{{ c.p.pk }}"><div class="s">{{ c.pl.card.subject.name }}</div>
+<div class="m">{% if kind == 'teacher' %}{{ c.pl.card.streams.all|join:", " }}{% elif kind == 'room' %}{{ c.pl.card.streams.all|join:", " }} · {{ c.pl.card.teacher.full_name }}{% else %}{{ c.pl.card.teacher.full_name }}{% endif %}</div>{% if c.pl.card.room and kind != 'room' %}<div class="m">{{ c.pl.card.room }}</div>{% endif %}</td>
+{% else %}<td class="free" data-day="{{ r.day }}" data-period="{{ c.p.pk }}"></td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% if can_manage and not mine %}
+<div class="es-card mt-3" id="tray"><div class="es-card-head"><h2>Lessons to place</h2><p>Not on the timetable yet. Drag them onto the grid; drag a lesson here to take it off.</p></div>
+<div class="es-card-body d-flex flex-wrap gap-2" id="trayBody" style="min-height:52px">{% for t in tray %}{% for _ in "x"|rjust:t.count %}<div class="tt-chip" draggable="true" data-card="{{ t.card.pk }}" data-length="{{ t.length }}" style="--c:{{ t.colour }}"><b>{{ t.card.subject.code|default:t.card.subject.name }}</b>{% if t.length == 2 %} ×2{% endif %}<span>{% if kind == 'teacher' %}{{ t.card.streams.all|join:", " }}{% else %}{{ t.card.teacher.full_name }}{% endif %}</span></div>{% endfor %}{% empty %}<span class="small muted">Everything is placed.</span>{% endfor %}</div></div>
+<div id="ttToast" class="tt-toast d-none"></div>
+<script>
+(function(){
+const g=document.getElementById('ttg'),tray=document.getElementById('tray'),toast=document.getElementById('ttToast');
+const csrf='{{ csrf_token }}',base='{% url "tt_slots" tt.pk %}',moveUrl='{% url "tt_move" tt.pk %}',placeUrl='{% url "tt_place" tt.pk %}';
+let drag=null;
+function say(m,bad){toast.textContent=m;toast.className='tt-toast'+(bad?' bad':'');clearTimeout(say.t);say.t=setTimeout(()=>toast.className='tt-toast d-none',4500)}
+function clear(){g.querySelectorAll('td.ok,td.bad,td.sel').forEach(td=>{td.classList.remove('ok','bad','sel');td.removeAttribute('title')});drag=null}
+async function mark(d){drag=d;const q=d.pl?('placement='+d.pl):('card='+d.card+'&length='+d.length);
+ const r=await fetch(base+'?'+q);const j=await r.json();
+ g.querySelectorAll('td[data-period]').forEach(td=>{const why=j.cells[td.dataset.day+':'+td.dataset.period];if(why===undefined)return;
+  if(why===''){td.classList.add('ok')}else{td.classList.add('bad');td.title=why}})}
+async function post(url,data){const fd=new FormData();fd.append('csrfmiddlewaretoken',csrf);for(const k in data)fd.append(k,data[k]);
+ const r=await fetch(url,{method:'POST',body:fd,headers:{'x-requested-with':'fetch'}});const j=await r.json().catch(()=>({ok:false,message:'Error'}));
+ if(j.ok){location.reload()}else{say(j.message,true);clear()}}
+function drop(td){if(!drag)return;const d=drag;
+ if(d.pl){post(moveUrl,{placement:d.pl,day:td.dataset.day,period:td.dataset.period,action:'move'})}
+ else{post(placeUrl,{card:d.card,length:d.length,day:td.dataset.day,period:td.dataset.period})}}
+g.addEventListener('dragstart',e=>{const td=e.target.closest('td[data-pl]');if(!td)return;e.dataTransfer.setData('text/plain',td.dataset.pl);td.classList.add('sel');mark({pl:td.dataset.pl})});
+tray.addEventListener('dragstart',e=>{const c=e.target.closest('.tt-chip');if(!c)return;e.dataTransfer.setData('text/plain','c');mark({card:c.dataset.card,length:c.dataset.length})});
+document.addEventListener('dragend',()=>setTimeout(()=>{if(!toast.classList.contains('bad'))clear()},50));
+g.addEventListener('dragover',e=>{if(e.target.closest('td[data-period]'))e.preventDefault()});
+g.addEventListener('drop',e=>{const td=e.target.closest('td[data-period]');if(td){e.preventDefault();drop(td)}});
+tray.addEventListener('dragover',e=>{if(drag&&drag.pl){e.preventDefault();tray.classList.add('over')}});
+tray.addEventListener('dragleave',()=>tray.classList.remove('over'));
+tray.addEventListener('drop',e=>{e.preventDefault();tray.classList.remove('over');if(drag&&drag.pl)post(moveUrl,{placement:drag.pl,action:'unplace'})});
+g.addEventListener('dblclick',e=>{const td=e.target.closest('td[data-pl]');if(td)post(moveUrl,{placement:td.dataset.pl,action:'lock'})});
+// tap-to-move for phones and tablets
+g.addEventListener('click',e=>{const td=e.target.closest('td[data-period]');if(!td)return;
+ if(!drag){if(td.dataset.pl){td.classList.add('sel');mark({pl:td.dataset.pl})}return}
+ if(td.classList.contains('sel')){clear();return} drop(td)});
+tray.addEventListener('click',e=>{const c=e.target.closest('.tt-chip');if(c){clear();mark({card:c.dataset.card,length:c.dataset.length});say('Now tap a green slot.')}});
+})();
+</script>{% endif %}
+{% endif %}
+{% endblock %}

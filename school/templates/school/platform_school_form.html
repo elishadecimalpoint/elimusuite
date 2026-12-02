@@ -1,0 +1,5 @@
+{% extends 'school/base.html' %}
+{% block title %}Register School | ElimuSuite{% endblock %}
+{% block topbar_title %}Register school{% endblock %}
+{% block breadcrumb %}Platform administration / Schools{% endblock %}
+{% block content %}<div class="dashboard-heading"><div><h1>Register a school</h1><p>Create a school record directly from the platform administration workspace.</p></div><a href="{% url 'platform_school_list' %}" class="btn btn-soft">← Back to schools</a></div><div class="panel" style="max-width:850px"><form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}<button class="btn btn-primary" type="submit">Create school</button></form></div>{% endblock %}

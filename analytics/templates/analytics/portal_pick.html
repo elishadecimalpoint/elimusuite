@@ -1,0 +1,4 @@
+{% extends "school/base.html" %}
+{% block title %}Performance · ElimuSuite{% endblock %}{% block topbar_title %}Performance{% endblock %}
+{% block content %}<div class="es-page-head"><div><h1 class="es-h1">Choose a learner</h1></div></div>
+<div class="row g-3">{% for s in students %}<div class="col-md-4"><a class="es-card es-card-body d-block" href="{% url 'analytics_student' s.pk %}"><div class="fw-semibold">{{ s.full_name }}</div><div class="small muted">{{ s.class_level.name }} {{ s.stream.name|default:"" }}</div></a></div>{% endfor %}</div>{% endblock %}

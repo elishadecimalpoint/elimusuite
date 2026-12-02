@@ -1,0 +1,38 @@
+{% extends 'school/base.html' %}
+{% block title %}All Modules | ElimuSuite{% endblock %}
+{% block topbar_title %}All school modules{% endblock %}
+{% block breadcrumb %}Workspace / Modules{% endblock %}
+{% block content %}
+<section class="welcome-banner mb-4">
+  <div class="welcome-kicker mb-2">ONE CONNECTED SCHOOL WORKSPACE</div>
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-4 position-relative" style="z-index:1">
+    <div>
+      <h1 class="welcome-title mb-2">All school modules. One workspace.</h1>
+      <p class="welcome-copy mb-0">Open a module below to manage learners, academics, finance, staff, communication and school operations from the same ElimuSuite workspace.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2"><span class="welcome-pill">Academics</span><span class="welcome-pill">Operations</span><span class="welcome-pill">Finance</span><span class="welcome-pill">Communication</span></div>
+  </div>
+</section>
+<div class="modules-toolbar">
+  <div><span class="tag mb-2">MODULE DIRECTORY</span><h2 class="h4 fw-bold mb-1" style="letter-spacing:-.6px">All modules</h2><p class="muted small mb-0">All modules are listed here and open in the same ElimuSuite workspace and browser tab.</p></div>
+
+</div>
+<div class="row g-3" id="moduleGrid">
+{% for title,description,url,permission in cards %}
+  <div class="col-sm-6 col-lg-4 col-xxl-3 module-entry" data-module-search="{{ title }} {{ description }}">
+    <a class="module-link" href="{{ url }}">
+      <div class="panel module-card">
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+          <div class="module-icon">{% if 'Student' in title or 'Admission' in title %}♙{% elif 'Guardian' in title %}♧{% elif 'Excel' in title %}⇧{% elif 'Promotion' in title %}↗{% elif 'Academic' in title %}◎{% elif 'Staff' in title %}♟{% elif 'Finance' in title or 'Fee' in title %}◫{% elif 'Examination' in title or 'Result' in title %}▧{% elif 'Attendance' in title %}◷{% elif 'Timetable' in title %}▦{% elif 'Library' in title or 'Book' in title %}▣{% elif 'Reservation' in title %}≋{% elif 'portal' in title or 'Portal' in title %}♧{% elif 'SMS' in title or 'Communication' in title %}✉{% elif 'Announcement' in title %}⌁{% elif 'Audit' in title %}◉{% elif 'Transport' in title %}▣{% elif 'School' in title %}⌂{% elif 'User' in title %}♙{% else %}✦{% endif %}</div>
+          <span class="module-card-arrow">↗</span>
+        </div>
+        <h3 class="module-card-title mb-2">{{ title }}</h3>
+        <p class="muted small mb-3">{{ description }}</p>
+        <span class="small text-primary fw-bold">Open module <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+  </div>
+{% endfor %}
+</div>
+
+{% endblock %}

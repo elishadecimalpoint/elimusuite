@@ -1,0 +1,29 @@
+{% extends "resources/base.html" %}
+{% block title %}Membership · {{ lib.library_name }}{% endblock %}
+{% block extra_head %}<style>.lb-form input:not([type=radio]):not([type=checkbox]){display:block;width:100%;padding:9px 11px;border:1px solid var(--lb-line);border-radius:8px}</style>{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → Membership</div>{% endblock %}
+{% block content %}
+<div class="row g-3 justify-content-center"><div class="col-lg-7">
+{% if free %}<form method="post" class="lb-card lb-card-b lb-form">{% csrf_token %}
+<div class="lb-kicker">Free membership</div><h1 class="lb-h1">Create your free account</h1>
+<p class="lb-sub">Every resource is free for members. Register once and download exams, notes, schemes, lesson plans, mocks and past papers. Already have an account? <a href="{% url 'login' %}?next={{ next|default:'/resources/'|urlencode }}">Log in</a>.</p>
+{% if form.non_field_errors %}<div class="lb-msg error">{{ form.non_field_errors.0 }}</div>{% endif %}
+<div class="row g-2"><div class="col-md-6">{% include "resources/_field.html" with f=form.full_name %}</div><div class="col-md-6">{% include "resources/_field.html" with f=form.username %}</div>
+<div class="col-md-6">{% include "resources/_field.html" with f=form.phone %}</div><div class="col-md-6">{% include "resources/_field.html" with f=form.email %}</div>
+<div class="col-md-6">{% include "resources/_field.html" with f=form.password %}</div></div>
+<button class="lb-btn lb-btn-amber w-100 justify-content-center mt-2" style="padding:12px">Create free account</button>
+</form>{% else %}<form method="post" class="lb-card lb-card-b lb-form">{% csrf_token %}
+<div class="lb-kicker">{% if current %}Renew access{% else %}Full repository access{% endif %}</div><h1 class="lb-h1">{% if current %}Add more time to your membership{% else %}Choose your membership{% endif %}</h1>
+<p class="lb-sub">{% if current %}You have access until <b>{{ current.expires_at|date:"j M Y, H:i" }}</b>. The plan you buy now starts when that ends.{% else %}Pay with M-Pesa. Access starts as soon as you enter your PIN.{% endif %}</p>
+{% if form.non_field_errors %}<div class="lb-msg error">{{ form.non_field_errors.0 }}</div>{% endif %}
+<div class="lb-planpick mb-3">{% for radio in form.plan %}<label>{{ radio.tag }} <b>{{ radio.choice_label }}</b></label>{% endfor %}{% for e in form.plan.errors %}<div class="small text-danger">{{ e }}</div>{% endfor %}</div>
+{% if not user.is_authenticated %}<div class="fw-semibold mb-1">Create your account</div><p class="small lb-sub mb-2">Already a member? <a href="{% url 'login' %}?next={% url 'resource_join' %}">Log in first</a>, then renew.</p>
+<div class="row g-2"><div class="col-md-6">{% include "resources/_field.html" with f=form.full_name %}</div><div class="col-md-6">{% include "resources/_field.html" with f=form.username %}</div>
+<div class="col-md-6">{% include "resources/_field.html" with f=form.email %}</div><div class="col-md-6">{% include "resources/_field.html" with f=form.password %}</div></div>{% endif %}
+{% include "resources/_field.html" with f=form.phone %}
+<button class="lb-btn lb-btn-amber w-100 justify-content-center mt-2" style="padding:12px">Pay with M-Pesa</button>
+<p class="small lb-sub mt-2 mb-0">A payment prompt will appear on your phone. Enter your M-Pesa PIN to confirm. Keep the M-Pesa code: it lets you recover your account.</p>
+</form>{% endif %}</div>
+<div class="col-lg-4"><div class="lb-card lb-card-b"><div class="fw-semibold">What you get</div><ul class="small mt-2 ps-3 mb-0"><li>Every member collection: exams with marking schemes, notes, schemes of work, lesson plans, topicals, mocks, past papers and guides</li><li>Downloads on phone or computer</li><li>New collections as they are added</li></ul>
+{% if lib.whatsapp_link and not free %}<hr><div class="small">Prefer to pay another way? <a href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">WhatsApp {{ lib.whatsapp }}</a> and we will activate your account.</div>{% endif %}</div></div></div>
+{% endblock %}

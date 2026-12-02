@@ -1,0 +1,13 @@
+{% extends "school/base.html" %}
+{% block title %}Messages · ElimuSuite{% endblock %}{% block topbar_title %}Messages{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Messages</h1></div>
+<div class="d-flex gap-2">{% if user_permissions.can_announcements_view %}<a class="btn btn-soft" href="{% url 'announcement_list' %}">Announcements</a>{% endif %}{% if user_permissions.can_sms_manage %}<a class="btn btn-soft" href="{% url 'sms_compose' %}">SMS</a>{% endif %}
+<a class="btn btn-primary d-flex align-items-center gap-2" href="{% url 'message_new' %}"><svg class="es-ico"><use href="#i-plus"/></svg>New message</a></div></div>
+<div class="es-card">{% for r in rows %}<a href="{% url 'message_thread' r.c.pk %}" class="d-flex gap-3 p-3 text-decoration-none border-bottom" style="color:inherit">
+<span class="es-avatar flex-shrink-0">{{ r.others.0|display_name|default:"?"|slice:":1"|upper }}</span>
+<div class="min-w-0 flex-grow-1"><div class="d-flex justify-content-between"><span class="{% if r.unread %}fw-bold{% endif %}">{{ r.c.subject }}</span><span class="small muted">{{ r.c.last_message_at|date:"j M H:i" }}</span></div>
+<div class="small muted text-truncate">{% for p in r.others %}{{ p|display_name }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ r.c.n }} message{{ r.c.n|pluralize }}</div></div>
+{% if r.unread %}<span class="status-pill pill-green align-self-center">New</span>{% endif %}</a>
+{% empty %}<div class="es-empty">No conversations yet.</div>{% endfor %}</div>
+{% endblock %}

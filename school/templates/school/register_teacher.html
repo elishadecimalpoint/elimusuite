@@ -1,0 +1,13 @@
+{% extends 'school/base.html' %}{% block title %}Register teachers | ElimuSuite{% endblock %}{% block topbar_title %}Register teachers{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Register teachers</h1>
+<p class="muted mb-0">Each teacher gets a login, the Teacher role and <b>free access to the resource library</b> (exams, notes, schemes, lesson plans and more).</p></div>
+<a class="btn btn-soft" href="{% url 'resource_home' %}">Open resource library</a></div>
+{% if created %}<div class="es-callout info"><div><b>Give these login details to {{ created.name }}:</b> username <code>{{ created.username }}</code> · password <code>{{ created.password }}</code>. This password is shown only once.</div></div>{% endif %}
+<div class="row g-3"><div class="col-lg-5"><form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>New teacher</h2></div><div class="es-card-body d-grid gap-2">
+{% for f in form %}<div><label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+<button class="btn btn-primary">Register teacher</button></div></form></div>
+<div class="col-lg-7"><div class="es-card"><div class="es-card-head"><h2>Teachers</h2><p>{{ teachers|length }} with the Teacher role</p></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Teacher</th><th>Username</th><th>Registered by</th><th>Library</th></tr></thead><tbody>
+{% for m in teachers %}<tr><td class="fw-semibold">{{ m.user|display_name }}</td><td class="small">{{ m.user.username }}</td><td class="small">{% if m.invited_by %}{{ m.invited_by|display_name }}{% else %}—{% endif %}<div class="muted">{{ m.created_at|date:"j M Y" }}</div></td><td>{% if m.is_active %}<span class="status-pill pill-green">Free access</span>{% else %}<span class="status-pill">Account disabled</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="es-empty">No teachers yet.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "school/base.html" %}{% load elimu_nav %}
+{% block title %}{{ card.student.full_name }} · Report card{% endblock %}
+{% block topbar_title %}Report cards{% endblock %}
+{% block content %}
+<form method="post" id="rcForm">{% csrf_token %}
+<input type="hidden" name="next_card" value="{{ next_id|default:'' }}">
+<div class="es-page-head">
+  <div>
+    <div class="es-kicker">{{ ctx.class_name }} · {{ card.term.name }}, {{ card.term.academic_year.name }}</div>
+    <h1 class="es-h1">{{ card.student.full_name }}
+      <span class="status-pill {% if card.status == 'PUBLISHED' %}pill-green{% elif card.status == 'REVIEW' %}pill-blue{% endif %}"><svg class="es-ico" style="width:14px;height:14px"><use href="#i-report"/></svg>{{ card.get_status_display }}</span></h1>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    {% if prev_id %}<a class="es-iconbtn" href="{% url 'report_card_edit' prev_id %}" title="Previous learner"><svg class="es-ico"><use href="#i-left"/></svg></a>{% else %}<span class="es-iconbtn opacity-25"><svg class="es-ico"><use href="#i-left"/></svg></span>{% endif %}
+    <span class="muted small">{{ position }} / {{ total }}</span>
+    {% if next_id %}<a class="es-iconbtn" href="{% url 'report_card_edit' next_id %}" title="Next learner"><svg class="es-ico"><use href="#i-right"/></svg></a>{% else %}<span class="es-iconbtn opacity-25"><svg class="es-ico"><use href="#i-right"/></svg></span>{% endif %}
+    {% if card.status == 'PUBLISHED' %}
+      {% if can_publish %}<button class="btn btn-soft" name="action" value="withdraw" onclick="return confirm('Withdraw this published report card? Families will no longer see it.')">Withdraw</button>{% endif %}
+    {% else %}
+      {% if can_edit and card.status == 'DRAFT' %}<button class="btn btn-soft d-flex align-items-center gap-2" name="action" value="review"><svg class="es-ico"><use href="#i-user-check"/></svg>Ready for review</button>{% endif %}
+      {% if can_publish %}<button class="btn btn-primary d-flex align-items-center gap-2" name="action" value="publish"><svg class="es-ico"><use href="#i-send"/></svg>Publish</button>{% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if missing and card.status != 'PUBLISHED' %}
+<div class="es-callout warn"><svg class="es-ico mt-1"><use href="#i-alert"/></svg><div><strong>Still missing</strong><div>{{ missing|join:" · " }}</div></div></div>
+{% elif card.status == 'PUBLISHED' %}
+<div class="es-callout ok"><svg class="es-ico mt-1"><use href="#i-check"/></svg><div><strong>Published {{ card.published_at|date:"j M Y, H:i" }}</strong> by {{ card.published_by.get_full_name|default:card.published_by }}. Verification code <code>{{ card.verification_code }}</code>. The card is locked; its contents were frozen at publication.</div></div>
+{% endif %}
+{% if letterhead_incomplete %}
+<div class="es-callout info"><svg class="es-ico mt-1"><use href="#i-info"/></svg><div>The letterhead has no school phone or email yet.<br>{% if user_permissions.can_school_settings %}<a href="{% url 'school_details' %}">Add school details</a>{% else %}Ask your school administrator to add them.{% endif %}</div></div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-xl-6">
+    <fieldset {% if not can_edit %}disabled{% endif %}>
+    <div class="es-card mb-3">
+      <div class="es-card-head"><h2>Learning areas</h2><p>Levels come from the term's marks. Add a short comment for each.</p></div>
+      <div class="es-card-body">
+        {% for a in ctx.learning_areas %}
+        <div class="es-row align-items-start">
+          <div style="min-width:180px"><div class="fw-semibold">{{ a.subject }}</div>
+            <div class="small muted">{% if a.assessments %}{{ a.percentage }}% · <strong>{{ a.level }}</strong> {{ a.level_label }} · {{ a.assessments }} assessment{{ a.assessments|pluralize }}{% else %}No marks this term{% endif %}</div></div>
+          <input class="form-control" name="area_{{ a.subject_id }}" value="{{ a.comment }}" maxlength="255" placeholder="Comment">
+        </div>
+        {% empty %}<div class="muted">No learning areas are assigned to {{ card.class_level }}. Assign subjects in Term dates &amp; setup.</div>{% endfor %}
+        {% if ctx.learning_areas and not ctx.learning_areas.0.assessments and missing.0 == 'No assessments this term' %}<div class="muted mt-2 small">No assessments this term yet.</div>{% endif %}
+      </div>
+    </div>
+    <div class="es-card mb-3">
+      <div class="es-card-head"><h2>Core competencies</h2></div>
+      <div class="es-card-body">
+        {% for c in ctx.competencies %}<div class="es-row"><label for="c_{{ c.code }}">{{ c.label }}</label>
+          <select class="form-select" id="c_{{ c.code }}" name="competency_{{ c.code }}"><option value="">Rate</option>{% for code, label in rubric %}<option value="{{ code }}" {% if c.level == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>{% endfor %}
+      </div>
+    </div>
+    <div class="es-card mb-3">
+      <div class="es-card-head"><h2>Values</h2></div>
+      <div class="es-card-body">
+        {% for v in ctx.values %}<div class="es-row"><label for="v_{{ v.code }}">{{ v.label }}</label>
+          <select class="form-select" id="v_{{ v.code }}" name="value_{{ v.code }}"><option value="">Rate</option>{% for code, label in rubric %}<option value="{{ code }}" {% if v.level == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>{% endfor %}
+      </div>
+    </div>
+    <div class="es-card mb-3">
+      <div class="es-card-head"><h2>Remarks</h2><p>Attendance this term: {{ ctx.attendance.present }} of {{ ctx.attendance.total }} days ({{ ctx.attendance.percentage }}%).</p></div>
+      <div class="es-card-body">
+        <label class="form-label">Class teacher's remark</label>
+        <textarea class="form-control mb-3" name="class_teacher_remark" rows="3" maxlength="2000">{{ card.class_teacher_remark }}</textarea>
+        <label class="form-label">Head teacher's remark {% if not can_publish %}<span class="muted">(principal / administrator only)</span>{% endif %}</label>
+        <textarea class="form-control" name="head_teacher_remark" rows="3" maxlength="2000" {% if not can_publish %}readonly{% endif %}>{{ card.head_teacher_remark }}</textarea>
+      </div>
+    </div>
+    </fieldset>
+    {% if can_edit %}<div class="es-card p-3 d-flex justify-content-end gap-2 position-sticky bottom-0" style="z-index:5">
+      {% if next_id %}<button class="btn btn-soft" name="action" value="save_next">Save &amp; next learner</button>{% endif %}
+      <button class="btn btn-primary" name="action" value="save">Save</button></div>{% endif %}
+  </div>
+  <div class="col-xl-6">
+    <div class="es-card position-sticky" style="top:80px">
+      <div class="es-card-head d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <h2 class="mb-0">Report card, {{ card.student.full_name }}</h2>
+        <div class="d-flex gap-2">
+          <a class="es-iconbtn" href="{% url 'report_card_pdf' card.pk %}" target="_blank" title="Open / print"><svg class="es-ico"><use href="#i-printer"/></svg></a>
+          <a class="btn btn-soft btn-sm d-flex align-items-center gap-2" href="{% url 'report_card_pdf' card.pk %}?download=1"><svg class="es-ico"><use href="#i-download"/></svg>Download PDF</a>{% if card.status == 'PUBLISHED' %}{% rc_whatsapp card as wa %}<a class="btn btn-sm" style="background:#25d366;color:#fff" target="_blank" rel="noopener" href="{{ wa }}">WhatsApp parent</a>{% endif %}
+        </div>
+      </div>
+      <div class="es-pdf-open es-card-body flex-column gap-2"><p class="muted mb-0">Open the PDF to preview the card.</p><a class="btn btn-primary" href="{% url 'report_card_pdf' card.pk %}?download=1">Open report card PDF</a></div>
+      <iframe class="es-pdf-frame" src="{% url 'report_card_pdf' card.pk %}#view=FitH" title="Report card preview"></iframe>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}

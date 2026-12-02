@@ -1,0 +1,56 @@
+{% extends "school/base.html" %}{% load humanize_es %}
+{% block title %}Annual report · ElimuSuite{% endblock %}{% block topbar_title %}Annual report (IPSAS){% endblock %}
+{% block extra_head %}<style>.fs td{padding:6px 10px!important}.fs th.n,.fs td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:150px}.fs .tot td{font-weight:700;border-top:1px solid var(--es-ink)!important}.fs .grand td{font-weight:700;border-top:1px solid var(--es-ink)!important;border-bottom:3px double var(--es-ink)!important}.fs .sec td{font-weight:650;padding-top:14px!important}.fs .acc td{color:var(--es-muted);font-size:13px}</style>{% endblock %}
+{% block content %}
+{% with p=pack %}
+<div class="es-page-head"><div><div class="es-kicker">Accounts · PSASB template</div><h1 class="es-h1">Annual report and financial statements</h1>
+<p class="muted mb-0">FY {{ p.label }} ({{ p.start|date:"j M Y" }} – {{ p.end|date:"j M Y" }}) with comparatives for FY {{ p.plabel }}. Full accrual IPSAS, in {{ school_identity.currency }}.</p></div>
+<div class="d-flex gap-2"><a class="btn btn-primary" href="?year={{ chosen.value }}&export=pdf"><svg class="es-ico"><use href="#i-download"/></svg> PDF report</a><a class="btn btn-soft" href="?year={{ chosen.value }}&export=xlsx">Excel workbook</a></div></div>
+{% include "fintech/_ipsas_nav.html" with active='annual' %}
+<form method="get" class="es-card es-card-body es-filters mb-3"><div><label class="form-label">Financial year</label><select name="year" class="form-select" onchange="this.form.submit()">{% for y in years %}<option value="{{ y.value }}" {% if y.value == chosen.value %}selected{% endif %}>{{ y.label }}</option>{% endfor %}</select></div></form>
+
+<div class="row g-3"><div class="col-xl-8">
+<div class="es-card mb-3"><div class="es-card-head"><h2>Statement of financial position</h2><p>As at {{ p.end|date:"j F Y" }}</p></div><table class="table fs mb-0"><thead><tr><th></th><th class="n">FY {{ p.label }}</th><th class="n">FY {{ p.plabel }}</th></tr></thead><tbody>
+<tr class="sec"><td>Current assets</td><td></td><td></td></tr>{% include "fintech/_cmp_rows.html" with groups=p.pos.current_assets %}<tr class="tot"><td>Total current assets</td><td class="n">{{ p.pos.total_current_assets.cur|money }}</td><td class="n">{{ p.pos.total_current_assets.pri|money }}</td></tr>
+<tr class="sec"><td>Non-current assets</td><td></td><td></td></tr>{% include "fintech/_cmp_rows.html" with groups=p.pos.noncurrent_assets %}<tr class="tot"><td>Total non-current assets</td><td class="n">{{ p.pos.total_noncurrent_assets.cur|money }}</td><td class="n">{{ p.pos.total_noncurrent_assets.pri|money }}</td></tr>
+<tr class="grand"><td>Total assets</td><td class="n">{{ p.pos.total_assets.cur|money }}</td><td class="n">{{ p.pos.total_assets.pri|money }}</td></tr>
+<tr class="sec"><td>Liabilities</td><td></td><td></td></tr>{% include "fintech/_cmp_rows.html" with groups=p.pos.current_liabilities %}{% include "fintech/_cmp_rows.html" with groups=p.pos.noncurrent_liabilities %}
+<tr class="grand"><td>Total liabilities</td><td class="n">{{ p.pos.total_liabilities.cur|money }}</td><td class="n">{{ p.pos.total_liabilities.pri|money }}</td></tr>
+<tr class="sec"><td>Net assets</td><td></td><td></td></tr>{% include "fintech/_cmp_rows.html" with groups=p.pos.equity %}<tr><td class="ps-4">Accumulated surplus from operations</td><td class="n">{{ p.pos.surplus_to_date.cur|money }}</td><td class="n">{{ p.pos.surplus_to_date.pri|money }}</td></tr>
+<tr class="grand"><td>Total net assets</td><td class="n">{{ p.pos.net_assets.cur|money }}</td><td class="n">{{ p.pos.net_assets.pri|money }}</td></tr></tbody></table></div>
+
+<div class="es-card mb-3"><div class="es-card-head"><h2>Statement of financial performance</h2><p>For the year ended {{ p.end|date:"j F Y" }}</p></div><table class="table fs mb-0"><thead><tr><th></th><th class="n">FY {{ p.label }}</th><th class="n">FY {{ p.plabel }}</th></tr></thead><tbody>
+<tr class="sec"><td>Revenue</td><td></td><td></td></tr>{% include "fintech/_cmp_rows.html" with groups=p.perf.revenue detail=1 %}<tr class="tot"><td>Total revenue</td><td class="n">{{ p.perf.total_revenue.cur|money }}</td><td class="n">{{ p.perf.total_revenue.pri|money }}</td></tr>
+<tr class="sec"><td>Expenses</td><td></td><td></td></tr>{% include "fintech/_cmp_rows.html" with groups=p.perf.expenses detail=1 %}<tr class="tot"><td>Total expenses</td><td class="n">{{ p.perf.total_expenses.cur|money }}</td><td class="n">{{ p.perf.total_expenses.pri|money }}</td></tr>
+<tr class="grand"><td>Surplus / (deficit) for the year</td><td class="n">{{ p.perf.surplus.cur|money }}</td><td class="n">{{ p.perf.surplus.pri|money }}</td></tr></tbody></table></div>
+
+<div class="es-card mb-3"><div class="es-card-head"><h2>Statement of cash flows</h2><p>Direct method, with the indirect reconciliation in the notes</p></div><table class="table fs mb-0"><thead><tr><th></th><th class="n">FY {{ p.label }}</th><th class="n">FY {{ p.plabel }}</th></tr></thead><tbody>
+{% for r in p.cash.rows %}<tr><td class="ps-4">{{ r.label }} <span class="small muted">· {{ r.section }}</span></td><td class="n">{{ r.cur|money }}</td><td class="n">{{ r.pri|money }}</td></tr>{% endfor %}
+<tr class="tot"><td>Net increase / (decrease) in cash</td><td class="n">{{ p.cash.net.cur|money }}</td><td class="n">{{ p.cash.net.pri|money }}</td></tr>
+<tr><td>Cash at start of year</td><td class="n">{{ p.cash.opening.cur|money }}</td><td class="n">{{ p.cash.opening.pri|money }}</td></tr>
+<tr class="grand"><td>Cash at end of year</td><td class="n">{{ p.cash.closing.cur|money }}</td><td class="n">{{ p.cash.closing.pri|money }}</td></tr></tbody></table></div>
+
+<div class="es-card mb-3"><div class="es-card-head"><h2>Reconciliation of surplus to operating cash flows</h2></div><table class="table fs mb-0"><tbody>
+{% for l in p.cash_recon.lines %}<tr><td>{{ l.label }}</td><td class="n">{{ l.amount|money }}</td></tr>{% endfor %}
+<tr class="tot"><td>Net cash from operating activities (computed)</td><td class="n">{{ p.cash_recon.computed|money }}</td></tr>
+<tr><td>Per statement of cash flows</td><td class="n">{{ p.cash_recon.actual|money }}</td></tr></tbody></table></div>
+
+<div class="es-card mb-3"><div class="es-card-head"><h2>Property, plant and equipment movement</h2><p>IPSAS 17 · <a href="{% url 'asset_register' %}">open the asset register</a></p></div><div class="table-responsive"><table class="table fs mb-0"><thead><tr><th>Category</th><th class="n">Cost b/f</th><th class="n">Additions</th><th class="n">Disposals</th><th class="n">Depreciation</th><th class="n">NBV c/f</th></tr></thead><tbody>
+{% for r in p.ppe %}<tr><td>{{ r.category }}</td><td class="n">{{ r.cost_bf|money }}</td><td class="n">{{ r.additions|money }}</td><td class="n">{{ r.disposals|money }}</td><td class="n">{{ r.charge|money }}</td><td class="n">{{ r.nbv|money }}</td></tr>{% empty %}<tr><td colspan="6" class="es-empty">No assets in the register yet.</td></tr>{% endfor %}
+{% if p.ppe %}<tr class="tot"><td>Total</td><td class="n">{{ p.ppe_tot.cost_bf|money }}</td><td class="n">{{ p.ppe_tot.additions|money }}</td><td class="n">{{ p.ppe_tot.disposals|money }}</td><td class="n">{{ p.ppe_tot.charge|money }}</td><td class="n">{{ p.ppe_tot.nbv|money }}</td></tr>{% endif %}</tbody></table></div></div>
+</div>
+
+<div class="col-xl-4">
+<div class="es-card mb-3"><div class="es-card-head"><h2>Before you submit</h2><p>Checks an auditor will make</p></div><div class="es-card-body">
+{% for c in checks %}<div class="es-row"><div>{{ c.label }}</div>{% if c.ok %}<span class="status-pill pill-green">OK</span>{% else %}<span class="status-pill pill-red">Check</span>{% endif %}</div>{% endfor %}</div></div>
+<div class="es-card mb-3"><div class="es-card-head"><h2>What the PDF contains</h2></div><div class="es-card-body small">
+<ol class="mb-0 ps-3"><li>Cover and contents</li><li>Key entity information and management</li><li>Statement of management responsibilities, with signature blocks</li><li>Statement of financial position</li><li>Statement of financial performance</li><li>Statement of changes in net assets</li><li>Statement of cash flows (direct)</li><li>Comparison of budget and actual (IPSAS 24)</li><li>Notes: accounting policies, every statement line by account, PPE movement, receivables ageing and impairment, grants (IPSAS 23), surplus-to-cash reconciliation, budget basis</li><li>Annex: fixed asset register</li></ol>
+<p class="mt-2 mb-0 muted">All figures carry prior-year comparatives.</p></div></div>
+<div class="es-card"><div class="es-card-head"><h2>Receivables</h2></div><div class="es-card-body">
+<div class="es-row"><div>Gross fee balances</div><div>{{ p.receivables.gross|money }}</div></div>
+<div class="es-row"><div>Allowance required</div><div>{{ p.receivables.required|money }}</div></div>
+<div class="es-row"><div>Allowance booked</div><div>{{ p.receivables.booked|money }}</div></div>
+<a class="btn btn-soft btn-sm mt-2" href="{% url 'impairment' %}?as_at={{ p.end|date:'Y-m-d' }}">Review impairment</a></div></div>
+</div></div>
+{% endwith %}
+{% endblock %}

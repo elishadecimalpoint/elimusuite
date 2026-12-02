@@ -1,0 +1,38 @@
+ELIMUSUITE EXAMINATION SUBJECT-PAPER RATIOS
+
+This package includes the existing multi-school registration, RBAC and separate transport billing upgrade, plus:
+- Subject Paper Ratios page
+- SubjectPaper and PaperMark models (migration 0004_subject_papers)
+- Paper-by-paper mark entry and weighted subject score calculation
+
+SAFETY FIRST
+1. Stop runserver with Ctrl+C.
+2. Back up db.sqlite3 and your current source folder.
+3. Extract this ZIP into the existing school_management_system project folder, not a nested folder.
+4. Keep db.sqlite3, .env, .venv, media and your backups. This ZIP intentionally excludes those items.
+
+MIGRATION COMPATIBILITY
+This package expects migration 0003_school_registry_rbac_transport, followed by 0004_subject_papers.
+Before migrating, run:
+  python manage.py showmigrations school
+  python manage.py migrate --plan
+
+If your project has a different migration named 0003 (for example, an experimental IPSAS migration), stop. Do not run migrations until the migration branches are reconciled. This package intentionally does not include the separate IPSAS readiness migration.
+
+TEST COMMANDS
+  .venv\Scripts\activate
+  python manage.py check
+  python manage.py makemigrations --check --dry-run
+  python manage.py migrate --plan
+  python manage.py migrate
+  python manage.py test
+
+SUBJECT PAPER RATIOS
+1. Add subjects first under Academic Setup.
+2. Open Examinations > Subject Paper Ratios.
+3. Add each paper's name, Paper Out Of maximum and ratio/weight.
+4. Mark entry then displays one column for each configured paper. A subject total is calculated only when the student has a score in every configured paper.
+5. The aggregate uses ratio-weighted paper percentages and is stored as the existing subject Mark, so result sheets and CSV exports remain available.
+6. A paper with recorded marks cannot be deleted, and its maximum or ratio cannot be changed after marks exist; this protects historic calculations.
+
+The archive was statically checked for Python syntax and template URL references. It was not possible to execute Django/database tests in the build environment; run them locally before use.

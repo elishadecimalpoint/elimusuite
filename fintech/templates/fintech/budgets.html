@@ -1,0 +1,16 @@
+{% extends "school/base.html" %}
+{% block title %}Chart and budgets · ElimuSuite{% endblock %}{% block topbar_title %}Chart and budgets{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Accounts</div><h1 class="es-h1">Chart and budgets</h1><p class="muted mb-0">Your chart of accounts, the IPSAS statement line each account reports on, and annual budgets.</p></div>
+<div class="d-flex gap-2"><a class="btn btn-soft" href="{% url 'period_list' %}">Financial periods</a><a class="btn btn-soft" href="{% url 'ledger_account_create' %}">Add account</a>
+{% if can_manage %}<form method="post">{% csrf_token %}<button class="btn btn-soft" name="action" value="seed_chart">Add IPSAS starter accounts</button></form>{% endif %}</div></div>
+<div class="row g-3"><div class="col-xl-8"><div class="es-card"><div class="es-card-head"><h2>Chart of accounts</h2><p>"Automatic" uses the account code and name. Override only on your accountant's advice.</p></div>
+<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Code</th><th>Account</th><th>Type</th><th>IPSAS statement line</th></tr></thead>
+<tbody>{% for r in accounts %}<tr><td>{{ r.a.code }}</td><td>{{ r.a.name }}{% if not r.a.active %} <span class="status-pill">inactive</span>{% endif %}</td><td>{{ r.a.get_account_type_display }}</td>
+<td>{% if can_manage %}<form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="category"><input type="hidden" name="account" value="{{ r.a.pk }}">
+<select name="ipsas_category" class="form-select form-select-sm" onchange="this.form.submit()">{% for code, label in categories %}<option value="{{ code }}" {% if r.a.ipsas_category == code %}selected{% endif %}>{% if code %}{{ label }}{% else %}Automatic → {{ r.label }}{% endif %}</option>{% endfor %}</select></form>{% else %}{{ r.label }}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="es-empty">No accounts yet. Use "Add IPSAS starter accounts".</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-xl-4"><div class="es-card mb-3"><div class="es-card-head"><h2>Budgets</h2></div><div class="es-card-body">{% for b in budgets %}<div class="es-row"><div><a href="{% url 'budget_detail' b.pk %}" class="fw-semibold">{{ b.name }}</a><div class="small muted">{{ b.start_date|date:"j M Y" }} – {{ b.end_date|date:"j M Y" }}</div></div><span class="status-pill {% if b.status == 'APPROVED' %}pill-green{% elif b.status == 'REVISED' %}pill-blue{% endif %}">{{ b.get_status_display }}</span></div>{% empty %}<div class="muted">No budgets yet.</div>{% endfor %}</div></div>
+{% if can_manage %}<form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="action" value="budget"><div class="es-card-head"><h2>New budget</h2></div><div class="es-card-body d-grid gap-2">{% for field in form %}<div><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}<button class="btn btn-primary">Create budget</button></div></form>{% endif %}
+</div></div>
+{% endblock %}

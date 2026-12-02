@@ -1,0 +1,6 @@
+<a class="lb-card lb-card-b d-flex gap-3 align-items-start text-reset mb-2" style="text-decoration:none" href="{{ c.get_absolute_url }}">
+<span class="lb-tile t-{{ c.rtype }} flex-none" style="min-height:0;width:46px;height:46px;padding:0;align-items:center;justify-content:center;font-weight:800;font-size:12px">{{ c.year|stringformat:"s"|slice:"2:" }}</span>
+<span class="min-w-0 flex-grow-1"><span class="fw-semibold d-block" style="color:var(--lb-ink)">{{ c.title }}</span>
+<span class="small lb-sub">{{ c.type_info.name }} · {{ c.level_label }} · {{ c.year }}{% if c.term %} · Term {{ c.term }}{% endif %}{% if c.subject %} · {{ c.subject }}{% endif %}{% if c.nfiles is not None %} · {{ c.nfiles }} file{{ c.nfiles|pluralize }}{% endif %}</span>
+{% if c.summary %}<span class="small d-block lb-sub mt-1">{{ c.summary }}</span>{% endif %}</span>
+<span class="flex-none">{% if c.school_id %}<span class="lb-badge sch">Our school</span>{% elif c.access == 'FREE' %}<span class="lb-badge free">Free</span>{% else %}<span class="lb-badge mem">Members</span>{% endif %}{% if c.is_new %} <span class="lb-badge new">New</span>{% endif %}</span></a>

@@ -1,0 +1,19 @@
+{% extends "resources/base.html" %}
+{% block title %}{{ heading }} · {{ lib.library_name }}{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → {% if rtype %}<a href="{% url 'resource_type' rtype %}">{{ type_info.name }}</a>{% else %}Browse{% endif %}{% if level %} → {{ heading }}{% endif %}</div>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3"><div><div class="lb-kicker">{% if type_info %}{{ type_info.short }}{% else %}ElimuSuite Repository{% endif %}</div><h1 class="lb-h1">{{ heading }}</h1>
+<p class="lb-sub mb-0">{% if type_info %}{{ type_info.blurb }} {% endif %}{{ page.paginator.count }} collection{{ page.paginator.count|pluralize }}.</p></div></div>
+<div class="row g-3"><div class="col-lg-3"><form method="get" class="lb-card lb-card-b lb-side d-grid gap-2" {% if rtype or level %}action="{% url 'resource_browse' %}"{% endif %}>
+<div><label class="form-label small fw-semibold">Search</label><input class="form-control" name="q" value="{{ q }}" placeholder="e.g. Biology paper 2"></div>
+<div><label class="form-label small fw-semibold">Resource</label><select name="type" class="form-select"><option value="">All types</option>{% for c, n in type_choices %}<option value="{{ c }}" {% if c == rtype %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+<div><label class="form-label small fw-semibold">Grade / form</label><select name="level" class="form-select"><option value="">All levels</option>{% for g, gl, lvls in level_groups %}<optgroup label="{{ gl }}">{% for c, n in lvls %}<option value="{{ c }}" {% if c == level %}selected{% endif %}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+<div class="row g-2"><div class="col-6"><label class="form-label small fw-semibold">Year</label><select name="year" class="form-select"><option value="">Any</option>{% for y in years %}<option value="{{ y }}" {% if y|stringformat:"s" == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+<div class="col-6"><label class="form-label small fw-semibold">Term</label><select name="term" class="form-select"><option value="">Any</option>{% for t, n in terms %}<option value="{{ t }}" {% if t|stringformat:"s" == term %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div></div>
+<div><label class="form-label small fw-semibold">Subject</label><input class="form-control" name="subject" value="{{ subject }}" placeholder="e.g. Mathematics"></div>
+<button class="lb-btn lb-btn-navy justify-content-center">Show resources</button>{% if q or rtype or level or year or term or subject %}<a class="small text-center" href="{% url 'resource_browse' %}">Clear filters</a>{% endif %}
+</form></div>
+<div class="col-lg-9">{% for c in page %}{% include "resources/_collection_row.html" %}{% empty %}<div class="lb-card lb-card-b">Nothing matches yet. Try fewer filters{% if lib.whatsapp_link %}, or <a href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">ask us on WhatsApp</a>{% endif %}.</div>{% endfor %}
+{% if page.has_other_pages %}<div class="d-flex gap-2 justify-content-center mt-3">{% if page.has_previous %}<a class="lb-btn lb-btn-line" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.previous_page_number }}">← Previous</a>{% endif %}<span class="align-self-center small lb-sub">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="lb-btn lb-btn-line" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.next_page_number }}">Next →</a>{% endif %}</div>{% endif %}
+</div></div>
+{% endblock %}

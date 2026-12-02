@@ -1,0 +1,17 @@
+{% extends "school/base.html" %}
+{% block title %}Report forms · ElimuSuite{% endblock %}{% block topbar_title %}Report forms{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Report forms</h1><p class="muted mb-0">Print report forms for one learner, a stream or a whole class as a single PDF, ready to print or send.</p></div><a class="btn btn-soft" href="{% url 'report_card_list' %}">Report cards</a></div>
+<form method="post" target="_blank" class="es-card" style="max-width:820px">{% csrf_token %}<div class="es-card-body d-grid gap-3">
+<div><label class="form-label fw-semibold">Type of report form</label>
+<div class="d-flex flex-wrap gap-3"><label class="d-flex gap-2 align-items-center"><input type="radio" class="form-check-input" name="kind" value="term" checked> End-of-term report card (CBC competencies, values, remarks)</label>
+<label class="d-flex gap-2 align-items-center"><input type="radio" class="form-check-input" name="kind" value="exam"> Exam report form (marks, grades, positions for one exam)</label></div></div>
+{% include "printouts/_scope.html" %}
+<div data-kind="term"><label class="form-label fw-semibold">Term</label><select name="term" class="form-select">{% for t in terms %}<option value="{{ t.pk }}" {% if t == current_term %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+<div class="d-flex flex-wrap gap-3 mt-2"><label class="small d-flex gap-2"><input type="checkbox" class="form-check-input" name="create_missing" value="1" checked> Create report cards that are missing</label>
+<label class="small d-flex gap-2"><input type="checkbox" class="form-check-input" name="published_only" value="1"> Published report cards only</label></div>
+<div class="small muted">Unpublished report cards print with a DRAFT watermark.</div></div>
+<div data-kind="exam" class="d-none"><label class="form-label fw-semibold">Exam</label><select name="exam" class="form-select">{% for e in exams %}<option value="{{ e.pk }}">{{ e.name }} — {{ e.class_level }}{% if e.term %} · {{ e.term }}{% endif %}</option>{% endfor %}</select></div>
+<div><button class="btn btn-primary">Generate PDF</button></div></div></form>
+<script>(function(){const f=document.querySelector('form[target]');function u(){const v=f.querySelector('[name=kind]:checked').value;f.querySelectorAll('[data-kind]').forEach(d=>d.classList.toggle('d-none',d.dataset.kind!==v))}f.querySelectorAll('[name=kind]').forEach(r=>r.addEventListener('change',u));u()})();</script>
+{% endblock %}

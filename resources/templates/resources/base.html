@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#13294b">
+<title>{% block title %}{{ lib.library_name }}{% endblock %}</title>
+<meta name="description" content="{% block meta %}Exams, notes, schemes of work, lesson plans, past papers and learning resources for CBC, CBE and 8-4-4 — the ElimuSuite Repository.{% endblock %}">
+<link rel="icon" type="image/svg+xml" href="{% url 'favicon_svg' %}">
+<link href="/static/school/vendor/bootstrap.min.css" rel="stylesheet">
+<link href="/static/resources/library.css?v=2" rel="stylesheet">
+{% block extra_head %}{% endblock %}
+</head><body>
+<header class="lb-head"><div class="lb-wrap lb-head-row">
+  <a class="lb-brand" href="{% url 'resource_home' %}"><span class="lb-mark">{{ lib.library_name|slice:":2"|upper }}</span><span class="min-w-0"><span class="lb-name d-block text-truncate">{{ lib.library_name }}</span><span class="lb-tag d-block text-truncate">{{ lib.tagline }}</span></span></a>
+  <form class="lb-search" action="{% url 'resource_browse' %}" role="search"><input name="q" value="{{ q|default:'' }}" placeholder="Search exams, notes, guides…" aria-label="Search resources"><button>Search</button></form>
+  <div class="lb-actions">
+    {% if in_school %}<a class="lb-btn lb-btn-ghost hide-sm" href="{% url 'dashboard' %}">My school</a>{% endif %}
+    {% if user.is_authenticated %}<a class="lb-btn lb-btn-ghost" href="{% url 'resource_account' %}">{% if acc.member %}<span style="color:#7ee2a8">●</span> {% endif %}{{ user.username|truncatechars:14 }}</a>
+    {% else %}<a class="lb-btn lb-btn-ghost" href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a>{% endif %}
+    {% if not acc.member %}<a class="lb-btn lb-btn-amber" href="{% url 'resource_join' %}">Get access</a>{% elif can_manage %}<a class="lb-btn lb-btn-amber hide-sm" href="{% url 'resource_manage' %}">Manage</a>{% endif %}
+  </div>
+</div>
+<nav class="lb-nav" aria-label="Resource types"><div class="lb-wrap"><ul>
+  <li><a class="top {% if request.resolver_match.url_name == 'resource_home' %}on{% endif %}" href="{% url 'resource_home' %}">Home</a></li>
+  {% for t in nav_types %}<li><a class="top {% if rtype == t.code %}on{% endif %}" href="{% url 'resource_type' t.code %}">{{ t.name }}</a>{% if t.levels %}<div class="lb-drop">{% for code, label in t.levels %}<a href="{% url 'resource_level_type' code t.code %}">{{ label }} {{ t.name }}</a>{% endfor %}<a class="all" href="{% url 'resource_type' t.code %}">All {{ t.name|lower }} →</a></div>{% endif %}</li>{% endfor %}
+  {% if nav_more %}<li><a class="top" href="{% url 'resource_browse' %}">More</a><div class="lb-drop">{% for t in nav_more %}<a href="{% url 'resource_type' t.code %}">{{ t.name }}</a>{% endfor %}<a class="all" href="{% url 'resource_home' %}#levels">All resources →</a></div></li>{% endif %}
+</ul></div></nav></header>
+<div class="lb-wrap">
+{% block crumbs %}{% endblock %}
+{% for m in messages %}<div class="lb-msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+<main class="lb-main" id="main">{% block content %}{% endblock %}</main>
+</div>
+<footer class="lb-foot"><div class="lb-wrap d-flex flex-wrap gap-3 justify-content-between">
+<div><b class="text-white">{{ lib.library_name }}</b> · Learning and teaching resources</div>
+<div class="d-flex flex-wrap gap-3"><a href="{% url 'resource_home' %}#levels">Find resources</a><a href="{% url 'resource_join' %}">Membership</a><a href="{% url 'resource_account' %}">My account</a><a href="{% url 'resource_recover' %}">Recover login</a>{% if lib.support_email %}<a href="mailto:{{ lib.support_email }}">{{ lib.support_email }}</a>{% endif %}</div>
+</div></footer>
+
+{% block scripts %}{% endblock %}
+{% include "school/_support.html" %}
+</body></html>

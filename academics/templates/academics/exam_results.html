@@ -1,0 +1,19 @@
+{% extends "school/base.html" %}
+{% block title %}Results · {{ exam.title }}{% endblock %}{% block topbar_title %}Online exams{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{{ exam.class_level }} · {{ exam.subject }}</div><h1 class="es-h1">{{ exam.title }} — results</h1></div>
+<div class="d-flex gap-2"><a class="btn btn-soft" href="{% url 'exam_edit' exam.pk %}">Edit exam</a><a class="btn btn-soft" href="?export=csv">Export CSV</a></div></div>
+<div class="row g-3 mb-3">
+<div class="col-sm-4"><div class="es-card es-stat"><div class="n">{{ stats.n }}</div><div class="l">Submitted attempts</div></div></div>
+<div class="col-sm-4"><div class="es-card es-stat"><div class="n">{% if stats.avg is not None %}{{ stats.avg|floatformat:1 }} / {{ exam.total_marks|floatformat:"-2" }}{% else %}–{% endif %}</div><div class="l">Average score</div></div></div>
+<div class="col-sm-4"><div class="es-card es-stat"><div class="n">{{ not_sat|length }}</div><div class="l">Learners yet to sit</div></div></div></div>
+<div class="es-card mb-3"><div class="table-responsive"><table class="table table-hover align-middle">
+<thead><tr><th>Learner</th><th>Started</th><th>Submitted</th><th>Status</th><th>Score</th><th>%</th><th></th></tr></thead>
+<tbody>{% for a in attempts %}<tr><td><div class="fw-semibold">{{ a.student.full_name }}</div><div class="small muted">{{ a.student.admission_number }}</div></td>
+<td>{{ a.started_at|date:"j M H:i" }}</td><td>{{ a.submitted_at|date:"j M H:i"|default:"—" }}{% if a.auto_submitted %} <span class="small muted">(time up)</span>{% endif %}</td>
+<td><span class="status-pill {% if a.status == 'MARKED' %}pill-green{% elif a.status == 'SUBMITTED' %}pill-amber{% endif %}">{{ a.get_status_display }}</span></td>
+<td>{% if a.score is not None %}{{ a.score|floatformat:"-2" }} / {{ a.max_score|floatformat:"-2" }}{% else %}—{% endif %}</td><td>{{ a.percentage|default:"—" }}</td>
+<td class="text-end">{% if a.status != 'IN_PROGRESS' %}<a class="btn btn-soft btn-sm" href="{% url 'attempt_mark' a.pk %}">{% if a.status == 'SUBMITTED' %}Mark{% else %}Review{% endif %}</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="es-empty">No attempts yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if not_sat %}<div class="es-card"><div class="es-card-head"><h2>Yet to sit</h2></div><div class="es-card-body small">{% for s in not_sat %}{{ s.full_name }} ({{ s.admission_number }}){% if not forloop.last %} · {% endif %}{% endfor %}</div></div>{% endif %}
+{% endblock %}

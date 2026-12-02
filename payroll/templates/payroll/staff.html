@@ -1,0 +1,15 @@
+{% extends "school/base.html" %}{% load humanize %}
+{% block title %}Staff pay details · Payroll{% endblock %}{% block topbar_title %}Payroll{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'payroll_home' %}">Payroll</a></div><h1 class="es-h1">Staff pay details</h1></div>{% if can_manage %}<a class="btn btn-primary" href="{% url 'payroll_profile_new' %}">Add staff to payroll</a>{% endif %}</div>
+{% with tab='staff' %}{% include "payroll/_nav.html" %}{% endwith %}
+<div class="d-flex gap-2 mb-2"><a class="btn btn-sm {% if not category %}btn-primary{% else %}btn-soft{% endif %}" href="?">All</a>{% for k, l in categories %}<a class="btn btn-sm {% if category == k %}btn-primary{% else %}btn-soft{% endif %}" href="?category={{ k }}">{{ l }}</a>{% endfor %}</div>
+<div class="row g-3"><div class="col-xl-9"><div class="es-card"><table class="table an-table mb-0"><thead><tr><th>Name</th><th>Category</th><th>Designation</th><th class="text-end">Basic</th><th>Allowances / deductions</th><th>Paid by</th><th></th></tr></thead><tbody>
+{% for p in profiles %}<tr {% if not p.active %}class="text-muted"{% endif %}><td class="fw-semibold">{{ p.staff.full_name }}<div class="small muted">{{ p.staff.staff_number }}</div></td><td>{{ p.get_category_display }}</td><td class="small">{{ p.designation }}</td><td class="n">{{ p.basic_salary|floatformat:2|intcomma }}</td>
+<td class="small">{% for c in p.components.all %}{% if c.kind == 'ALLOWANCE' %}+{% else %}−{% endif %} {{ c.name }} {{ c.amount|floatformat:0|intcomma }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td class="small">{{ p.get_payment_method_display }}</td>
+<td class="text-end">{% if can_manage %}<a class="btn btn-sm btn-soft" href="{% url 'payroll_profile_edit' p.pk %}">Edit</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No one on the payroll yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if missing and can_manage %}<div class="col-xl-3"><div class="es-card"><div class="es-card-head"><h2>Not on payroll</h2><p>Staff without pay details (TSC teachers are paid by TSC and can be left out).</p></div><table class="table an-table mb-0"><tbody>
+{% for s in missing|slice:":25" %}<tr><td class="small">{{ s.full_name }}<div class="muted">{{ s.role }}</div></td><td class="text-end"><a class="btn btn-sm btn-soft" href="{% url 'payroll_profile_new' %}?staff={{ s.pk }}">Add</a></td></tr>{% endfor %}</tbody></table></div></div>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'school/base.html' %}{% block title %}Financial statements | ElimuSuite{% endblock %}{% block topbar_title %}Financial statements{% endblock %}{% block breadcrumb %}Finance / Financial statements{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1>Financial statements</h1>
+  <p class="text-muted">Generated from posted general-ledger journals only. Values are in KSh.</p>
+  <form method="get" class="row g-2 mb-4">
+    <div class="col-auto"><label class="form-label">From</label><input type="date" class="form-control" name="start" value="{{ start }}"></div>
+    <div class="col-auto"><label class="form-label">To</label><input type="date" class="form-control" name="end" value="{{ end }}"></div>
+    <div class="col-auto align-self-end"><button class="btn btn-primary">Apply period</button> <a class="btn btn-outline-secondary" href="{% url 'financial_statements' %}">Clear</a></div>
+  </form>
+  <div class="row g-4">
+    <div class="col-lg-6"><div class="card"><div class="card-header"><strong>Income statement</strong></div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Code</th><th>Account</th><th class="text-end">KSh</th></tr></thead><tbody>
+      {% for x in income %}<tr><td>{{ x.account.code }}</td><td>{{ x.account.name }}</td><td class="text-end">{{ x.balance|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="3">No posted income.</td></tr>{% endfor %}
+      <tr class="table-light"><th colspan="2">Total income</th><th class="text-end">{{ total_income|floatformat:2 }}</th></tr>
+      {% for x in expenses %}<tr><td>{{ x.account.code }}</td><td>{{ x.account.name }}</td><td class="text-end">({{ x.balance|floatformat:2 }})</td></tr>{% endfor %}
+      <tr class="table-light"><th colspan="2">Total expenses</th><th class="text-end">{{ total_expenses|floatformat:2 }}</th></tr>
+      <tr class="table-primary"><th colspan="2">Net surplus / (deficit)</th><th class="text-end">{{ net_surplus|floatformat:2 }}</th></tr>
+    </tbody></table></div></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-header"><strong>Statement of financial position</strong></div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Code</th><th>Account</th><th class="text-end">KSh</th></tr></thead><tbody>
+      <tr class="table-light"><th colspan="3">Assets</th></tr>{% for x in assets %}<tr><td>{{ x.account.code }}</td><td>{{ x.account.name }}</td><td class="text-end">{{ x.balance|floatformat:2 }}</td></tr>{% endfor %}<tr><th colspan="2">Total assets</th><th class="text-end">{{ total_assets|floatformat:2 }}</th></tr>
+      <tr class="table-light"><th colspan="3">Liabilities</th></tr>{% for x in liabilities %}<tr><td>{{ x.account.code }}</td><td>{{ x.account.name }}</td><td class="text-end">{{ x.balance|floatformat:2 }}</td></tr>{% endfor %}<tr><th colspan="2">Total liabilities</th><th class="text-end">{{ total_liabilities|floatformat:2 }}</th></tr>
+      <tr class="table-light"><th colspan="3">Equity</th></tr>{% for x in equity %}<tr><td>{{ x.account.code }}</td><td>{{ x.account.name }}</td><td class="text-end">{{ x.balance|floatformat:2 }}</td></tr>{% endfor %}<tr><td>—</td><td>Accumulated surplus / (deficit)</td><td class="text-end">{{ cumulative_surplus|floatformat:2 }}</td></tr><tr><th colspan="2">Liabilities + equity incl. current surplus</th><th class="text-end">{{ total_liabilities|add:total_equity|add:cumulative_surplus|floatformat:2 }}</th></tr>
+    </tbody></table></div></div></div>
+  </div>
+  <p class="small text-muted mt-3">This is a management report, not an audited statement. For a full statement of financial position, review opening balances, retained earnings, account classifications, accruals, assets, depreciation and tax treatment with your accountant. The balance sheet shows cumulative balances through the selected end date; the income statement shows activity in the selected date range.</p>
+</div>
+{% endblock %}

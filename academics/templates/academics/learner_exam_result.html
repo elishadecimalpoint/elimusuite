@@ -1,0 +1,14 @@
+{% extends "school/base.html" %}
+{% block title %}Result · {{ attempt.exam.title }}{% endblock %}{% block topbar_title %}Online exams{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{{ attempt.exam.subject }} · {{ attempt.student.full_name }}</div><h1 class="es-h1">{{ attempt.exam.title }}</h1></div>
+<a class="btn btn-soft" href="{% url 'learner_exam_list' %}">All exams</a></div>
+<div class="es-card es-stat mb-3"><div class="n">{% if attempt.score is not None %}{{ attempt.score|floatformat:"-2" }} / {{ attempt.max_score|floatformat:"-2" }} <span class="muted" style="font-size:16px">({{ attempt.percentage }}%)</span>{% else %}Submitted{% endif %}</div>
+<div class="l">{% if attempt.status == 'SUBMITTED' %}Some answers are waiting for your teacher to mark. The score may go up.{% else %}{{ attempt.get_status_display }}{% endif %}</div></div>
+{% if show_answers %}{% for r in rows %}<div class="es-card mb-2"><div class="es-card-body">
+<div class="d-flex gap-2"><span class="muted">{{ forloop.counter }}.</span><div class="fw-semibold flex-grow-1" style="white-space:pre-line">{{ r.q.text }}</div>
+<span class="status-pill {% if r.a.awarded is None %}pill-amber{% elif r.a.awarded == r.q.marks %}pill-green{% elif r.a.awarded > 0 %}pill-blue{% else %}pill-red{% endif %}">{% if r.a.awarded is None %}To be marked{% else %}{{ r.a.awarded|floatformat:"-2" }} / {{ r.q.marks|floatformat:"-2" }}{% endif %}</span></div>
+<div class="small mt-1">Your answer: {{ r.given }}</div>{% if r.correct %}<div class="small text-success">Correct answer: {{ r.correct }}</div>{% endif %}
+{% if r.q.explanation %}<div class="small muted mt-1">{{ r.q.explanation }}</div>{% endif %}{% if r.a.feedback %}<div class="small mt-1"><strong>Teacher:</strong> {{ r.a.feedback }}</div>{% endif %}
+</div></div>{% endfor %}{% endif %}
+{% endblock %}

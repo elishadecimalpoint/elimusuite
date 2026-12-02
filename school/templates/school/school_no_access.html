@@ -1,0 +1,3 @@
+{% extends 'school/base.html' %}
+{% block title %}Access Not Assigned | ElimuSuite{% endblock %}
+{% block public_content %}<div class="login-page"><div class="panel" style="width:min(600px,100%);padding:32px"><span class="tag mb-3">ACCESS CONTROL</span><h1 class="h3 fw-bold">No school access has been assigned</h1><p class="muted">Your account is not currently attached to an active school role. Ask the platform administrator or your school administrator to assign your account to a school and choose the appropriate role.</p><div class="d-flex gap-2"><a class="btn btn-primary" href="{% url 'login' %}">Sign in</a><a class="btn btn-soft" href="{% url 'school_register' %}">Register a school</a></div></div></div>{% endblock %}

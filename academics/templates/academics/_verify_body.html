@@ -1,0 +1,18 @@
+<div style="max-width:560px;margin:48px auto;padding:0 16px">
+<div class="es-card"><div class="es-card-body p-4">
+<div class="es-kicker">ElimuSuite document verification</div>
+{% if card %}
+<h1 class="es-h1 mb-3"><svg class="es-ico" style="width:26px;height:26px;color:var(--es-accent)"><use href="#i-check"/></svg>Genuine report card</h1>
+<div class="es-row"><span class="muted">School</span><strong>{{ card.school.name }}</strong></div>
+<div class="es-row"><span class="muted">Learner</span><strong>{{ card.student.full_name }}</strong></div>
+<div class="es-row"><span class="muted">Admission no.</span><strong>{{ card.student.admission_number }}</strong></div>
+<div class="es-row"><span class="muted">Class</span><strong>{{ card.class_level }} {{ card.stream.name|default:'' }}</strong></div>
+<div class="es-row"><span class="muted">Term</span><strong>{{ card.term.name }}, {{ card.term.academic_year.name }}</strong></div>
+<div class="es-row"><span class="muted">Published</span><strong>{{ card.published_at|date:"j F Y" }}</strong></div>
+<div class="es-row"><span class="muted">Code</span><strong><code>{{ card.verification_code }}</code></strong></div>
+<p class="small muted mt-3 mb-0">Compare these details with the printed card. Any difference means the paper copy was altered.</p>
+{% else %}
+<h1 class="es-h1 mb-3">Not verified</h1>
+<p>{% if code == 'DRAFT' %}This is a draft report card. Drafts are not official documents.{% else %}No published report card matches code <code>{{ code }}</code>. It may have been withdrawn, or the code was typed incorrectly.{% endif %}</p>
+{% endif %}
+</div></div></div>

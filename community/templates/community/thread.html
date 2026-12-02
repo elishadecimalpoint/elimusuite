@@ -1,0 +1,8 @@
+{% extends "school/base.html" %}
+{% block title %}{{ conv.subject }} · Messages{% endblock %}{% block topbar_title %}Messages{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">{% for p in conv.participants.all %}{{ p|display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div><h1 class="es-h1">{{ conv.subject }}</h1></div><a class="btn btn-soft" href="{% url 'message_inbox' %}">Inbox</a></div>
+<div style="max-width:820px">{% for m in msgs %}<div class="es-card mb-2 {% if m.sender_id == user.pk %}ms-5{% else %}me-5{% endif %}" {% if m.sender_id == user.pk %}style="border-color:var(--es-accent-line)"{% endif %}><div class="es-card-body py-2">
+<div class="d-flex justify-content-between small"><strong>{{ m.sender|display_name|default:"Removed user" }}</strong><span class="muted">{{ m.created_at|date:"j M H:i" }}</span></div><div style="white-space:pre-line">{{ m.body }}</div></div></div>{% endfor %}
+<form method="post" class="es-card mt-3">{% csrf_token %}<div class="es-card-body"><textarea class="form-control" name="body" rows="3" placeholder="Reply" required></textarea><div class="text-end mt-2"><button class="btn btn-primary">Send reply</button></div></div></form></div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "school/base.html" %}{% load elimu_nav %}
+{% block title %}Report cards · ElimuSuite{% endblock %}{% block topbar_title %}Report cards{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Report cards</h1>
+<p class="muted mb-0">Generate cards for a class, rate competencies and values, then send for review and publish to families.</p></div></div>
+
+<form method="get" class="es-card es-card-body es-filters mb-3">
+  <div><label class="form-label">Term</label><select name="term" class="form-select">{% for t in terms %}<option value="{{ t.pk }}" {% if term and t.pk == term.pk %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div><label class="form-label">Class</label><select name="class_level" class="form-select"><option value="">All classes</option>{% for l in levels %}<option value="{{ l.pk }}" {% if level and l.pk == level.pk %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label class="form-label">Stream</label><select name="stream" class="form-select"><option value="">All streams</option>{% for s in streams %}<option value="{{ s.pk }}" {% if stream and s.pk == stream.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label class="form-label">Status</label><select name="status" class="form-select"><option value="">Any</option><option value="DRAFT" {% if status == 'DRAFT' %}selected{% endif %}>Draft</option><option value="REVIEW" {% if status == 'REVIEW' %}selected{% endif %}>Ready for review</option><option value="PUBLISHED" {% if status == 'PUBLISHED' %}selected{% endif %}>Published</option></select></div>
+  <div><label class="form-label">Learner</label><input name="q" value="{{ q }}" class="form-control" placeholder="Name or adm. no."></div>
+  <div><button class="btn btn-soft">Filter</button></div>
+</form>
+
+<div class="row g-3 mb-3">
+  <div class="col-sm-4"><div class="es-card es-stat"><div class="n">{{ counts.DRAFT|default:0 }}</div><div class="l">Draft</div></div></div>
+  <div class="col-sm-4"><div class="es-card es-stat"><div class="n">{{ counts.REVIEW|default:0 }}</div><div class="l">Ready for review</div></div></div>
+  <div class="col-sm-4"><div class="es-card es-stat"><div class="n">{{ counts.PUBLISHED|default:0 }}</div><div class="l">Published</div></div></div>
+</div>
+
+<div class="row g-3">
+<div class="col-xl-8">
+<form method="post" action="{% url 'report_card_bulk_publish' %}" class="es-card">{% csrf_token %}
+<input type="hidden" name="back" value="{{ request.get_full_path }}">
+<div class="es-card-head d-flex justify-content-between align-items-center"><h2>Learners</h2>{% if can_publish and cards %}<button class="btn btn-primary btn-sm" onclick="return confirm('Publish the selected complete report cards?')">Publish selected</button>{% endif %}</div>
+<div class="table-responsive"><table class="table table-hover align-middle">
+<thead><tr>{% if can_publish %}<th style="width:32px"><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.rc-sel').forEach(c=>c.checked=this.checked)"></th>{% endif %}<th>Learner</th><th>Class</th><th>Term</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for c in cards %}<tr>
+{% if can_publish %}<td>{% if c.status != 'PUBLISHED' %}<input type="checkbox" class="form-check-input rc-sel" name="ids" value="{{ c.pk }}">{% endif %}</td>{% endif %}
+<td><div class="fw-semibold">{{ c.student.full_name }}</div><div class="small muted">{{ c.student.admission_number }}</div></td>
+<td>{{ c.class_level }} {{ c.stream.name|default:'' }}</td><td>{{ c.term.name }}</td>
+<td><span class="status-pill {% if c.status == 'PUBLISHED' %}pill-green{% elif c.status == 'REVIEW' %}pill-blue{% endif %}">{{ c.get_status_display }}</span></td>
+<td class="text-end text-nowrap">{% if c.status == 'PUBLISHED' %}{% rc_whatsapp c as wa %}<a class="btn btn-sm" style="background:#25d366;color:#fff" target="_blank" rel="noopener" href="{{ wa }}" title="Send to parent on WhatsApp">WhatsApp</a> {% endif %}<a class="btn btn-soft btn-sm" href="{% url 'report_card_edit' c.pk %}">Open</a></td></tr>
+{% empty %}<tr><td colspan="6" class="es-empty">No report cards here yet. Generate them for a class using the panel on the right.</td></tr>{% endfor %}</tbody>
+</table></div></form>
+</div>
+<div class="col-xl-4">
+{% if can_edit %}<form method="post" action="{% url 'report_card_generate' %}" class="es-card mb-3">{% csrf_token %}
+<div class="es-card-head"><h2>Generate report cards</h2><p>Creates a draft card for every active learner. Existing cards are kept.</p></div>
+<div class="es-card-body d-grid gap-2">
+<select name="term" class="form-select" required>{% for t in terms %}<option value="{{ t.pk }}" {% if term and t.pk == term.pk %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+<select name="class_level" class="form-select" required><option value="">Class…</option>{% for l in levels %}<option value="{{ l.pk }}" {% if level and l.pk == level.pk %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+<select name="stream" class="form-select"><option value="">All streams in the class</option>{% for s in streams %}<option value="{{ s.pk }}" {% if stream and s.pk == stream.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button class="btn btn-primary">Generate</button></div></form>{% endif %}
+<div class="es-card">
+<div class="es-card-head"><h2>Class teachers</h2><p>Shown on the card and signature block.</p></div>
+<div class="es-card-body">
+{% for ct in class_teachers %}<div class="es-row"><span>{{ ct.stream }}</span><strong>{{ ct.teacher.full_name }}</strong></div>{% empty %}<div class="muted small">None assigned yet.</div>{% endfor %}
+{% if can_manage_academic %}<form method="post" action="{% url 'class_teacher_assign' %}" class="d-grid gap-2 mt-3">{% csrf_token %}{{ class_teacher_form.stream }}{{ class_teacher_form.teacher }}<button class="btn btn-soft btn-sm">Assign class teacher</button></form>{% endif %}
+</div></div>
+</div></div>
+{% endblock %}

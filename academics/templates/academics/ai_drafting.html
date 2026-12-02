@@ -1,0 +1,29 @@
+{% extends "school/base.html" %}
+{% block title %}AI drafting · ElimuSuite{% endblock %}{% block topbar_title %}AI drafting{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">School</div><h1 class="es-h1">AI drafting</h1>
+<p class="muted mb-0">Draft questions, lesson plans and remarks. Always check drafts before using them — you remain responsible for the content.</p></div></div>
+{% if not configured %}<div class="es-callout warn"><svg class="es-ico mt-1"><use href="#i-alert"/></svg><div><strong>AI is not configured on this server.</strong> Add <code>AI_API_KEY</code> (and optionally <code>AI_PROVIDER</code>, <code>AI_MODEL</code>) to the .env file, then restart.</div></div>{% endif %}
+<div class="row g-3"><div class="col-lg-5">
+<form method="post" class="es-card">{% csrf_token %}<div class="es-card-body d-grid gap-2">
+<label class="form-label mb-0">What do you need?</label>
+<select class="form-select" name="purpose" id="purpose"><option value="questions" {% if purpose == 'questions' %}selected{% endif %}>Exam questions (JSON)</option><option value="lesson_plan" {% if purpose == 'lesson_plan' %}selected{% endif %}>Lesson plan</option><option value="remark" {% if purpose == 'remark' %}selected{% endif %}>Report card remark</option></select>
+<div id="qFields" class="d-grid gap-2">
+<select class="form-select" name="subject">{% for s in subjects %}<option {% if post.subject == s.name %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+<select class="form-select" name="class_name">{% for l in levels %}<option {% if post.class_name == l.name %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+<input class="form-control" name="topic" placeholder="Topic / learning outcome" value="{{ post.topic|default:'' }}">
+<div class="row g-2"><div class="col-4"><input class="form-control" type="number" name="count" value="{{ post.count|default:5 }}" min="1" max="20"></div><div class="col-8"><select class="form-select" name="difficulty"><option>easy</option><option selected>medium</option><option>hard</option></select></div></div>
+<select class="form-select" name="kinds"><option value="SINGLE">Multiple choice</option><option value="SINGLE, TRUE_FALSE, SHORT, NUMBER">Mixed short items</option><option value="SINGLE, MULTI, ESSAY">Mixed incl. essay</option></select>
+</div>
+<textarea id="pField" class="form-control" name="prompt" rows="6" placeholder="Describe the lesson (class, learning area, sub-strand, duration) or the learner (strengths, areas to improve)">{{ post.prompt|default:'' }}</textarea>
+<button class="btn btn-primary d-flex align-items-center justify-content-center gap-2" {% if not configured %}disabled{% endif %}><svg class="es-ico"><use href="#i-sparkles"/></svg>Draft</button></div></form>
+{% if recent %}<div class="es-card mt-3"><div class="es-card-head"><h2>Your recent drafts</h2></div><div class="es-card-body small">{% for r in recent %}<div class="es-row"><span>{{ r.get_purpose_display|default:r.purpose }} · {{ r.prompt|truncatechars:40 }}</span><span class="muted">{{ r.created_at|date:"j M H:i" }}</span></div>{% endfor %}</div></div>{% endif %}
+</div><div class="col-lg-7">
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if result %}<div class="es-card"><div class="es-card-head d-flex justify-content-between"><h2>Draft</h2><button class="btn btn-soft btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('draftOut').value)">Copy</button></div>
+<div class="es-card-body"><textarea id="draftOut" class="form-control es-code" readonly>{{ result }}</textarea>
+{% if purpose == 'questions' %}<p class="small muted mt-2 mb-0">To use these questions, open an online exam → JSON Editor → paste → Import.</p>{% endif %}</div></div>
+{% else %}<div class="es-card es-empty">Your draft will appear here.</div>{% endif %}
+</div></div>
+{% endblock %}
+{% block extra_js %}<script>(function(){var p=document.getElementById('purpose'),q=document.getElementById('qFields'),t=document.getElementById('pField');function f(){var isQ=p.value==='questions';q.style.display=isQ?'':'none';t.style.display=isQ?'none':''}p.addEventListener('change',f);f();})();</script>{% endblock %}

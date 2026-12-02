@@ -1,0 +1,1 @@
+{% load humanize_es %}{% for g in groups %}<tr><td class="ps-4">{{ g.label }}</td><td class="n">{{ g.cur|money }}</td><td class="n">{{ g.pri|money }}</td></tr>{% if detail %}{% for a in g.accounts %}<tr class="acc"><td class="ps-5">{{ a.label }}</td><td class="n">{{ a.cur|money }}</td><td class="n">{{ a.pri|money }}</td></tr>{% endfor %}{% endif %}{% endfor %}

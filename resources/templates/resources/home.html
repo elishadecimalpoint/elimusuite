@@ -1,0 +1,58 @@
+{% extends "resources/base.html" %}
+{% block title %}{{ lib.library_name }} · Exams, notes, schemes & past papers{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → ElimuSuite Repository</div>{% endblock %}
+{% block content %}
+<section class="lb-card lb-hero mb-3">
+  <div><div class="lb-kicker">ElimuSuite Repository · CBC · CBE · 8-4-4</div><h1 class="lb-h1">What do you need for your next lesson or exam?</h1>
+  <p class="lb-sub mb-3">Choose a resource below, then your grade or form. {{ total }} collection{{ total|pluralize }} and {{ file_total }} file{{ file_total|pluralize }} so far.</p>
+  <div class="lb-chips">{% for t in find|slice:":6" %}<a class="lb-chip" href="{% url 'resource_type' t.code %}">{{ t.name }} →</a>{% endfor %}</div></div>
+  {% if acc.member %}<div class="lb-offer"><div class="fw-bold">You have full access</div>
+    <div class="small mt-1">{% if acc.admin %}Platform administrator{% elif acc.staff_school %}Free for {{ acc.staff_school.name }} teachers{% elif acc.free_member %}Free member access{% elif acc.membership %}{{ acc.membership.plan.name|default:'Membership' }} · until {{ acc.membership.expires_at|date:"j M Y, H:i" }}{% else %}School licence · until {{ acc.licence.expires_on|date:"j M Y" }}{% endif %}</div>
+    <a class="lb-btn lb-btn-navy mt-3" href="{% url 'resource_account' %}">My account →</a></div>
+  {% elif lib.free_membership %}<div class="lb-offer"><div class="fw-bold">Free for members</div><div class="small">Exams, notes, mocks & teaching resources.</div>
+    <div class="d-flex align-items-end justify-content-between mt-2"><div><span class="price">FREE</span></div><a class="lb-btn lb-btn-navy" href="{% url 'resource_join' %}">Create free account →</a></div>
+    <ul class="lb-ticks"><li>✓ No payment</li><li>✓ Every collection</li><li>✓ Phone or computer</li></ul></div>
+  {% else %}<div class="lb-offer"><div class="fw-bold">Get full access to the ElimuSuite Repository</div><div class="small">Exams, notes, mocks & teaching resources.</div>
+    <div class="d-flex align-items-end justify-content-between mt-2"><div><span class="small">From</span> <span class="price">KSh {{ plans.0.price|floatformat:"0g" }}</span></div><a class="lb-btn lb-btn-navy" href="{% url 'resource_join' %}">Get access →</a></div>
+    <ul class="lb-ticks"><li>✓ Instant access</li><li>✓ Automatic login</li><li>✓ M-Pesa</li></ul></div>{% endif %}
+</section>
+
+{% if school_collections %}<section class="lb-card lb-card-b mb-3"><div class="d-flex justify-content-between"><h2 class="lb-h2">From your school</h2>{% if can_manage %}<a href="{% url 'resource_manage_new' %}?scope=school">+ Upload</a>{% endif %}</div>
+<div class="lb-chips mt-2">{% for c in school_collections %}<a class="lb-chip" href="{{ c.get_absolute_url }}"><span class="lb-badge sch">School</span> {{ c.title }}</a>{% endfor %}</div></section>{% endif %}
+
+{% if popular %}<h2 class="lb-h2 mt-4 mb-2">Popular resource collections</h2>
+<div class="lb-tiles mb-3">{% for c in popular %}<a class="lb-tile t-{{ c.rtype }}" href="{{ c.get_absolute_url }}"><b>{{ c.title|truncatechars:42 }} →</b><span>{{ c.type_info.short }} · {{ c.level_label }}</span></a>{% endfor %}</div>{% endif %}
+
+{% if recent %}<section class="lb-card lb-card-b lb-recent mb-4"><div class="fw-semibold mb-1">Recently added / updated</div>
+{% for c in recent %}<a href="{{ c.get_absolute_url }}">{{ c.title }}</a>{% endfor %}</section>{% endif %}
+
+<div class="d-flex justify-content-between align-items-end mb-2"><h2 class="lb-h2 mb-0">Find your resource</h2><a href="#levels" class="small">All resources & previous years ↓</a></div>
+<div class="lb-grid3 mb-4">
+{% for t in find %}<section class="lb-card lb-card-b"><h3 class="lb-h2" style="font-size:17px">{{ t.name }} {{ t.year }}</h3><p class="small lb-sub mb-2">{{ t.blurb }}</p>
+<ul class="lb-list">{% for l in t.levels %}<li><a href="{% url 'resource_level_type' l.code t.code %}"><span>{{ l.label }} {{ t.name }}</span><span class="lb-count">{{ l.n }}</span></a></li>{% endfor %}</ul>
+<a class="small d-inline-block mt-2" href="{% url 'resource_type' t.code %}">Browse all {{ t.name|lower }} →</a></section>
+{% empty %}<div class="lb-card lb-card-b">No collections yet.{% if can_manage %} <a href="{% url 'resource_manage_new' %}">Add the first one</a>.{% endif %}</div>{% endfor %}
+</div>
+
+<section id="levels" class="mb-4"><h2 class="lb-h2">Complete resource directory</h2><p class="small lb-sub">Open your school level for every collection, then previous years and archives.</p>
+<div class="lb-chips mb-3">{% for g in directory %}<a class="lb-chip" href="#lv-{{ g.code }}">{{ g.label }}</a>{% endfor %}</div>
+<div class="lb-acc">{% for g in directory %}<details id="lv-{{ g.code }}" {% if forloop.first %}open{% endif %}><summary>{{ g.label }} — all resources <span class="lb-count ms-auto me-2">{{ g.total }}</span></summary><div class="inner">
+<div class="lb-grid3">{% for l in g.levels %}<div><div class="fw-semibold mb-1"><a href="{% url 'resource_level' l.code %}">{{ l.label }}</a></div><ul class="lb-list">{% for c in l.collections %}<li><a href="{{ c.get_absolute_url }}"><span>{{ c.title }}</span>{% if c.access == 'FREE' and not c.school_id %}<span class="lb-badge free">Free</span>{% endif %}</a></li>{% endfor %}</ul></div>{% endfor %}</div>
+{% if g.archives %}<div class="mt-3"><div class="fw-semibold">Previous years & resource archives</div>{% for year, cols in g.archives %}<details class="mt-2"><summary>{{ year }} resources · {{ cols|length }} collection{{ cols|length|pluralize }}</summary><div class="inner"><ul class="lb-list">{% for c in cols %}<li><a href="{{ c.get_absolute_url }}">{{ c.title }}</a></li>{% endfor %}</ul></div></details>{% endfor %}</div>{% endif %}
+</div></details>{% endfor %}</div>
+<p class="small lb-sub mt-2">Member collections need an active membership. {% if not user.is_authenticated %}<a href="{% url 'login' %}?next={% url 'resource_home' %}">Already a member? Log in.</a>{% endif %}</p></section>
+
+{% if not acc.member and not lib.free_membership %}{% include "resources/_plans.html" %}{% endif %}
+
+<section class="mt-4"><h2 class="lb-h2">Help with resources & access</h2>
+<div class="lb-acc mt-2">
+{% if lib.free_membership %}<details><summary>Is it free?</summary><div class="inner">Yes. Every collection is free for members: <a href="{% url 'resource_join' %}">create a free account</a> (or log in with your school account) and download anything.</div></details>{% endif %}
+<details><summary>Do I need membership to download?</summary><div class="inner">Collections marked <span class="lb-badge free">Free</span> download for everyone. Member collections need you to log in with an active membership, or to belong to a school with a library licence.</div></details>
+{% if not lib.free_membership %}<details><summary>How do I pay?</summary><div class="inner">Choose a plan, enter your M-Pesa number and confirm the prompt on your phone with your PIN. Access starts as soon as M-Pesa confirms.</div></details>{% endif %}
+<details><summary>How do I renew or recover my login?</summary><div class="inner">Log in and choose <a href="{% url 'resource_join' %}">Renew</a>: the new period is added to the end of your current one. Forgot your password? Use <a href="{% url 'resource_recover' %}">recovery</a> with the phone number and M-Pesa code of your payment.</div></details>
+<details><summary>Are resources free for teachers?</summary><div class="inner">Yes. Teachers registered by their school on ElimuSuite (by the principal, deputy principal, DOS, examination officer or school administrator) log in with their school account and download every collection free.</div></details>
+<details><summary>Can my whole school get access?</summary><div class="inner">Yes. A school licence gives every teacher, learner and parent in the school member access. {% if lib.whatsapp_link %}<a href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">Ask us on WhatsApp</a>.{% endif %}</div></details>
+</div>
+{% if lib.whatsapp_link %}<div class="lb-card lb-card-b d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3"><div><div class="fw-semibold">Need help finding a collection?</div><div class="small lb-sub">Tell us your grade or form and the resource you need.</div></div><a class="lb-btn lb-btn-navy" href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">WhatsApp: {{ lib.whatsapp }}</a></div>{% endif %}
+</section>
+{% endblock %}

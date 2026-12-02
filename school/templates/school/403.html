@@ -1,0 +1,9 @@
+{% extends "school/base.html" %}
+{% block title %}No access · ElimuSuite{% endblock %}{% block topbar_title %}No access{% endblock %}
+{% block content %}
+<div class="es-card" style="max-width:560px;margin:40px auto"><div class="es-card-body p-4">
+<h1 class="es-h1 mb-2"><svg class="es-ico" style="width:26px;height:26px"><use href="#i-shield"/></svg>You do not have permission to access this ElimuSuite function.</h1>
+<p class="muted">Your role does not include <strong>{{ permission }}</strong>. Ask your school administrator to review your assigned role.</p>
+<a class="btn btn-soft" href="{% url 'dashboard' %}">Back to home</a></div></div>
+{% endblock %}
+{% block public_content %}<p style="padding:40px">You do not have permission to access this ElimuSuite function.</p>{% endblock %}

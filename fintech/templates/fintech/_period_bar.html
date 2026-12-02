@@ -1,0 +1,8 @@
+<form method="get" class="es-card es-card-body es-filters mb-3 no-print">
+<input type="hidden" name="tab" value="{{ tab }}">
+<div><label class="form-label">Financial period</label><select name="period" class="form-select" onchange="this.form.submit()"><option value="">Custom dates</option>{% for p in periods %}<option value="{{ p.pk }}" {% if period and p.pk == period.pk %}selected{% endif %}>{{ p.name }}{% if p.is_closed %} (closed){% endif %}</option>{% endfor %}</select></div>
+<div><label class="form-label">From</label><input type="date" name="start" value="{{ start|date:'Y-m-d' }}" class="form-control"></div>
+<div><label class="form-label">To</label><input type="date" name="end" value="{{ end|date:'Y-m-d' }}" class="form-control"></div>
+<div><label class="form-label">Budget (IPSAS 24)</label><select name="budget" class="form-select"><option value="">Auto</option>{% for b in budgets %}<option value="{{ b.pk }}" {% if budget and b.pk == budget.pk %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+<div class="d-flex gap-2"><button class="btn btn-soft">Update</button><a class="btn btn-soft" href="?{{ request.GET.urlencode }}&export=xlsx">Excel</a><button type="button" class="btn btn-soft" onclick="window.print()">Print</button></div>
+</form>

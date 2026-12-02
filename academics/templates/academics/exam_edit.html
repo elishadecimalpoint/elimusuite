@@ -1,0 +1,127 @@
+{% extends "school/base.html" %}
+{% block title %}{% if exam %}{{ exam.title }}{% else %}New online exam{% endif %} · ElimuSuite{% endblock %}
+{% block topbar_title %}Online exams{% endblock %}
+{% block content %}
+<form method="post" id="examForm" action="{% if exam %}{% url 'exam_edit' exam.pk %}{% else %}{% url 'exam_create' %}{% endif %}">{% csrf_token %}
+<input type="hidden" name="form" value="exam">
+<div class="row g-2 align-items-end">
+  <div class="col-lg"><label class="form-label">Title *</label>{{ form.title }}{{ form.title.errors }}</div>
+  <div class="col-lg-2 col-sm-4"><label class="form-label">Class *</label>{{ form.class_level }}{{ form.class_level.errors }}</div>
+  <div class="col-lg-2 col-sm-4"><label class="form-label">Learning area *</label>{{ form.subject }}{{ form.subject.errors }}</div>
+  <div class="col-lg-auto col-sm-4"><label class="form-label">Time allowed</label>
+    <div class="input-group"><button type="button" class="btn btn-soft" onclick="var t=document.getElementById('id_time_allowed');t.value=Math.max(1,(+t.value||0)-5)"><svg class="es-ico"><use href="#i-minus"/></svg></button>
+    {{ form.time_allowed }}<span class="input-group-text">min</span><button type="button" class="btn btn-soft" onclick="var t=document.getElementById('id_time_allowed');t.value=(+t.value||0)+5"><svg class="es-ico"><use href="#i-plus"/></svg></button></div></div>
+  <div class="col-lg-auto d-flex gap-2">
+    {% if exam and ai_enabled %}<button type="button" class="btn btn-soft text-nowrap d-flex align-items-center justify-content-center gap-1" data-bs-toggle="modal" data-bs-target="#aiModal"><svg class="es-ico"><use href="#i-sparkles"/></svg>Draft questions</button>{% endif %}
+    <button class="btn btn-primary text-nowrap">Save exam</button></div>
+</div>
+<div class="form-check form-switch d-flex align-items-center gap-2 mt-3 ps-0">
+  <input type="checkbox" role="switch" class="form-check-input es-switch m-0" name="is_practice" id="id_is_practice" form="examForm" {% if form.is_practice.value %}checked{% endif %}>
+  <label for="id_is_practice"><strong>Practice exam.</strong> Learners can sit it again and again for revision, and see their score.</label>
+</div>
+<p class="muted small mt-2 mb-0">Give a question a correct answer and it marks itself; leave it empty to mark it yourself. Marks and the learning outcome are under "Settings".</p>
+{% if form.non_field_errors %}<div class="alert alert-danger mt-2">{{ form.non_field_errors }}</div>{% endif %}
+</form>
+
+<ul class="nav nav-tabs mt-3" role="tablist">
+  <li class="nav-item"><a class="nav-link {% if tab == 'designer' %}active{% endif %}" data-bs-toggle="tab" href="#t-designer">Designer</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'preview' %}active{% endif %}" data-bs-toggle="tab" href="#t-preview">Preview</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'settings' %}active{% endif %}" data-bs-toggle="tab" href="#t-settings">Settings</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'json' %}active{% endif %}" data-bs-toggle="tab" href="#t-json">JSON Editor</a></li>
+  {% if exam %}<li class="nav-item ms-auto d-flex align-items-center gap-2">
+    <span class="status-pill {% if exam.status == 'OPEN' %}pill-green{% elif exam.status == 'CLOSED' %}pill-red{% endif %}">{{ exam.get_status_display }}</span>
+    <a class="btn btn-soft btn-sm" href="{% url 'exam_results' exam.pk %}">Results</a>
+    {% if exam.status != 'OPEN' %}<button class="btn btn-primary btn-sm" form="statusForm" name="status" value="OPEN">Open to learners</button>{% else %}<button class="btn btn-soft btn-sm" form="statusForm" name="status" value="CLOSED">Close</button>{% endif %}
+  </li>{% endif %}
+</ul>
+<div class="tab-content pt-3">
+  <div class="tab-pane fade {% if tab == 'settings' %}show active{% endif %}" id="t-settings">
+    <div class="es-card es-card-body row g-3">
+      <div class="col-md-4"><label class="form-label">Stream (optional)</label>{{ form.stream }}{{ form.stream.errors }}</div>
+      <div class="col-md-4"><label class="form-label">Term</label>{{ form.term }}</div>
+      <div class="col-md-4"><label class="form-label">Copy final scores into assessment</label>{{ form.linked_examination }}{{ form.linked_examination.errors }}<div class="form-text">Official (non-practice) exams only. Scores are scaled to the assessment's maximum.</div></div>
+      <div class="col-md-6"><label class="form-label">Learning outcome</label>{{ form.learning_outcome }}</div>
+      <div class="col-md-3"><label class="form-label">Opens</label>{{ form.opens_at }}</div>
+      <div class="col-md-3"><label class="form-label">Closes</label>{{ form.closes_at }}{{ form.closes_at.errors }}</div>
+      <div class="col-12"><label class="form-label">Instructions to learners</label>{{ form.instructions }}</div>
+      <div class="col-md-6"><div class="form-check">{{ form.shuffle_questions }} <label class="form-check-label" for="id_shuffle_questions">Shuffle question order for each learner</label></div></div>
+      <div class="col-md-6"><div class="form-check">{{ form.show_answers_after }} <label class="form-check-label" for="id_show_answers_after">Show correct answers after submission</label></div></div>
+      <div class="col-12 text-end"><button class="btn btn-primary" form="examForm">Save settings</button></div>
+    </div>
+  </div>
+{% if exam %}<form method="post" id="statusForm" action="{% url 'exam_status' exam.pk %}">{% csrf_token %}</form>{% endif %}
+
+  <div class="tab-pane fade {% if tab == 'designer' %}show active{% endif %}" id="t-designer">
+    {% if not exam %}<div class="es-card es-empty">Save the exam first, then add questions here.</div>{% else %}
+    <div class="row g-3">
+      <div class="col-lg-7">
+        {% for q in questions %}
+        <div class="es-card mb-2 {% if edit_q and edit_q.pk == q.pk %}border-success{% endif %}"><div class="es-card-body d-flex gap-3">
+          <div class="muted">{{ q.order }}.</div>
+          <div class="flex-grow-1"><div class="fw-semibold" style="white-space:pre-line">{{ q.text }}</div>
+            <div class="small muted mt-1">{{ q.get_kind_display }} · {{ q.marks|floatformat:"-2" }} mark{{ q.marks|pluralize }} · {% if q.self_marking %}<span class="text-success">marks itself</span>{% else %}teacher marks{% endif %}</div>
+            {% if q.options %}<ol class="small mb-0 mt-1">{% for o in q.options %}<li {% if forloop.counter0 in q.correct %}class="fw-semibold text-success"{% endif %}>{{ o }}</li>{% endfor %}</ol>{% endif %}</div>
+          <div class="d-flex gap-1 align-items-start">
+            <a class="es-iconbtn" title="Edit" href="?tab=designer&q={{ q.pk }}"><svg class="es-ico"><use href="#i-pen"/></svg></a>
+            <form method="post" action="{% url 'question_action' exam.pk q.pk 'up' %}">{% csrf_token %}<button class="es-iconbtn" title="Move up"><svg class="es-ico"><use href="#i-up"/></svg></button></form>
+            <form method="post" action="{% url 'question_action' exam.pk q.pk 'down' %}">{% csrf_token %}<button class="es-iconbtn" title="Move down"><svg class="es-ico"><use href="#i-down"/></svg></button></form>
+            <form method="post" action="{% url 'question_action' exam.pk q.pk 'delete' %}" onsubmit="return confirm('Delete this question?')">{% csrf_token %}<button class="es-iconbtn" title="Delete"><svg class="es-ico"><use href="#i-trash"/></svg></button></form>
+          </div></div></div>
+        {% empty %}<div class="es-card es-empty">No questions yet. Add one on the right, import JSON, or use Draft questions.</div>{% endfor %}
+        {% if questions %}<div class="small muted mt-2">Total: {{ exam.total_marks|floatformat:"-2" }} marks · {{ questions|length }} question{{ questions|length|pluralize }}</div>{% endif %}
+      </div>
+      <div class="col-lg-5">
+        <form method="post" class="es-card position-sticky" style="top:80px" action="{% if edit_q %}{% url 'question_save' exam.pk edit_q.pk %}{% else %}{% url 'question_create' exam.pk %}{% endif %}">{% csrf_token %}
+          <div class="es-card-head"><h2>{% if edit_q %}Edit question {{ edit_q.order }}{% else %}Add a question{% endif %}</h2></div>
+          <div class="es-card-body d-grid gap-2">
+            <div><label class="form-label">Type</label>{{ qform.kind }}</div>
+            <div><label class="form-label">Question</label>{{ qform.text }}</div>
+            <div id="optWrap"><label class="form-label">{{ qform.options_text.label }}</label>{{ qform.options_text }}</div>
+            <div><label class="form-label">{{ qform.correct_text.label }}</label>{{ qform.correct_text }}<div class="form-text">{{ qform.correct_text.help_text }}</div></div>
+            <div class="row g-2"><div class="col-4"><label class="form-label">Marks</label>{{ qform.marks }}</div><div class="col-8"><label class="form-label">Explanation (shown after)</label>{{ qform.explanation }}</div></div>
+            <div class="d-flex justify-content-end gap-2">{% if edit_q %}<a class="btn btn-soft" href="?tab=designer">Cancel</a>{% endif %}<button class="btn btn-primary">{% if edit_q %}Save question{% else %}Add question{% endif %}</button></div>
+          </div>
+        </form>
+      </div>
+    </div>{% endif %}
+  </div>
+
+  <div class="tab-pane fade {% if tab == 'preview' %}show active{% endif %}" id="t-preview">
+    {% if exam and preview_items %}
+    <form id="previewForm" onsubmit="return false">
+      {% with items=preview_items %}{% include "academics/_exam_stepper.html" %}{% endwith %}
+      {% for item in preview_items %}{% include "academics/_question_input.html" %}{% endfor %}
+      <div class="es-qcard border-0 bg-transparent p-0 mt-3 d-flex gap-2"><button class="btn btn-soft px-4" data-prev>Previous</button><button class="btn btn-soft px-4" data-next>Next</button><button class="btn btn-primary px-4" data-submit disabled title="Preview only">Submit</button></div>
+    </form>
+    {% with form_id='previewForm' autosave=False %}{% include "academics/_exam_nav_js.html" %}{% endwith %}
+    {% else %}<div class="es-card es-empty">Add questions to preview the exam as learners will see it.</div>{% endif %}
+  </div>
+
+  <div class="tab-pane fade {% if tab == 'json' %}show active{% endif %}" id="t-json">
+    {% if exam %}
+    <form method="post" action="{% url 'exam_json_import' exam.pk %}" class="es-card">{% csrf_token %}
+      <div class="es-card-head"><h2>{% if ai_draft %}AI draft — review before importing{% else %}Questions as JSON{% endif %}</h2>
+      <p>{% if ai_draft %}Check every question and correct answer. Nothing is saved until you import.{% else %}Copy this to reuse questions in another exam, or paste JSON to import.{% endif %}</p></div>
+      <div class="es-card-body"><textarea name="json" class="form-control es-code" spellcheck="false">{{ json_text }}</textarea></div>
+      <div class="es-card-body border-top d-flex gap-2 justify-content-end align-items-center">
+        <select name="mode" class="form-select w-auto"><option value="append">Append to existing questions</option><option value="replace">Replace all questions</option></select>
+        <button class="btn btn-primary">Import</button></div>
+    </form>{% else %}<div class="es-card es-empty">Save the exam first.</div>{% endif %}
+  </div>
+</div>
+
+{% if exam and ai_enabled %}
+<div class="modal fade" id="aiModal" tabindex="-1"><div class="modal-dialog"><form method="post" action="{% url 'exam_ai_draft' exam.pk %}" class="modal-content">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Draft questions with AI</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body d-grid gap-2">
+    <label class="form-label mb-0">Topic or learning outcome</label><input class="form-control" name="topic" value="{{ exam.learning_outcome|default:exam.title }}">
+    <div class="row g-2"><div class="col-4"><label class="form-label">How many</label><input class="form-control" type="number" name="count" value="5" min="1" max="20"></div>
+    <div class="col-8"><label class="form-label">Types</label><select class="form-select" name="kinds"><option value="SINGLE">Multiple choice</option><option value="SINGLE, TRUE_FALSE, SHORT">Mixed short items</option><option value="SINGLE, MULTI, NUMBER, ESSAY">Mixed incl. essay</option></select></div></div>
+    <p class="small muted mb-0">The draft opens in the JSON tab for you to check before anything is saved.</p>
+  </div>
+  <div class="modal-footer"><button class="btn btn-primary">Draft</button></div></form></div></div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}<script>
+(function(){var k=document.getElementById('id_kind'),w=document.getElementById('optWrap');if(!k||!w)return;function f(){w.style.display=(k.value==='SINGLE'||k.value==='MULTI')?'':'none'}k.addEventListener('change',f);f();})();
+</script>{% endblock %}

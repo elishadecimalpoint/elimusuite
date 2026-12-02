@@ -1,0 +1,14 @@
+{% extends "school/base.html" %}
+{% block title %}Admissions · ElimuSuite{% endblock %}{% block topbar_title %}Admissions{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Admissions</h1>
+<p class="muted mb-0">Share the online form: <code>{{ public_url }}</code> <button class="btn btn-soft btn-sm ms-1" onclick="navigator.clipboard.writeText('{{ public_url }}')">Copy link</button></p></div>
+<a class="btn btn-primary d-flex align-items-center gap-2" href="{% url 'admission_create' %}"><svg class="es-ico"><use href="#i-plus"/></svg>Record application</a></div>
+<ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link {% if not status %}active{% endif %}" href="?">All</a></li>{% for code, label in statuses %}<li class="nav-item"><a class="nav-link {% if status == code %}active{% endif %}" href="?status={{ code }}">{{ label }}</a></li>{% endfor %}</ul>
+<form class="mb-3" method="get"><input type="hidden" name="status" value="{{ status }}"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name, reference or phone" style="max-width:360px"></form>
+<div class="es-card"><div class="table-responsive"><table class="table table-hover align-middle">
+<thead><tr><th>Reference</th><th>Applicant</th><th>Class</th><th>Parent</th><th>Received</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for a in apps %}<tr><td class="text-nowrap">{{ a.reference }}</td><td class="fw-semibold">{{ a.full_name }}</td><td>{{ a.class_applied }}</td><td>{{ a.guardian_name }}<div class="small muted">{{ a.guardian_phone }}</div></td><td>{{ a.created_at|date:"j M" }}<div class="small muted">{{ a.get_source_display }}</div></td>
+<td><span class="status-pill {% if a.status == 'ENROLLED' %}pill-green{% elif a.status == 'OFFERED' or a.status == 'INTERVIEW' %}pill-blue{% elif a.status == 'NEW' %}pill-amber{% elif a.status == 'REJECTED' %}pill-red{% endif %}">{{ a.get_status_display }}</span></td>
+<td class="text-end"><a class="btn btn-soft btn-sm" href="{% url 'admission_detail' a.pk %}">Open</a></td></tr>{% empty %}<tr><td colspan="7" class="es-empty">No applications.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

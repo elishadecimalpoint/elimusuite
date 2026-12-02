@@ -1,0 +1,51 @@
+{% extends 'school/base.html' %}{% block title %}Timetable manager | ElimuSuite{% endblock %}{% block topbar_title %}Timetable manager{% endblock %}{% block breadcrumb %}Management / Timetable{% endblock %}
+{% block content %}<div class="mb-4"><h1 class="page-title">Timetable management</h1><p class="page-subtitle">Save a lesson only when the teacher, room and class/stream are free for the selected period.</p></div>
+<section class="panel mb-4"><h2 class="section-title">{% if editing %}Edit lesson{% else %}Add a lesson{% endif %}</h2><form method="post" novalidate>{% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}<div class="row g-3">{% for field in form %}<div class="col-md-6"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>{% endfor %}</div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary">{% if editing %}Save changes{% else %}Create lesson{% endif %}</button>{% if editing %}<a class="btn btn-light border" href="{% url 'timetable_manage' %}">Cancel edit</a>{% endif %}</div></form></section>
+<section class="panel"><div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h2 class="section-title mb-0">Scheduled lessons</h2><form method="get" class="d-flex gap-2"><select class="form-select" name="class"><option value="">All classes</option>{% for c in classes %}<option value="{{ c.pk }}" {% if selected_class == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select><button class="btn btn-light border">Filter</button></form></div><div class="table-responsive"><table class="table"><thead><tr><th>Day</th><th>Time</th><th>Class / stream</th><th>Subject</th><th>Teacher</th><th>Room</th><th>Actions</th></tr></thead><tbody>{% for lesson in lessons %}<tr><td>{{ lesson.get_day_display }}</td><td class="fw-bold">{{ lesson.start_time|time:'H:i' }}–{{ lesson.end_time|time:'H:i' }}</td><td>{{ lesson.class_level.name }}{% if lesson.stream %} / {{ lesson.stream.name }}{% endif %}</td><td>{{ lesson.subject.name }}</td><td>{{ lesson.teacher.full_name }}</td><td>{{ lesson.room|default:'—' }}</td><td><div class="d-flex gap-1"><a class="btn btn-sm btn-soft" href="{% url 'timetable_edit' lesson.pk %}">Edit</a><form method="post" action="{% url 'timetable_delete' lesson.pk %}">{% csrf_token %}<button class="btn btn-sm btn-light border" onclick="return confirm('Delete this lesson?')">Delete</button></form></div></td></tr>{% empty %}<tr><td colspan="7" class="text-center muted py-4">No lessons have been scheduled.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+
+{% block extra_js %}<script>
+(function(){
+  const classField = document.getElementById('id_class_level');
+  const streamField = document.getElementById('id_stream');
+  const subjectField = document.getElementById('id_subject');
+  const streamsUrl = "{% url 'stream_options' %}";
+  const subjectsUrl = "{% url 'lesson_subject_options' %}";
+  if (!classField) return;
+  async function refreshChoices() {
+    const id = classField.value;
+    if (streamField) {
+      streamField.innerHTML = '<option value="">No stream / whole class</option>';
+      streamField.disabled = !id;
+    }
+    if (subjectField) {
+      subjectField.innerHTML = '<option value="">Select subject</option>';
+      subjectField.disabled = !id;
+    }
+    if (!id) return;
+    try {
+      const [streamResponse, subjectResponse] = await Promise.all([
+        fetch(streamsUrl + '?class_level=' + encodeURIComponent(id)),
+        fetch(subjectsUrl + '?class_level=' + encodeURIComponent(id))
+      ]);
+      if (!streamResponse.ok || !subjectResponse.ok) throw new Error('Could not load class options');
+      const streamData = await streamResponse.json();
+      const subjectData = await subjectResponse.json();
+      if (streamField) {
+        streamField.innerHTML = '<option value="">No stream / whole class</option>';
+        streamData.streams.forEach(function(item){ const o=document.createElement('option'); o.value=item.id; o.textContent=item.name; streamField.appendChild(o); });
+        streamField.disabled = false;
+      }
+      if (subjectField) {
+        subjectField.innerHTML = '<option value="">Select subject</option>';
+        subjectData.subjects.forEach(function(item){ const o=document.createElement('option'); o.value=item.id; o.textContent=item.name; subjectField.appendChild(o); });
+        subjectField.disabled = false;
+      }
+    } catch (e) {
+      if (streamField) { streamField.disabled = false; }
+      if (subjectField) { subjectField.disabled = false; }
+    }
+  }
+  classField.addEventListener('change', refreshChoices);
+  if (!classField.value) { if (streamField) streamField.disabled = true; if (subjectField) subjectField.disabled = true; }
+})();
+</script>{% endblock %}

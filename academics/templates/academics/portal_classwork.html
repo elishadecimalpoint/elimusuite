@@ -1,0 +1,10 @@
+{% extends "school/base.html" %}
+{% block title %}Class work · ElimuSuite{% endblock %}{% block topbar_title %}Class work{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">My portal</div><h1 class="es-h1">Class work</h1></div></div>
+<div class="es-card"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Work</th><th>Learning area</th>{% if not is_learner %}<th>Learner</th>{% endif %}<th>Due</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for r in rows %}<tr><td class="fw-semibold">{{ r.work.title }}<div class="small muted">{{ r.work.get_kind_display }}</div></td><td>{{ r.work.subject }}</td>{% if not is_learner %}<td>{{ r.student.first_name }}</td>{% endif %}<td>{{ r.work.due_date|date:"j M"|default:"—" }}</td>
+<td>{% if r.sub.score is not None and r.sub %}<span class="status-pill pill-green">{{ r.sub.score|floatformat:"-2" }}{% if r.work.max_marks %} / {{ r.work.max_marks|floatformat:"-2" }}{% endif %}</span>{% elif r.sub %}<span class="status-pill pill-blue">Handed in</span>{% else %}<span class="status-pill">Not handed in</span>{% endif %}</td>
+<td class="text-end">{% if is_learner %}<a class="btn btn-soft btn-sm" href="{% url 'portal_classwork_submit' r.work.pk %}">Open</a>{% elif r.work.attachment %}<a class="btn btn-soft btn-sm" href="{% url 'classwork_file' r.work.pk %}">Attachment</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="es-empty">No class work yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

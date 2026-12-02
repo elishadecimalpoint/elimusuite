@@ -1,0 +1,17 @@
+<div class="es-qcard es-q" data-index="{{ forloop.counter0 }}" {% if not forloop.first %}style="display:none"{% endif %}>
+  <input type="hidden" name="seen_{{ item.q.pk }}" value="1">
+  <div class="d-flex gap-2 mb-3"><span class="muted small pt-1">{{ forloop.counter }}.</span><div class="fw-semibold" style="font-size:15px;white-space:pre-line">{{ item.q.text }}</div>
+    <span class="ms-auto small muted text-nowrap">{{ item.q.marks|floatformat:"-2" }} mark{{ item.q.marks|pluralize }}</span></div>
+  {% if item.q.kind == 'SINGLE' or item.q.kind == 'TRUE_FALSE' %}
+    {% for opt in item.q.options %}<label class="es-option"><input type="radio" name="q_{{ item.q.pk }}" value="{{ forloop.counter0 }}" {% if item.saved == forloop.counter0 %}checked{% endif %}><span>{{ opt }}</span></label>{% endfor %}
+  {% elif item.q.kind == 'MULTI' %}
+    <div class="small muted mb-1">Select all that apply.</div>
+    {% for opt in item.q.options %}<label class="es-option"><input type="checkbox" name="q_{{ item.q.pk }}" value="{{ forloop.counter0 }}" {% if forloop.counter0 in item.saved %}checked{% endif %}><span>{{ opt }}</span></label>{% endfor %}
+  {% elif item.q.kind == 'NUMBER' %}
+    <input class="form-control" type="number" step="any" name="q_{{ item.q.pk }}" value="{{ item.saved|default_if_none:'' }}" style="max-width:240px">
+  {% elif item.q.kind == 'SHORT' %}
+    <input class="form-control" name="q_{{ item.q.pk }}" value="{{ item.saved|default_if_none:'' }}" maxlength="500">
+  {% else %}
+    <textarea class="form-control" name="q_{{ item.q.pk }}" rows="6" maxlength="5000">{{ item.saved|default_if_none:'' }}</textarea>
+  {% endif %}
+</div>

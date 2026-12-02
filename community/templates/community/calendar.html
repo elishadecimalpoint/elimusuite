@@ -1,0 +1,16 @@
+{% extends "school/base.html" %}
+{% block title %}Calendar · ElimuSuite{% endblock %}{% block topbar_title %}Calendar{% endblock %}
+{% block extra_head %}<style>.es-cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--es-line);border-left:1px solid var(--es-line)}.es-cal>div{border-right:1px solid var(--es-line);border-bottom:1px solid var(--es-line);min-height:96px;padding:6px;font-size:12px}.es-cal .hd{min-height:auto;font-weight:600;color:var(--es-muted);text-align:center}.es-cal .out{opacity:.4}.es-cal .today .num{background:var(--es-accent);color:#04261a;border-radius:6px;padding:0 6px}.es-ev{display:block;border-radius:5px;padding:1px 5px;margin-top:3px;background:var(--es-accent-soft);color:var(--es-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.es-ev.HOLIDAY{background:var(--es-warn-bg)}.es-ev.EXAM{background:var(--es-info-bg)}</style>{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">School</div><h1 class="es-h1">{{ first|date:"F Y" }}</h1></div>
+<div class="d-flex gap-2"><a class="btn btn-soft" href="?y={{ prev_m.year }}&m={{ prev_m.month }}">‹ {{ prev_m|date:"M" }}</a><a class="btn btn-soft" href="?">Today</a><a class="btn btn-soft" href="?y={{ next_m.year }}&m={{ next_m.month }}">{{ next_m|date:"M" }} ›</a></div></div>
+<div class="row g-3"><div class="{% if can_manage %}col-xl-9{% else %}col-12{% endif %}"><div class="es-card p-0 overflow-hidden"><div class="es-cal">
+{% for d in "MTWTFSS" %}<div class="hd">{{ d }}</div>{% endfor %}
+{% for week in weeks %}{% for day in week %}<div class="{% if not day.in_month %}out{% endif %} {% if day.today %}today{% endif %}"><span class="num">{{ day.date.day }}</span>
+{% for e in day.events %}<span class="es-ev {{ e.kind }}" title="{{ e.title }}{% if e.location %} · {{ e.location }}{% endif %}">{% if e.start_time %}{{ e.start_time|time:"H:i" }} {% endif %}{{ e.title }}</span>{% endfor %}</div>{% endfor %}{% endfor %}
+</div></div>
+<div class="es-card mt-3"><div class="es-card-head"><h2>Coming up</h2></div><div class="es-card-body">{% for e in upcoming %}<div class="es-row"><div><strong>{{ e.title }}</strong> <span class="small muted">{{ e.get_kind_display }} · {{ e.get_audience_display }}{% if e.location %} · {{ e.location }}{% endif %}</span></div>
+<div class="d-flex align-items-center gap-2"><span class="muted small text-nowrap">{{ e.start_date|date:"D j M" }}{% if e.end_date and e.end_date != e.start_date %} – {{ e.end_date|date:"j M" }}{% endif %}</span>{% if can_manage %}<form method="post" action="{% url 'event_delete' e.pk %}" onsubmit="return confirm('Delete event?')">{% csrf_token %}<button class="es-iconbtn"><svg class="es-ico"><use href="#i-trash"/></svg></button></form>{% endif %}</div></div>{% empty %}<div class="muted">No upcoming events.</div>{% endfor %}</div></div></div>
+{% if can_manage %}<div class="col-xl-3"><form method="post" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Add event</h2></div><div class="es-card-body d-grid gap-2">
+{% for field in form %}<div><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}<button class="btn btn-primary">Add event</button></div></form></div>{% endif %}</div>
+{% endblock %}

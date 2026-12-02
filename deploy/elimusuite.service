@@ -1,0 +1,16 @@
+# /etc/systemd/system/elimusuite.service   then: systemctl enable --now elimusuite
+[Unit]
+Description=ElimuSuite (gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=elimu
+Group=www-data
+WorkingDirectory=/srv/elimusuite
+EnvironmentFile=/srv/elimusuite/.env
+ExecStart=/srv/elimusuite/.venv/bin/gunicorn config.wsgi:application -c gunicorn.conf.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

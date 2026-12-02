@@ -1,0 +1,25 @@
+{% extends 'school/base.html' %}
+{% block title %}Register a School | ElimuSuite{% endblock %}
+{% block public_content %}
+<div class="login-page"><section class="login-layout" aria-label="Register your school">
+  <div class="login-brand-panel">
+    <div><div class="brand-row p-0"><span class="brand-mark">E</span><span class="brand">ElimuSuite</span></div><div class="brand-sub" style="margin-left:49px">ONE CONNECTED SCHOOL WORKSPACE</div></div>
+    <div class="my-4"><div class="welcome-kicker mb-3">FREE {{ trial_days }}-DAY TRIAL</div><h1>Run your real school on ElimuSuite — free for {{ trial_days }} days.</h1><p class="mt-3">This is not a demo. Register and you get every module unlocked straight away: learners, fees and M-Pesa, exams and analytics, timetable, payroll, transport, report cards and messages to parents. Everything you enter is your school's real data and stays when you subscribe.</p><div class="welcome-feature">No payment now. After the trial the school is paused until your subscription is confirmed — nothing is deleted. Your data is isolated from other schools.</div><div class="welcome-feature mt-2"><b>After the trial:</b> {{ price_text }}</div></div>
+    <div class="login-feature"><a class="link-light" href="{% url 'login' %}">Already registered? Sign in</a></div>
+  </div>
+  <div class="login-form-panel"><span class="tag mb-3">START FREE TRIAL</span><h2 class="login-card-title mb-2">Start your school's free trial</h2><p class="muted mb-4">Fields marked as required must be completed.</p>
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <form method="post" novalidate>{% csrf_token %}
+      <h3 class="h6 fw-bold mt-1">School details</h3>
+      {% for field in form %}{% if field.name in 'school_name categories school_code address phone school_email' %}
+        <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+      {% endif %}{% endfor %}
+      <h3 class="h6 fw-bold mt-4">First administrator</h3>
+      {% for field in form %}{% if field.name in 'username admin_name admin_email password1 password2' %}
+        <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+      {% endif %}{% endfor %}
+      <button class="btn btn-primary w-100 py-3" type="submit">Submit school registration →</button>
+    </form>
+  </div>
+</section></div>
+{% endblock %}

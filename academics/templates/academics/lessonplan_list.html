@@ -1,0 +1,14 @@
+{% extends "school/base.html" %}
+{% block title %}Lesson plans · ElimuSuite{% endblock %}{% block topbar_title %}Lesson plans{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Lesson plans</h1></div>
+{% if can_write %}<a class="btn btn-primary d-flex align-items-center gap-2" href="{% url 'lessonplan_create' %}"><svg class="es-ico"><use href="#i-plus"/></svg>New lesson plan</a>{% endif %}</div>
+{% if reviewer %}<ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link {% if scope == 'review' %}active{% endif %}" href="?scope=review">Awaiting review</a></li>
+<li class="nav-item"><a class="nav-link {% if scope == 'all' %}active{% endif %}" href="?scope=all">All plans</a></li>{% if me %}<li class="nav-item"><a class="nav-link {% if scope == 'mine' %}active{% endif %}" href="?scope=mine">My plans</a></li>{% endif %}</ul>{% endif %}
+<div class="es-card"><div class="table-responsive"><table class="table table-hover align-middle">
+<thead><tr><th>Date</th><th>Title</th><th>Learning area</th><th>Class</th>{% if reviewer %}<th>Teacher</th>{% endif %}<th>Status</th><th></th></tr></thead>
+<tbody>{% for p in plans %}<tr><td class="text-nowrap">{{ p.lesson_date|date:"D j M" }}</td><td class="fw-semibold">{{ p.title }}</td><td>{{ p.subject }}</td><td>{{ p.class_level }} {{ p.stream.name|default:'' }}</td>
+{% if reviewer %}<td>{{ p.teacher.full_name }}</td>{% endif %}<td><span class="status-pill {% if p.status == 'APPROVED' %}pill-green{% elif p.status == 'SUBMITTED' %}pill-blue{% elif p.status == 'RETURNED' %}pill-amber{% endif %}">{{ p.get_status_display }}</span></td>
+<td class="text-end"><a class="btn btn-soft btn-sm" href="{% url 'lessonplan_detail' p.pk %}">Open</a></td></tr>
+{% empty %}<tr><td colspan="7" class="es-empty">No lesson plans here.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

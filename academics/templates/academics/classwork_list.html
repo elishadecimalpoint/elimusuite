@@ -1,0 +1,12 @@
+{% extends "school/base.html" %}
+{% block title %}Class work · ElimuSuite{% endblock %}{% block topbar_title %}Class work{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Class work</h1><p class="muted mb-0">Set homework, projects and notes. Learners see them in their portal and can hand in work.</p></div></div>
+<div class="row g-3"><div class="col-xl-8"><div class="es-card"><div class="table-responsive"><table class="table table-hover align-middle">
+<thead><tr><th>Title</th><th>Type</th><th>Learning area</th><th>Class</th><th>Due</th><th>Handed in</th><th></th></tr></thead>
+<tbody>{% for w in works %}<tr><td class="fw-semibold">{{ w.title }}</td><td>{{ w.get_kind_display }}</td><td>{{ w.subject }}</td><td>{{ w.class_level }} {{ w.stream.name|default:'' }}</td><td>{{ w.due_date|date:"j M"|default:"—" }}</td><td>{{ w.n_sub }}</td>
+<td class="text-end"><a class="btn btn-soft btn-sm" href="{% url 'classwork_detail' w.pk %}">Open</a></td></tr>{% empty %}<tr><td colspan="7" class="es-empty">Nothing set yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-xl-4"><form method="post" enctype="multipart/form-data" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Set new work</h2></div>
+<div class="es-card-body d-grid gap-2">{% for field in form %}{% if field.name == 'accepts_submissions' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">Learners can hand in work online</label></div>{% else %}<div><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endif %}{% endfor %}
+<button class="btn btn-primary">Set work</button></div></form></div></div>
+{% endblock %}

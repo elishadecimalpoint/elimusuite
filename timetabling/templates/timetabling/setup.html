@@ -1,0 +1,113 @@
+{% extends "school/base.html" %}
+{% block title %}{{ tt.name }} · Set up{% endblock %}{% block topbar_title %}Timetable{% endblock %}
+{% block extra_head %}{% include "timetabling/_style.html" %}{% endblock %}
+{% block content %}
+{% with section='setup' %}{% include "timetabling/_head.html" %}{% endwith %}
+<nav class="an-tabs">{% for k, label in tabs %}<a href="?tab={{ k }}" class="{% if tab == k %}on{% endif %}">{{ forloop.counter }}. {{ label }}</a>{% endfor %}</nav>
+
+{% if tab == 'periods' %}
+<div class="row g-3"><div class="col-lg-8"><form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="action" value="periods"><input type="hidden" name="tab" value="periods">
+<div class="es-card-head"><h2>Bell times</h2><p>{{ slots_per_week }} lesson slots a week per class. Breaks and lunch are never used for lessons, and a double lesson never spans a break.</p></div>
+<div class="es-card-body d-grid gap-3"><div class="row g-2"><div class="col-md-6"><label class="form-label fw-semibold">Timetable name</label><input name="tt_name" class="form-control" value="{{ tt.name }}"></div>
+<div class="col-md-6"><label class="form-label fw-semibold">School days</label><div class="cbx">{% for i, d in weekdays %}<label><input type="checkbox" name="days" value="{{ i }}" {% if i in tt.days %}checked{% endif %}> {{ d|slice:":3" }}</label>{% endfor %}</div></div>
+<div class="col-md-6"><label class="form-label fw-semibold">Timetable cycle</label><select name="weeks" class="form-select"><option value="1">One week (same every week)</option><option value="2" {% if tt.weeks == 2 %}selected{% endif %}>Two weeks — Week A / Week B</option></select></div>
+<div class="col-md-6"><label class="form-label fw-semibold">A Monday in Week A</label><input type="date" name="cycle_start" value="{{ tt.cycle_start|date:'Y-m-d' }}" class="form-control"><div class="form-text">Two-week cycle only. Weeks then alternate A, B, A, B.</div></div></div></div>
+<table class="table an-table mb-0"><thead><tr><th>#</th><th>Label</th><th>Start</th><th>End</th><th>Type</th><th>Remove</th></tr></thead><tbody>
+{% for p in periods %}<tr><td>{{ p.order }}</td><td><input name="label_{{ p.pk }}" value="{{ p.label }}" class="form-control form-control-sm"></td>
+<td><input type="time" name="start_{{ p.pk }}" value="{{ p.start|time:'H:i' }}" class="form-control form-control-sm"></td><td><input type="time" name="end_{{ p.pk }}" value="{{ p.end|time:'H:i' }}" class="form-control form-control-sm"></td>
+<td><select name="kind_{{ p.pk }}" class="form-select form-select-sm">{% for k, l in kinds %}<option value="{{ k }}" {% if p.kind == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></td><td><input type="checkbox" class="form-check-input" name="del_{{ p.pk }}"></td></tr>{% endfor %}
+<tr><td>+</td><td><input name="new_label" placeholder="New period" class="form-control form-control-sm"></td><td><input type="time" name="new_start" class="form-control form-control-sm"></td><td><input type="time" name="new_end" class="form-control form-control-sm"></td>
+<td><select name="new_kind" class="form-select form-select-sm">{% for k, l in kinds %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></td><td></td></tr></tbody></table>
+<div class="es-card-body"><button class="btn btn-primary">Save bell times</button></div></form></div>
+<div class="col-lg-4"><form method="post" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="action" value="build"><input type="hidden" name="tab" value="periods">
+<div class="es-card-head"><h2>Quick set-up</h2><p>Days per week, periods per day, lesson length and breaks. Replaces the bell times below.</p></div>
+<div class="es-card-body row g-2">
+<div class="col-6"><label class="form-label small fw-semibold">Days per week</label><select name="days_per_week" class="form-select form-select-sm">{% for n, label in dpw_choices %}<option value="{{ n }}" {% if tt.days|length == n %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<div class="col-6"><label class="form-label small fw-semibold">Periods per day</label><input type="number" name="periods_per_day" min="1" max="16" value="{{ lesson_count|default:9 }}" class="form-control form-control-sm"></div>
+<div class="col-6"><label class="form-label small fw-semibold">Lesson length (min)</label><input type="number" name="lesson_minutes" min="10" max="120" value="40" class="form-control form-control-sm"></div>
+<div class="col-6"><label class="form-label small fw-semibold">First lesson starts</label><input type="time" name="start_time" value="08:00" class="form-control form-control-sm"></div>
+<div class="col-12 small fw-semibold mt-2">Breaks</div>
+{% for k, after, mins, label in break_defaults %}<div class="col-12 d-flex gap-1 align-items-center small">after lesson <input name="break_after_{{ k }}" value="{{ after }}" class="form-control form-control-sm" style="width:52px"> for <input name="break_minutes_{{ k }}" value="{{ mins }}" class="form-control form-control-sm" style="width:52px"> min <input name="break_label_{{ k }}" value="{{ label }}" class="form-control form-control-sm" placeholder="Break / Lunch"></div>{% endfor %}
+<div class="col-12 mt-2"><button class="btn btn-sm btn-primary" onclick="return confirm('Replace the bell times and clear the generated timetable?')">Build days & periods</button></div></div></form>
+<form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="action" value="preset"><input type="hidden" name="tab" value="periods"><div class="es-card-head"><h2>Start from a template</h2><p>Replaces all bell times and clears generated placements.</p></div>
+<div class="es-card-body d-grid gap-2"><select name="preset" class="form-select">{% for k, l in presets %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select><div><button class="btn btn-soft" onclick="return confirm('Replace the bell times?')">Apply template</button></div></div></form></div></div>
+
+{% elif tab == 'lessons' %}
+<div class="row g-3"><div class="col-xl-8">
+<div class="es-card mb-3"><div class="es-card-head d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h2>Lessons</h2><p>One card = one subject taught by one teacher to one or more classes. Pick several classes for a joint lesson (e.g. combined PE or an elective group).</p></div>
+<form method="get" class="d-flex gap-2"><input type="hidden" name="tab" value="lessons"><select name="stream" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All classes</option>{% for s in streams %}<option value="{{ s.pk }}" {% if filter_stream == s.pk|stringformat:"d" %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></form></div>
+<table class="table an-table mb-0"><thead><tr><th>Subject</th><th>Teacher</th><th>Classes</th><th class="text-end">Per week</th><th class="text-end">Doubles</th><th>Room</th><th></th></tr></thead><tbody>
+{% for c in cards %}<tr><td class="fw-semibold">{{ c.subject.name }}</td><td>{{ c.teacher.full_name }}</td><td class="small">{{ c.streams.all|join:", " }}</td><td class="n">{{ c.per_week }}{% if tt.weeks == 2 and c.week_pattern != 'BOTH' %} <span class="small muted">wk {{ c.week_pattern }}</span>{% endif %}</td><td class="n">{{ c.doubles|default:"" }}</td><td class="small">{{ c.room|default:"" }}</td>
+<td class="text-end text-nowrap"><form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete_card"><input type="hidden" name="card" value="{{ c.pk }}"><input type="hidden" name="filter_stream" value="{{ filter_stream }}"><button class="btn btn-sm btn-link text-danger p-0">Remove</button></form></td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No lessons yet. Add them below, or fill them in from the subject teachers list.</td></tr>{% endfor %}</tbody></table></div>
+<form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="action" value="add_card"><input type="hidden" name="filter_stream" value="{{ filter_stream }}"><div class="es-card-head"><h2>Add a lesson</h2></div>
+<div class="es-card-body row g-2">
+<div class="col-md-4"><label class="form-label fw-semibold">Subject</label><select name="subject" class="form-select" required>{% for s in subjects %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-4"><label class="form-label fw-semibold">Teacher</label><select name="teacher" class="form-select" required>{% for t in teachers %}<option value="{{ t.pk }}">{{ t.full_name }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><label class="form-label fw-semibold">Per week</label><input type="number" name="per_week" value="5" min="1" max="20" class="form-control"></div>
+<div class="col-md-2"><label class="form-label fw-semibold">Doubles</label><input type="number" name="doubles" value="0" min="0" max="10" class="form-control"></div>
+<div class="col-md-8"><label class="form-label fw-semibold">Class(es)</label><div class="cbx">{% for s in streams %}<label><input type="checkbox" name="streams" value="{{ s.pk }}" {% if filter_stream == s.pk|stringformat:"d" %}checked{% endif %}> {{ s }}</label>{% endfor %}</div></div>
+<div class="col-md-4"><label class="form-label fw-semibold">Room needed</label><select name="room" class="form-select"><option value="">Own classroom</option>{% for r in rooms %}<option value="{{ r.pk }}">{{ r.name }}</option>{% endfor %}</select></div>
+{% if tt.weeks == 2 %}<div class="col-md-4"><label class="form-label fw-semibold">Weeks</label><select name="week_pattern" class="form-select"><option value="BOTH">Every week (A and B)</option><option value="A">Week A only</option><option value="B">Week B only</option></select></div>{% endif %}
+<div class="col-12"><button class="btn btn-primary">Add lesson</button></div></div></form></div>
+<div class="col-xl-4">
+<div class="es-card mb-3"><div class="es-card-head"><h2>Load per class</h2><p>Lessons booked of {{ slots_per_week }} slots a week.</p></div><table class="table an-table mb-0"><tbody>
+{% for s, n in stream_load %}<tr><td><a href="?tab=lessons&stream={{ s.pk }}">{{ s }}</a></td><td class="n">{% if n > slots_per_week %}<span class="text-danger fw-semibold">{{ n }} — too many</span>{% else %}{{ n }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if alloc_count %}<form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="action" value="fill"><div class="es-card-head"><h2>Fill from subject teachers</h2><p>Creates a lesson for each of the {{ alloc_count }} subject-teacher allocations (Exam analytics → Subject teachers). Existing lessons are kept.</p></div>
+<table class="table an-table mb-0"><thead><tr><th>Subject</th><th>Per week</th><th>Doubles</th></tr></thead><tbody>
+{% for s in alloc_subjects %}<tr><td class="small">{{ s.name }}</td><td><input type="number" name="per_{{ s.pk }}" value="5" min="0" max="20" class="form-control form-control-sm" style="width:70px"></td><td><input type="number" name="dbl_{{ s.pk }}" value="0" min="0" max="5" class="form-control form-control-sm" style="width:70px"></td></tr>{% endfor %}</tbody></table>
+<div class="es-card-body"><button class="btn btn-soft">Create lessons</button></div></form>{% endif %}</div></div>
+
+{% elif tab == 'teachers' %}
+<div class="row g-3"><div class="col-lg-4"><div class="es-card"><div class="es-card-head"><h2>Teachers</h2><p>Lessons a week on this timetable.</p></div><table class="table an-table mb-0"><tbody>
+{% for t, n in teacher_rows %}<tr {% if teacher and t.pk == teacher.pk %}style="background:#f3f6fa"{% endif %}><td><a href="?tab=teachers&teacher={{ t.pk }}">{{ t.full_name }}</a></td><td class="n">{{ n }}</td></tr>{% empty %}<tr><td class="muted">Add lessons first.</td></tr>{% endfor %}</tbody></table>
+<form method="get" class="es-card-body d-flex gap-2"><input type="hidden" name="tab" value="teachers"><select name="teacher" class="form-select form-select-sm">{% for t in all_teachers %}<option value="{{ t.pk }}">{{ t.full_name }}</option>{% endfor %}</select><button class="btn btn-sm btn-soft">Open</button></form></div></div>
+{% if teacher %}<div class="col-lg-8"><form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="action" value="teacher"><input type="hidden" name="teacher" value="{{ teacher.pk }}">
+<div class="es-card-head"><h2>{{ teacher.full_name }} — availability</h2><p>Tap the periods when this teacher cannot teach (part-time, meetings, another school). The generator will never place lessons there.</p></div>
+<div class="es-card-body"><table class="tt-grid offgrid"><thead><tr><th class="day"></th>{% for p in lesson_periods %}<th>{{ p.label }}<br>{{ p.start|time:"H:i" }}</th>{% endfor %}</tr></thead><tbody>
+{% for d, name, short in days %}<tr><th class="day">{{ name }}</th>{% for p in lesson_periods %}{% with key=d|stringformat:"d"|add:":"|add:p.order|stringformat:"s" %}<td><label><input type="checkbox" name="off" value="{{ d }}:{{ p.order }}" {% if key in off %}checked{% endif %}><span>{% if key in off %}✕{% else %}·{% endif %}</span></label></td>{% endwith %}{% endfor %}</tr>{% endfor %}</tbody></table>
+<div class="row g-2 mt-2 align-items-end"><div class="col-md-4"><label class="form-label fw-semibold">Most lessons in one day</label><input type="number" min="1" max="15" name="max_per_day" value="{{ limit.max_per_day|default:'' }}" class="form-control" placeholder="{% if tt.teacher_max_per_day %}School: {{ tt.teacher_max_per_day }}{% else %}No limit{% endif %}"></div>
+<div class="col-md-4"><label class="form-label fw-semibold">Fewest lessons on a day they come</label><input type="number" min="1" max="15" name="min_per_day" value="{{ limit.min_per_day|default:'' }}" class="form-control" placeholder="{% if tt.teacher_min_per_day %}School: {{ tt.teacher_min_per_day }}{% else %}No minimum{% endif %}"></div>
+<div class="col-md-4"><button class="btn btn-primary">Save availability</button></div></div></div></form></div>{% endif %}</div>
+<script>document.querySelectorAll('.offgrid input').forEach(i=>i.addEventListener('change',()=>{i.nextElementSibling.textContent=i.checked?'✕':'·'}))</script>
+
+{% elif tab == 'rules' %}
+<div class="row g-3"><div class="col-lg-5"><form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="action" value="limits"><input type="hidden" name="tab" value="rules">
+<div class="es-card-head"><h2>Daily limits</h2><p>Apply to everyone; a teacher's own limit (Teachers tab) overrides these.</p></div><div class="es-card-body d-grid gap-2">
+<div><label class="form-label small fw-semibold">Most lessons a teacher may have in a day</label><input type="number" min="1" max="16" name="teacher_max_per_day" value="{{ tt.teacher_max_per_day|default:'' }}" class="form-control" placeholder="No limit"></div>
+<div><label class="form-label small fw-semibold">Fewest lessons on a day a teacher comes in</label><input type="number" min="1" max="16" name="teacher_min_per_day" value="{{ tt.teacher_min_per_day|default:'' }}" class="form-control" placeholder="No minimum"><div class="small muted">The generator groups a teacher's lessons so they don't come in for just one. Days that still fall short are listed after generating.</div></div>
+<div><label class="form-label small fw-semibold">Most lessons a class may have in a day</label><input type="number" min="1" max="16" name="class_max_per_day" value="{{ tt.class_max_per_day|default:'' }}" class="form-control" placeholder="No limit"></div>
+<div><button class="btn btn-primary">Save limits</button></div></div></form></div>
+<div class="col-lg-7"><div class="es-card mb-3"><div class="es-card-head"><h2>Subject rules</h2><p>For example: Mathematics and Physics must not follow each other; two languages must not be on the same day.</p></div>
+<table class="table an-table mb-0"><tbody>{% for r in rules %}<tr><td><b>{{ r.subject_a.name }}</b> and <b>{{ r.subject_b.name }}</b> {{ r.get_rule_display }}{% if r.rule == 'NOT_CONSECUTIVE' %}<div class="small muted">{% if r.break_separates %}allowed either side of a break{% else %}not even across a break{% endif %}</div>{% endif %}</td><td class="small">{{ r.class_level.name|default:"All classes" }}</td>
+<td class="text-end"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_rule"><input type="hidden" name="tab" value="rules"><input type="hidden" name="rule_id" value="{{ r.pk }}"><button class="btn btn-sm btn-link text-danger p-0">Remove</button></form></td></tr>{% empty %}<tr><td class="muted">No subject rules yet.</td></tr>{% endfor %}</tbody></table>
+<form method="post" class="es-card-body row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="add_rule"><input type="hidden" name="tab" value="rules">
+<div class="col-md-4"><label class="form-label small fw-semibold">Subject</label><select name="subject_a" class="form-select form-select-sm">{% for s in subjects %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-4"><label class="form-label small fw-semibold">and subject</label><select name="subject_b" class="form-select form-select-sm">{% for s in subjects %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-4"><select name="rule" class="form-select form-select-sm">{% for k, l in rule_choices %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+<div class="col-md-5"><select name="class_level" class="form-select form-select-sm"><option value="">All classes</option>{% for l in levels %}<option value="{{ l.pk }}">{{ l.name }} only</option>{% endfor %}</select></div>
+<div class="col-md-5"><label class="small d-flex gap-2"><input type="checkbox" class="form-check-input" name="break_separates" checked> Allowed either side of a break</label></div>
+<div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Add</button></div></form></div></div></div>
+
+{% elif tab == 'rooms' %}
+<div class="row g-3"><div class="col-lg-7"><div class="es-card"><div class="es-card-head"><h2>Special rooms</h2><p>Labs, computer rooms, the hall… A lesson that needs a room is never placed where that room is already in use. Ordinary lessons stay in the class's own room.</p></div>
+<table class="table an-table mb-0"><thead><tr><th>Room</th><th>Type</th><th class="text-end">Capacity</th><th></th></tr></thead><tbody>
+{% for r in rooms %}<tr><td class="fw-semibold">{{ r.name }}</td><td>{{ r.kind }}</td><td class="n">{{ r.capacity|default:"" }}</td><td class="text-end"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_room"><input type="hidden" name="tab" value="rooms"><input type="hidden" name="room" value="{{ r.pk }}"><button class="btn btn-sm btn-link text-danger p-0">Remove</button></form></td></tr>{% empty %}<tr><td colspan="4" class="muted">No special rooms yet.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5"><form method="post" class="es-card">{% csrf_token %}<input type="hidden" name="action" value="room"><input type="hidden" name="tab" value="rooms"><div class="es-card-head"><h2>Add a room</h2></div>
+<div class="es-card-body d-grid gap-2"><input name="name" class="form-control" placeholder="e.g. Chemistry Lab" required><input name="kind" class="form-control" placeholder="Type (lab, computer room…)"><input name="capacity" type="number" class="form-control" placeholder="Capacity"><div><button class="btn btn-primary">Add room</button></div></div></form></div></div>
+
+{% elif tab == 'generate' %}
+<div class="row g-3"><div class="col-lg-5"><form method="post" action="{% url 'tt_generate' tt.pk %}" class="es-card">{% csrf_token %}<div class="es-card-head"><h2>Generate</h2><p>{{ card_count }} lesson cards · {{ lessons_needed }} lessons a week{% if locked %} · {{ locked }} locked periods kept{% endif %}.</p></div>
+<div class="es-card-body d-grid gap-3"><div class="small">The generator respects: no class, teacher or room clash · teacher unavailability and daily maximums · class daily maximum · subject rules (not following each other / not on the same day) · doubles in back-to-back periods (never across a break) · locked lessons. It then spreads each subject across the week, balances each day, avoids teacher gaps and keeps doubles out of the last period.</div>
+<div><label class="form-label fw-semibold">Time to search</label><select name="seconds" class="form-select" style="max-width:220px"><option value="10">Quick (10 s)</option><option value="25" selected>Normal (25 s)</option><option value="60">Thorough (60 s)</option></select></div>
+<div><button class="btn btn-primary" onclick="this.disabled=true;this.textContent='Generating…';this.form.submit()">{% if tt.generated_at %}Generate again{% else %}Generate timetable{% endif %}</button></div>
+{% if tt.generated_at %}<div class="small muted">Generating again replaces every lesson that is not locked. Lock lessons in the class or teacher view to keep them.</div>{% endif %}</div></form></div>
+<div class="col-lg-7">{% if result %}<div class="es-card"><div class="es-card-head"><h2>Last result {% if result.complete %}<span class="tt-pill ok">Complete</span>{% else %}<span class="tt-pill warn">{{ result.unplaced|length }} to resolve</span>{% endif %}</h2>
+<p>{{ result.placed }} of {{ result.units }} lesson blocks placed in {{ result.seconds }} s ({{ result.iterations }} steps). {{ tt.generated_at|date:"j M Y, H:i" }}.</p></div>
+{% if result.warnings %}<div class="es-card-body small"><b>Minimum lessons per day not reached:</b><ul class="mb-0">{% for w in result.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+{% if result.unplaced %}<table class="table an-table mb-0"><thead><tr><th>Lesson</th><th>Classes</th><th>Teacher</th><th>Why it would not fit</th></tr></thead><tbody>
+{% for u in result.unplaced %}<tr><td class="fw-semibold">{{ u.subject }}{% if u.length == 2 %} (double){% endif %}</td><td class="small">{{ u.classes }}</td><td class="small">{{ u.teacher }}</td><td class="small">{{ u.reason }}</td></tr>{% endfor %}</tbody></table>
+<div class="es-card-body small muted">Tips: reduce doubles, free up the teacher's unavailable periods, raise their daily limit, or move a locked lesson. Then generate again.</div>
+{% else %}<div class="es-card-body">Every lesson is placed with no clashes. <a href="{% url 'tt_view' tt.pk %}">Review it</a>, then publish.</div>{% endif %}</div>{% endif %}</div></div>
+{% endif %}
+{% endblock %}

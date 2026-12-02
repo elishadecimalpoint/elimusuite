@@ -1,0 +1,10 @@
+{% extends "school/base.html" %}
+{% block title %}New message · ElimuSuite{% endblock %}{% block topbar_title %}Messages{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Messages</div><h1 class="es-h1">New message</h1></div></div>
+<form method="post" class="es-card" style="max-width:760px">{% csrf_token %}<div class="es-card-body d-grid gap-2">
+<label class="form-label mb-0">To (hold Ctrl to choose several)</label>
+<select name="to" multiple class="form-select" size="8" required>{% for p in people %}<option value="{{ p.pk }}" {% if preselect == p.pk|stringformat:"s" %}selected{% endif %}>{{ p|display_name }}{% if p.school_guardian_profile %} (parent){% endif %}</option>{% endfor %}</select>
+<input class="form-control" name="subject" placeholder="Subject" maxlength="160" required><textarea class="form-control" name="body" rows="8" placeholder="Write your message" required></textarea>
+<div class="text-end"><button class="btn btn-primary">Send</button></div></div></form>
+{% endblock %}

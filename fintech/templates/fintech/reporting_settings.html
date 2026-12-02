@@ -1,0 +1,11 @@
+{% extends "school/base.html" %}
+{% block title %}Reporting settings · ElimuSuite{% endblock %}{% block topbar_title %}Reporting settings{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Accounts · IPSAS</div><h1 class="es-h1">Reporting settings</h1><p class="muted mb-0">Financial year, signatories, accounting policies and impairment rates used in the annual report. Current financial year: {{ fy_start|date:"j M Y" }} – {{ fy_end|date:"j M Y" }}.</p></div></div>
+{% include "fintech/_ipsas_nav.html" with active='settings' %}
+<form method="post" class="es-card">{% csrf_token %}<div class="es-card-body row g-3">
+{% for field in form %}<div class="{% if field.name in 'accounting_policies management_responsibility bankers' %}col-12{% else %}col-md-6 col-xl-4{% endif %}"><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="small muted">{{ field.help_text }}</div>{% endif %}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}
+<div class="col-12 small muted">Separate accounting policies with a blank line; each paragraph becomes a numbered policy in Note 1.</div>
+{% if can_manage %}<div class="col-12"><button class="btn btn-primary">Save settings</button></div>{% endif %}
+</div></form>
+{% endblock %}

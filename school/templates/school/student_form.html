@@ -1,0 +1,57 @@
+{% extends 'school/base.html' %}{% block title %}{{ page_heading }} | ElimuSuite{% endblock %}{% block topbar_title %}Student records{% endblock %}{% block breadcrumb %}<a href="{% url 'student_list' %}" class="text-decoration-none muted">Students</a> / {{ page_heading }}{% endblock %}
+{% block content %}
+<div class="mb-4"><a href="{% if student %}{% url 'student_detail' student.pk %}{% else %}{% url 'student_list' %}{% endif %}" class="small text-decoration-none">← Back to students</a><div class="page-title mt-2">{{ page_heading }}</div><div class="page-subtitle">Enter accurate details. Fields marked with * are required.</div></div>
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+<div class="row g-3"><div class="col-lg-8"><section class="panel mb-3"><div class="d-flex align-items-center gap-2 mb-4"><span class="quick-icon">♙</span><div><div class="section-title">Student information</div><div class="muted small">Personal and admission details</div></div></div><div class="row g-3">{% for field in form %}{% if field.name != 'guardians' and field.name != 'photo' and field.name != 'notes' and field.name != 'uses_transport' and field.name != 'transport_route' and field.name != 'transport_trip' %}<div class="col-md-6"><label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div></section><section class="panel mb-3"><div class="section-title mb-1">School transport</div><div class="muted small mb-3">Tick if the learner uses the school vehicle. The term charge (one-way charge × 2 × term days less one) is added to the fee balance.</div>
+<label class="d-flex gap-2 align-items-center fw-semibold mb-2">{{ form.uses_transport }} {{ form.uses_transport.label }}</label>
+<div class="row g-2" id="tr-fields"><div class="col-md-7"><label class="form-label small">{{ form.transport_route.label }}</label>{{ form.transport_route }}{% for e in form.transport_route.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div><div class="col-md-5"><label class="form-label small">{{ form.transport_trip.label }}</label>{{ form.transport_trip }}</div></div>
+<script>(function(){const c=document.getElementById('id_uses_transport'),f=document.getElementById('tr-fields');function u(){f.style.display=c.checked?'':'none'}c.addEventListener('change',u);u()})();</script></section>
+<section class="panel mb-3"><div class="section-title mb-1">Parent / guardian links</div><div class="muted small mb-3">Select existing guardians. To create a new guardian record, open the guardian registration page, save the contact, then return here.</div><label for="{{ form.guardians.id_for_label }}" class="form-label">{{ form.guardians.label }}</label>{{ form.guardians }}{% for error in form.guardians.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}<div class="form-text">Hold Ctrl (Windows) or Command (Mac) to select more than one guardian.</div><a href="{% url 'guardian_create' %}" target="_blank" class="btn btn-sm btn-soft mt-3">＋ Register a new guardian</a></section><section class="panel"><div class="section-title mb-1">Additional information</div><div class="muted small mb-3">Optional student photo and internal notes</div><div class="mb-3"><label for="{{ form.photo.id_for_label }}" class="form-label">Student photo</label>{{ form.photo }}{% for error in form.photo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div><div><label for="{{ form.notes.id_for_label }}" class="form-label">{{ form.notes.label }}</label>{{ form.notes }}{% for error in form.notes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}<div class="form-text">Do not enter passwords or unnecessary sensitive personal information.</div></div></section></div>
+<div class="col-lg-4"><section class="panel mb-3"><div class="section-title mb-1">Before you save</div><div class="muted small mb-3">Please confirm the following:</div><div class="d-flex gap-2 mb-3"><span class="quick-icon flex-shrink-0">01</span><div><div class="fw-bold small">Unique admission number</div><div class="muted small">Each student must have a distinct admission number.</div></div></div><div class="d-flex gap-2 mb-3"><span class="quick-icon flex-shrink-0">02</span><div><div class="fw-bold small">Correct class and stream</div><div class="muted small">The stream must belong to the selected class / grade.</div></div></div><div class="d-flex gap-2"><span class="quick-icon flex-shrink-0">03</span><div><div class="fw-bold small">Guardian contacts</div><div class="muted small">Check phone numbers before linking a guardian.</div></div></div></section><section class="panel"><button type="submit" class="btn btn-primary w-100">{{ submit_label }} →</button><a href="{% if student %}{% url 'student_detail' student.pk %}{% else %}{% url 'student_list' %}{% endif %}" class="btn btn-light border w-100 mt-2">Cancel</a><div class="muted small mt-3">Saved changes are recorded in the system audit log.</div></section></div></div></form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const classField = document.getElementById('id_class_level');
+  const streamField = document.getElementById('id_stream');
+  const endpoint = "{% url 'stream_options' %}";
+  if (!classField || !streamField) return;
+
+  classField.addEventListener('change', async function () {
+    const classId = classField.value;
+    streamField.innerHTML = '';
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = classId ? 'Loading streams…' : 'Select a class / grade first';
+    streamField.appendChild(placeholder);
+    streamField.disabled = !classId;
+    if (!classId) return;
+    try {
+      const response = await fetch(endpoint + '?class_level=' + encodeURIComponent(classId), {
+        headers: {'X-Requested-With': 'XMLHttpRequest'}
+      });
+      if (!response.ok) throw new Error('Unable to retrieve streams');
+      const data = await response.json();
+      streamField.innerHTML = '';
+      const empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = data.streams.length ? 'Select a stream (optional)' : 'No streams registered for this grade';
+      streamField.appendChild(empty);
+      data.streams.forEach(function (item) {
+        const option = document.createElement('option');
+        option.value = item.id;
+        option.textContent = item.name;
+        streamField.appendChild(option);
+      });
+      streamField.disabled = false;
+    } catch (error) {
+      streamField.innerHTML = '<option value="">Could not load streams — refresh and try again</option>';
+      streamField.disabled = false;
+    }
+  });
+
+  streamField.disabled = !classField.value;
+})();
+</script>
+{% endblock %}

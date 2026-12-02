@@ -1,0 +1,9 @@
+{% extends "school/base.html" %}{% load humanize %}
+{% block title %}My payslips{% endblock %}{% block topbar_title %}My payslips{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><h1 class="es-h1">My payslips</h1><p class="muted mb-0">Approved payslips from the school payroll.</p></div></div>
+<div class="es-card" style="max-width:760px"><table class="table an-table mb-0"><thead><tr><th>Month</th><th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net</th><th></th></tr></thead><tbody>
+{% for s in slips %}<tr><td class="fw-semibold">{{ s.run.label }}</td><td class="n">{{ s.gross|floatformat:2|intcomma }}</td><td class="n">{{ s.total_deductions|floatformat:2|intcomma }}</td><td class="n fw-semibold">{{ s.net|floatformat:2|intcomma }}</td><td class="text-end"><a class="btn btn-sm btn-soft" target="_blank" href="?pdf={{ s.pk }}">PDF</a></td></tr>
+{% empty %}<tr><td colspan="5" class="muted">{% if staff %}No payslips yet.{% else %}Your login is not linked to a staff record on the school payroll.{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "school/base.html" %}
+{% block title %}Application received{% endblock %}
+{% block public_content %}<div style="max-width:560px;margin:60px auto;padding:0 16px"><div class="es-card"><div class="es-card-body p-4"><h1 class="es-h1">Application received</h1>
+<p>Thank you. {{ school.name }} has received the application for <strong>{{ app.full_name }}</strong>.</p><p>Your reference number is <strong>{{ app.reference }}</strong>. Keep it for follow-up.</p></div></div></div>{% endblock %}
+{% block content %}<div class="es-card"><div class="es-card-body"><h1 class="es-h1">Application received</h1><p>Reference <strong>{{ app.reference }}</strong>.</p></div></div>{% endblock %}
