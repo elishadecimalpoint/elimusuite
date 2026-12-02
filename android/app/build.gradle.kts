@@ -5,6 +5,7 @@ plugins {
 
 // The site the app opens. Override with -PbaseUrl=https://your.domain when you move to your own domain.
 val baseUrl: String = (project.findProperty("baseUrl") as String?) ?: "https://elimusuite.onrender.com"
+val baseHost: String = java.net.URI(baseUrl).host ?: "elimusuite.onrender.com"
 val versionCodeProp: Int = ((project.findProperty("versionCode") as String?) ?: "1").toInt()
 val versionNameProp: String = (project.findProperty("versionName") as String?) ?: "1.0.0"
 
@@ -19,7 +20,7 @@ android {
         versionCode = versionCodeProp
         versionName = versionNameProp
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
-        manifestPlaceholders["baseHost"] = java.net.URI(baseUrl).host
+        manifestPlaceholders["baseHost"] = baseHost
     }
 
     signingConfigs {
