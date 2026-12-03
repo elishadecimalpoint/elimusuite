@@ -39,8 +39,8 @@ def login(request):
     if not schools_for(user) and not user.is_superuser:
         raise ApiError('Your account is not linked to an active school. Contact your school administrator.', 403)
     from safeguard import twofactor
-    policy, phone = twofactor.needs_code(user)
-    if policy:
+    required, phone = twofactor.needs_code(user)
+    if required:
         twofactor.issue(user, phone)
         challenge = signing.dumps({'u': user.pk, 'd': device, 't': int(time.time())}, salt=CHALLENGE_SALT)
         return {'two_factor': True, 'challenge': challenge, 'phone_hint': twofactor.hint(phone), 'minutes': twofactor.CODE_MINUTES}
@@ -70,7 +70,29 @@ def verify(request):
     return _token_reply(user, info.get('d', ''))
 
 
-@api(methods=('POST',), school=False)
+@api(methods=('POST',), school=False, fresh=False)
+def reverify(request):
+    """Step 1 of a periodic re-check: send a code to the user's phone."""
+    from safeguard import twofactor
+    phone = twofactor.phone_for(request.user)
+    if not phone:
+        raise ApiError('No phone is recorded for your account. Ask the school administrator to add one.', 400)
+    twofactor.issue(request.user, phone)
+    return {'sent': True, 'phone_hint': twofactor.hint(phone), 'minutes': twofactor.CODE_MINUTES}
+
+
+@api(methods=('POST',), school=False, fresh=False)
+def reverify_confirm(request):
+    from safeguard import twofactor
+    ok, msg = twofactor.check(request.user, str(body(request).get('code', '')))
+    if not ok:
+        raise ApiError(msg, 400)
+    request.api_token.verified_at = timezone.now()
+    request.api_token.save(update_fields=['verified_at'])
+    return {'ok': True}
+
+
+@api(methods=('POST',), school=False, fresh=False)
 def logout(request):
     request.api_token.revoked = True
     request.api_token.save(update_fields=['revoked'])
@@ -96,6 +118,14 @@ def _features(request):
     }
 
 
+def _security(request):
+    from safeguard import twofactor
+    on = twofactor.sms_configured() and bool(twofactor.phone_for(request.user))
+    interval = twofactor.interval_for(request.user, app=True) if on else None
+    return {'sms_codes': on and interval is not None, 'recheck': twofactor.describe(interval) if on else 'not needed',
+            'transaction_codes': bool(twofactor.stepup_phone(request.user, request.current_school))}
+
+
 @api()
 def me(request):
     u, s = request.user, request.current_school
@@ -118,6 +148,7 @@ def me(request):
         'permissions': sorted(request.school_permissions) if not u.is_superuser else ['*'],
         'support': {'whatsapp': '+254728907096', 'phone': '+254728907096'},
         'min_app_version': APP_MIN_VERSION,
+        'security': _security(request),
         'server_time': timezone.now().isoformat(),
     }
 

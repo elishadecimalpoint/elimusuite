@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -255,6 +256,38 @@ fun RecordPaymentScreen(studentId: Int?, onBack: () -> Unit, open: (String) -> U
     val clientId = remember { Elimu.newClientId() }
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
+    val me by Elimu.me.collectAsState()
+    val needsCode = me?.security?.transactionCodes == true
+    var codeHint by remember { mutableStateOf<String?>(null) }
+    var codeError by remember { mutableStateOf<String?>(null) }
+
+    /** Sends the payment; the server may first ask for an SMS code (same client_id, so it is never recorded twice). */
+    fun submit(otp: String?, adm: String) {
+        busy = true; error = null
+        val body = Elimu.withClientId(buildJsonObject {
+            put("student", studentId); put("amount", amount); put("method", method); put("reference", reference); put("notes", notes)
+            if (otp != null) put("otp", otp)
+        }, clientId)
+        scope.launch {
+            try {
+                val p = Elimu.api.post("payments/new", body, Payment.serializer())
+                codeHint = null
+                open("receipt/${p.id}?new=1")
+            } catch (e: ApiException) {
+                when {
+                    e.needsCode -> { codeHint = e.phoneHint; codeError = null }
+                    e.code == "step_up_failed" -> codeError = e.message
+                    (e.offline || e.status >= 500) && codeHint == null && !needsCode -> {
+                        Elimu.queue("payments/new", body, "Payment $adm KES $amount")
+                        snack.showSnackbar("No network — the payment is saved on this phone and will be receipted when the network returns.")
+                        onBack()
+                    }
+                    codeHint != null -> codeError = e.message
+                    else -> error = e.message
+                }
+            } finally { busy = false }
+        }
+    }
     Screen("Receive fees", onBack, snackbar = snack) { pad ->
         LoadBox(learner, Modifier.padding(pad)) { d ->
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -288,27 +321,20 @@ fun RecordPaymentScreen(studentId: Int?, onBack: () -> Unit, open: (String) -> U
                 }
                 item { OutlinedTextField(notes, { notes = it.take(200) }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth()) }
                 if (error != null) item { Text(error!!, color = MaterialTheme.colorScheme.error) }
+                if (needsCode) item {
+                    Text("Payments from this account are confirmed with an SMS code, so they need network.", fontSize = 13.sp,
+                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 item {
                     Button(enabled = !busy && (amount.toDoubleOrNull() ?: 0.0) > 0, modifier = Modifier.fillMaxWidth().height(52.dp), onClick = {
-                        busy = true; error = null
-                        val body = Elimu.withClientId(buildJsonObject {
-                            put("student", studentId); put("amount", amount); put("method", method); put("reference", reference); put("notes", notes)
-                        }, clientId)
-                        scope.launch {
-                            try {
-                                val p = Elimu.api.post("payments/new", body, Payment.serializer())
-                                open("receipt/${p.id}?new=1")
-                            } catch (e: ApiException) {
-                                if (e.offline || e.status >= 500) {
-                                    Elimu.queue("payments/new", body, "Payment ${d.learner.adm} KES $amount")
-                                    snack.showSnackbar("No network — the payment is saved on this phone and will be receipted when the network returns.")
-                                    onBack()
-                                } else error = e.message
-                            } finally { busy = false }
-                        }
+                        submit(null, d.learner.adm)
                     }) { Text(if (busy) "Saving…" else "Record payment") }
                 }
             }
+            if (codeHint != null) ConfirmCodeDialog(codeHint!!, busy, codeError,
+                onConfirm = { submit(it, d.learner.adm) },
+                onResend = { codeError = null; submit(null, d.learner.adm) },
+                onCancel = { codeHint = null; codeError = null })
         }
     }
 }

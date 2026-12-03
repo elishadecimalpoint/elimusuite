@@ -11,6 +11,7 @@ class ApiToken(models.Model):
     school_id = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True, help_text='Last SMS-code confirmation on this device')
     expires_at = models.DateTimeField()
     revoked = models.BooleanField(default=False)
 

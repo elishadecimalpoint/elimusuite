@@ -11,12 +11,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ke.elimusuite.app.BuildConfig
 import ke.elimusuite.app.data.Elimu
+import androidx.fragment.app.FragmentActivity
 
 @Composable
 fun AccountScreen(padding: PaddingValues, onSignedOut: () -> Unit) {
@@ -44,6 +48,8 @@ fun AccountScreen(padding: PaddingValues, onSignedOut: () -> Unit) {
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
+    var lockOn by remember { mutableStateOf(Elimu.session.appLock) }
+    val lockAvailable = remember { (context as? FragmentActivity)?.let { AppLock.available(it) } ?: false }
     val m = me ?: return
     LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
@@ -60,6 +66,39 @@ fun AccountScreen(padding: PaddingValues, onSignedOut: () -> Unit) {
                     IconBadge(Icons.Filled.School, Brand)
                     Text(s.name, modifier = Modifier.weight(1f).padding(start = 12.dp), fontWeight = if (s.id == m.school.id) FontWeight.SemiBold else FontWeight.Normal)
                     if (s.id == m.school.id) Icon(Icons.Filled.CheckCircle, "Current school", tint = Ok) else Text("Switch", color = Info)
+                }
+            }
+        }
+        item { SectionTitle("Security") }
+        item {
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Filled.Sms, if (m.security.smsCodes) Ok else Warn)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(if (m.security.smsCodes) "SMS code: ${m.security.recheck}" else "SMS codes are not set up for this account", fontWeight = FontWeight.SemiBold)
+                        Text(buildString {
+                            append(if (m.security.smsCodes) "A code is sent to your phone as your school requires." else "Ask the school administrator to record your phone number.")
+                            if (m.security.transactionCodes) append(" Each payment you record is also confirmed with a code.")
+                        }, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        item {
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Filled.Lock, if (lockOn && lockAvailable) Ok else Warn)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("App lock", fontWeight = FontWeight.SemiBold)
+                        Text(if (lockAvailable) "Ask for your fingerprint, face or phone PIN when the app opens or after 2 minutes away."
+                             else "Set a screen lock (PIN, pattern or fingerprint) on this phone to use app lock.",
+                             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = lockOn && lockAvailable, enabled = lockAvailable, onCheckedChange = { v ->
+                        val act = context as? FragmentActivity
+                        if (v || act == null) { lockOn = v; Elimu.session.appLock = v }
+                        else AppLock.prompt(act) { lockOn = false; Elimu.session.appLock = false }   // turning it off needs the owner
+                    })
                 }
             }
         }

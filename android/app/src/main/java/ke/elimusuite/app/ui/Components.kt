@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,7 +76,8 @@ fun <T> rememberApi(path: String, de: DeserializationStrategy<T>, query: Map<Str
     var tick by remember { mutableIntStateOf(0) }
     var state by remember(path, query) { mutableStateOf<Load<T>>(Load.Loading) }
     val key = path + "?" + query.entries.sortedBy { it.key }.joinToString("&") { "${it.key}=${it.value ?: ""}" }
-    LaunchedEffect(key, tick, enabled) {
+    val reloads by Elimu.reloads.collectAsState()
+    LaunchedEffect(key, tick, enabled, reloads) {
         if (!enabled) return@LaunchedEffect
         if (state !is Load.Ready) state = Load.Loading
         state = try {

@@ -53,6 +53,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'fintech.middleware.LedgerErrorMiddleware',
+    'safeguard.stepup.StepUpMiddleware',
 ]
 ROOT_URLCONF = 'config.urls'
 TEMPLATES = [{

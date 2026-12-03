@@ -34,8 +34,8 @@ class TwoStepLoginView(LoginView):
     def form_valid(self, form):
         user = form.get_user()
         throttle.reset(self.request, self.request.POST.get('username', ''))
-        policy, phone = twofactor.needs_code(user, self.request)
-        if not policy:
+        required, phone = twofactor.needs_code(user, self.request)
+        if not required:
             return super().form_valid(form)
         twofactor.issue(user, phone)
         self.request.session[PENDING] = {'uid': user.pk, 'next': self.get_success_url(), 'at': int(time.time()), 'sent': int(time.time()), 'sends': 1,
@@ -57,7 +57,8 @@ def verify(request):
     if not user:
         messages.info(request, 'Please sign in again.')
         return redirect('login')
-    phone = twofactor.staff_phone(user)
+    phone = twofactor.phone_for(user)
+    interval = twofactor.interval_for(user)
     error = ''
     if request.method == 'POST':
         if request.POST.get('resend'):
@@ -80,15 +81,14 @@ def verify(request):
                 auth_login(request, user, backend=p.get('backend'))
                 request.session.pop(PENDING, None)
                 resp = redirect(nxt)
-                if request.POST.get('trust'):
-                    pol = twofactor.required_policy(user)
-                    days = pol.trust_days if pol else 30
-                    resp.set_cookie(twofactor.TRUST_COOKIE, twofactor.trust_value(user), max_age=days * 86400, httponly=True,
-                                    secure=request.is_secure(), samesite='Lax')
+                if request.POST.get('trust') and twofactor.interval_for(user):
+                    resp.set_cookie(twofactor.TRUST_COOKIE, twofactor.trust_value(user), max_age=twofactor.TRUST_COOKIE_DAYS * 86400,
+                                    httponly=True, secure=request.is_secure(), samesite='Lax')
                 return resp
             if 'Sign in again' in error:
                 request.session.pop(PENDING, None)
                 messages.error(request, error)
                 return redirect('login')
     return render(request, 'safeguard/verify.html', {'hint': twofactor.hint(phone) if phone else '', 'error': error,
-                                                     'minutes': twofactor.CODE_MINUTES, 'login_url': reverse('login')})
+                                                     'minutes': twofactor.CODE_MINUTES, 'login_url': reverse('login'),
+                                                     'can_trust': bool(interval), 'trust_for': twofactor.describe(interval)})

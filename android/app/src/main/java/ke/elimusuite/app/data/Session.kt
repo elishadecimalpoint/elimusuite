@@ -9,6 +9,14 @@ class Session(context: Context) {
     private val store = SecureStore(context)
     private val _signedIn = MutableStateFlow(store.get("token") != null)
     val signedIn: StateFlow<Boolean> = _signedIn
+    private val _reverify = MutableStateFlow(false)
+    /** True while the app waits for a periodic SMS re-check (bursars twice a week, others monthly, per school rules). */
+    val reverify: StateFlow<Boolean> = _reverify
+
+    /** Whether the phone's screen lock / fingerprint is asked when the app is opened (on by default). */
+    var appLock: Boolean
+        get() = store.get("lock") != "0"
+        set(v) = store.put("lock", if (v) "1" else "0")
 
     val token: String? get() = store.get("token")
     var schoolId: Int?
@@ -24,9 +32,15 @@ class Session(context: Context) {
     }
 
     fun signOut() {
+        val lock = store.get("lock")
         store.clear()
+        lock?.let { store.put("lock", it) }
+        _reverify.value = false
         _signedIn.value = false
     }
+
+    fun requireReverify() { if (token != null) _reverify.value = true }
+    fun reverified() { _reverify.value = false }
 
     fun onUnauthorized() {
         if (token != null) signOut()

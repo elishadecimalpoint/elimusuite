@@ -30,9 +30,29 @@ def hash_key(key):
 
 def issue_token(user, device=''):
     key = 'es_' + secrets.token_urlsafe(32)
+    now = timezone.now()
     ApiToken.objects.create(user=user, key_hash=hash_key(key), prefix=key[:10], device=(device or '')[:120],
-                            expires_at=timezone.now() + timedelta(days=TOKEN_DAYS))
+                            expires_at=now + timedelta(days=TOKEN_DAYS), verified_at=now)
     return key
+
+
+def reverify_due(tok):
+    """True when this device must confirm a fresh SMS code before continuing (per the school's sign-in rules)."""
+    from django.core.cache import cache
+    from safeguard import twofactor
+    if not twofactor.sms_configured():
+        return False
+    key = f'mfa-app:{tok.user_id}'
+    cached = cache.get(key)
+    if cached is None:
+        interval = twofactor.interval_for(tok.user, app=True)
+        phone = twofactor.phone_for(tok.user) if interval is not None else ''
+        cached = interval if (interval is not None and phone) else -1
+        cache.set(key, cached, 120)
+    if cached < 0:
+        return False
+    since = tok.verified_at or tok.created_at
+    return (timezone.now() - since).total_seconds() > cached
 
 
 def token_from(request):
@@ -85,7 +105,7 @@ def body(request):
     return data
 
 
-def api(perm=None, methods=('GET',), auth=True, school=True):
+def api(perm=None, methods=('GET',), auth=True, school=True, fresh=True):
     """Wraps a view: JSON errors, bearer auth, school + tenant context, permission check."""
     def deco(fn):
         @csrf_exempt
@@ -100,6 +120,8 @@ def api(perm=None, methods=('GET',), auth=True, school=True):
                     if not tok:
                         return JsonResponse({'error': 'Please sign in again.', 'code': 'auth'}, status=401)
                     request.user, request.api_token = tok.user, tok
+                    if fresh and reverify_due(tok):
+                        return JsonResponse({'error': 'For your security, confirm it is you with the code we send by SMS.', 'code': 'reverify'}, status=401)
                     if school:
                         _bind_school(request, tok)
                         token = set_current_school_id(request.current_school.pk)

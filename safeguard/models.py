@@ -3,19 +3,26 @@ from django.db import models
 
 from school.models import TimeStamped, TenantModel, SchoolProfile
 
-DEFAULT_2FA_ROLES = ['school-admin', 'principal', 'bursar']
-
-
 class TwoFactorPolicy(TimeStamped):
-    """Which roles in a school must confirm a code sent by SMS when they sign in."""
+    """How often each kind of user must confirm an SMS code, per school.
+
+    - always_roles (default Principal): a code at every sign-in; the mobile app asks again every `app_session_hours`.
+    - frequent_roles (default Bursar): at most every `frequent_hours` hours on a device (84 h = twice a week).
+    - everyone else, parents included: every `others_days` days (0 = never).
+    - stepup_roles (default Principal): a fresh code for every financial transaction."""
     school = models.OneToOneField(SchoolProfile, on_delete=models.CASCADE, related_name='two_factor_policy')
-    enabled = models.BooleanField('Require a one-time SMS code at sign-in', default=True)
-    role_codes = models.JSONField(default=list, blank=True)
-    trust_days = models.PositiveSmallIntegerField('Days a trusted device skips the code', default=30)
+    enabled = models.BooleanField('Require SMS codes', default=True)
+    always_roles = models.JSONField(default=list, blank=True)
+    frequent_roles = models.JSONField(default=list, blank=True)
+    frequent_hours = models.PositiveSmallIntegerField('Hours between codes for the "regular" roles', default=84)
+    others_days = models.PositiveSmallIntegerField('Days between codes for everyone else (0 = never)', default=30)
+    stepup_roles = models.JSONField(default=list, blank=True)
+    app_session_hours = models.PositiveSmallIntegerField('Mobile app: hours before "every sign-in" roles confirm again', default=12)
 
     @classmethod
     def for_school(cls, school):
-        obj, _ = cls.objects.get_or_create(school=school, defaults={'role_codes': list(DEFAULT_2FA_ROLES)})
+        obj, _ = cls.objects.get_or_create(school=school, defaults={
+            'always_roles': ['principal'], 'frequent_roles': ['bursar'], 'stepup_roles': ['principal']})
         return obj
 
 

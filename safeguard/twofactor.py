@@ -1,65 +1,110 @@
-"""Two-step sign-in: after the password, principals, bursars and administrators confirm a 6-digit code sent by SMS.
+"""SMS codes for sign-in (multi-factor authentication) and for financial transactions.
 
-Only enforced when an SMS gateway (Africa's Talking) is configured and the user has a phone number on their staff
-record — otherwise nobody could receive the code and users would be locked out."""
+Rules per school (School → Sign-in security), defaults:
+  * Principal: a code at every sign-in, and again for every financial transaction.
+  * Bursar: a code at most every 84 hours on a device (about twice a week).
+  * Everyone else (staff, parents): a code once every 30 days on a device.
+
+Codes are only required when an SMS gateway (Africa's Talking) is configured and the person has a phone on record —
+otherwise nobody could receive the code and users would be locked out."""
 import hashlib
 import hmac
 import os
 import secrets
+import time
 from datetime import timedelta
 
 from django.conf import settings
 from django.core import signing
 from django.utils import timezone
 
-from school.models import SchoolMembership, StaffMember
+from school.models import Guardian, SchoolMembership, StaffMember, Student
 from .models import TwoFactorPolicy, LoginCode
 
 CODE_MINUTES = 5
 MAX_ATTEMPTS = 5
 TRUST_COOKIE = 'es_td'
 TRUST_SALT = 'elimusuite.2fa.trust'
+TRUST_COOKIE_DAYS = 45
 
 
 def sms_configured():
     return bool(os.environ.get('AT_USERNAME', '').strip() and os.environ.get('AT_API_KEY', '').strip())
 
 
-def staff_phone(user):
+def phone_for(user):
+    """Where codes go: the login's own sign-in phone, else the linked staff record, else the linked parent record."""
     from .models import SignInPhone
     own = SignInPhone.objects.filter(user=user).values_list('phone', flat=True).first()
     if own and own.strip():
         return own.strip()
     sm = StaffMember.all_objects.filter(user=user).exclude(phone='').order_by('-active', 'id').first()
-    return (sm.phone or '').strip() if sm else ''
+    if sm:
+        return (sm.phone or '').strip()
+    g = Guardian.all_objects.filter(user=user).exclude(phone='').first()
+    return (g.phone or '').strip() if g else ''
 
 
-def required_policy(user):
-    """The strictest policy that applies to the user (or None)."""
+staff_phone = phone_for  # older name
+
+
+def _role_rule(pol, codes, app):
+    """Seconds between codes for someone with these role codes under this policy (0 = every time), or None."""
+    if not pol.enabled:
+        return None
+    if codes & set(pol.always_roles or []):
+        return pol.app_session_hours * 3600 if app else 0
+    if codes & set(pol.frequent_roles or []):
+        return pol.frequent_hours * 3600
+    return pol.others_days * 86400 if pol.others_days else None
+
+
+def interval_for(user, app=False):
+    """Strictest interval across the user's schools: 0 = a code every sign-in; None = no code needed."""
     if not user or user.is_superuser:
         return None
-    best = None
-    for m in SchoolMembership.objects.filter(user=user, is_active=True, school__status='ACTIVE').select_related('school').prefetch_related('roles'):
-        pol = TwoFactorPolicy.for_school(m.school)
-        if pol.enabled and {r.code for r in m.roles.all()} & set(pol.role_codes or []):
-            if best is None or pol.trust_days < best.trust_days:
-                best = pol
-    return best
+    rules = []
+    memberships = list(SchoolMembership.objects.filter(user=user, is_active=True, school__status='ACTIVE').select_related('school').prefetch_related('roles'))
+    for m in memberships:
+        r = _role_rule(TwoFactorPolicy.for_school(m.school), {x.code for x in m.roles.all()}, app)
+        if r is not None:
+            rules.append(r)
+    if not memberships:  # parents and learners
+        from school.models import SchoolProfile
+        ids = set(Guardian.all_objects.filter(user=user).values_list('school_id', flat=True)) | set(Student.all_objects.filter(user=user).values_list('school_id', flat=True))
+        for s in SchoolProfile.objects.filter(pk__in=ids, status='ACTIVE'):
+            r = _role_rule(TwoFactorPolicy.for_school(s), set(), app)
+            if r is not None:
+                rules.append(r)
+    return min(rules) if rules else None
 
 
 def needs_code(user, request=None):
-    """(policy, phone) when this sign-in must be confirmed by SMS, else (None, '')."""
+    """(True, phone) when this sign-in must be confirmed by SMS, else (False, '')."""
     if not sms_configured():
-        return None, ''
-    pol = required_policy(user)
-    if not pol:
-        return None, ''
-    phone = staff_phone(user)
+        return False, ''
+    interval = interval_for(user)
+    if interval is None:
+        return False, ''
+    phone = phone_for(user)
     if not phone:
-        return None, ''
-    if request is not None and is_trusted(request, user):
-        return None, ''
-    return pol, phone
+        return False, ''
+    if request is not None and is_trusted(request, user, interval):
+        return False, ''
+    return True, phone
+
+
+def stepup_phone(user, school):
+    """Phone to confirm a financial transaction with, when this user's role in this school requires it; else ''."""
+    if not sms_configured() or not school or not user.is_authenticated or user.is_superuser:
+        return ''
+    pol = TwoFactorPolicy.for_school(school)
+    if not pol.enabled or not pol.stepup_roles:
+        return ''
+    m = SchoolMembership.objects.filter(user=user, school=school, is_active=True).prefetch_related('roles').first()
+    if not m or not ({r.code for r in m.roles.all()} & set(pol.stepup_roles)):
+        return ''
+    return phone_for(user)
 
 
 def _digest(code):
@@ -71,16 +116,19 @@ def hint(phone):
     return f'•••• {d[-3:]}' if len(d) >= 3 else '••••'
 
 
-def issue(user, phone):
+def issue(user, phone, purpose='sign-in'):
     from school.portal_services import send_sms
     from school.tenant import set_current_school_id, reset_current_school_id
     LoginCode.objects.filter(user=user, used=False).update(used=True)
     code = f'{secrets.randbelow(1_000_000):06d}'
     LoginCode.objects.create(user=user, code_hash=_digest(code), expires_at=timezone.now() + timedelta(minutes=CODE_MINUTES), phone_hint=hint(phone))
     school_id = SchoolMembership.objects.filter(user=user, is_active=True, school__status='ACTIVE').values_list('school_id', flat=True).first()
+    if school_id is None:
+        school_id = Guardian.all_objects.filter(user=user).values_list('school_id', flat=True).first()
     token = set_current_school_id(school_id or -1)
     try:
-        send_sms(recipient=phone, message=f'ElimuSuite sign-in code: {code}. It expires in {CODE_MINUTES} minutes. Never share this code with anyone.')
+        what = 'confirm this payment' if purpose == 'transaction' else 'sign in'
+        send_sms(recipient=phone, message=f'ElimuSuite code to {what}: {code}. It expires in {CODE_MINUTES} minutes. Never share this code with anyone.')
     finally:
         reset_current_school_id(token)
     return code
@@ -111,17 +159,30 @@ def _fingerprint(user):
 
 
 def trust_value(user):
-    return signing.dumps({'u': user.pk, 'f': _fingerprint(user)}, salt=TRUST_SALT)
+    return signing.dumps({'u': user.pk, 'f': _fingerprint(user), 't': int(time.time())}, salt=TRUST_SALT)
 
 
-def is_trusted(request, user):
+def is_trusted(request, user, interval=None):
+    """A device remembered after a code; valid while younger than the user's interval (never for 'every sign-in' roles)."""
+    if interval is None:
+        interval = interval_for(user)
+    if not interval:
+        return False
     raw = request.COOKIES.get(TRUST_COOKIE)
     if not raw:
         return False
-    pol = required_policy(user)
-    days = pol.trust_days if pol else 30
     try:
-        data = signing.loads(raw, salt=TRUST_SALT, max_age=days * 86400)
+        data = signing.loads(raw, salt=TRUST_SALT, max_age=TRUST_COOKIE_DAYS * 86400)
     except signing.BadSignature:
         return False
-    return data.get('u') == user.pk and data.get('f') == _fingerprint(user)
+    return data.get('u') == user.pk and data.get('f') == _fingerprint(user) and time.time() - data.get('t', 0) < interval
+
+
+def describe(interval):
+    if interval is None:
+        return 'not needed'
+    if interval == 0:
+        return 'every sign-in'
+    if interval < 86400 * 2:
+        return f'every {interval // 3600} hours'
+    return f'every {round(interval / 86400)} days'

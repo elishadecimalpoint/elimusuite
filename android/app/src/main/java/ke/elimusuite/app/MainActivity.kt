@@ -3,9 +3,13 @@ package ke.elimusuite.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.os.Build
+import android.os.SystemClock
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
@@ -39,16 +43,46 @@ import ke.elimusuite.app.data.Elimu
 import ke.elimusuite.app.ui.*
 import ke.elimusuite.app.web.WebScreen
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val deepLink = mutableStateOf<String?>(null)
+    private val locked = mutableStateOf(false)
+    private var leftAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         deepLink.value = linkPath(intent)
-        setContent { ElimuTheme { AppRoot(deepLink.value) { deepLink.value = null } } }
+        if (savedInstanceState == null) locked.value = lockWanted()
+        // Keep school records out of the "recent apps" preview.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        setContent {
+            ElimuTheme {
+                val signedIn by Elimu.session.signedIn.collectAsState()
+                val reverify by Elimu.session.reverify.collectAsState()
+                Box(Modifier.fillMaxSize()) {
+                    // The app stays underneath, so unlocking returns to the same screen.
+                    AppRoot(deepLink.value) { deepLink.value = null }
+                    if (signedIn && reverify) ReverifyScreen()
+                    if (signedIn && locked.value) LockedScreen { AppLock.prompt(this@MainActivity) { locked.value = false } }
+                }
+            }
+        }
     }
+
+    private fun lockWanted(): Boolean = Elimu.session.token != null && Elimu.session.appLock && AppLock.available(this)
+
+    override fun onStop() {
+        super.onStop()
+        leftAt = SystemClock.elapsedRealtime()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > LOCK_AFTER_MS && !isChangingConfigurations) locked.value = lockWanted()
+    }
+
+    companion object { const val LOCK_AFTER_MS = 2 * 60 * 1000L }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

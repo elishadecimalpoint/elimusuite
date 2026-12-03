@@ -20,8 +20,13 @@ import kotlinx.serialization.Serializable
 @Serializable data class Me(
     val user: UserRef = UserRef(), val kind: String = "staff", val roles: List<String> = emptyList(), val school: SchoolRef = SchoolRef(),
     val schools: List<SchoolRef> = emptyList(), val features: Features = Features(), val support: Support = Support(),
-    @SerialName("min_app_version") val minAppVersion: Int = 1,
+    @SerialName("min_app_version") val minAppVersion: Int = 1, val security: Security = Security(),
 )
+@Serializable data class Security(
+    @SerialName("sms_codes") val smsCodes: Boolean = false, val recheck: String = "not needed",
+    @SerialName("transaction_codes") val transactionCodes: Boolean = false,
+)
+@Serializable data class CodeSent(val sent: Boolean = false, @SerialName("phone_hint") val phoneHint: String = "", val minutes: Int = 10)
 
 // ---------------------------------------------------------------- teaching
 @Serializable data class ClassItem(val id: Int, val name: String, val grade: String = "", val mine: Boolean = false, val learners: Int = 0)

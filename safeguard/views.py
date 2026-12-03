@@ -20,32 +20,48 @@ from school.simple_page import page, style, badge, post_button
 from .models import TwoFactorPolicy, BackupArchive
 from . import twofactor, backups
 
-NAV = [('security_settings', 'Two-step sign-in'), ('backup_list', 'Backups')]
+NAV = [('security_settings', 'Sign-in security'), ('backup_list', 'Backups')]
 
 
 class PolicyForm(forms.ModelForm):
-    roles = forms.MultipleChoiceField(widget=forms.CheckboxSelectMultiple, required=False, label='Roles that must confirm a code')
+    always = forms.MultipleChoiceField(widget=forms.CheckboxSelectMultiple, required=False, label='A code at EVERY sign-in')
+    frequent = forms.MultipleChoiceField(widget=forms.CheckboxSelectMultiple, required=False, label='A code regularly (see hours below)')
+    stepup = forms.MultipleChoiceField(widget=forms.CheckboxSelectMultiple, required=False, label='A code for EVERY financial transaction')
 
     class Meta:
         model = TwoFactorPolicy
-        fields = ['enabled', 'trust_days']
+        fields = ['enabled', 'frequent_hours', 'others_days', 'app_session_hours']
 
     def __init__(self, *a, school=None, **kw):
         super().__init__(*a, **kw)
         choices = [(r.code, r.name) for r in SchoolRole.objects.filter(school=school).exclude(code__in=['student', 'guardian']).order_by('name')]
-        self.fields['roles'].choices = choices
-        self.fields['roles'].initial = self.instance.role_codes
+        for name, attr in (('always', 'always_roles'), ('frequent', 'frequent_roles'), ('stepup', 'stepup_roles')):
+            self.fields[name].choices = choices
+            self.fields[name].initial = getattr(self.instance, attr)
+        self.fields['frequent_hours'].help_text = '84 hours = about twice a week.'
+        self.fields['others_days'].help_text = 'Applies to all other staff and to parents. 30 = once a month.'
         style(self)
-        self.fields['roles'].widget.attrs.pop('class', None)
+        for name in ('always', 'frequent', 'stepup'):
+            self.fields[name].widget.attrs.pop('class', None)
+        self.order_fields(['enabled', 'always', 'frequent', 'frequent_hours', 'others_days', 'stepup', 'app_session_hours'])
 
-    def clean_trust_days(self):
-        v = self.cleaned_data['trust_days']
-        if not 0 <= v <= 90:
-            raise forms.ValidationError('Use 0 to 90 days (0 = ask every time).')
-        return v
+    def clean(self):
+        cd = super().clean()
+        if not 1 <= (cd.get('frequent_hours') or 0) <= 720:
+            self.add_error('frequent_hours', 'Use 1 to 720 hours.')
+        if (cd.get('others_days') or 0) > 90:
+            self.add_error('others_days', 'Use 0 to 90 days.')
+        if not 1 <= (cd.get('app_session_hours') or 0) <= 72:
+            self.add_error('app_session_hours', 'Use 1 to 72 hours.')
+        both = set(cd.get('always') or []) & set(cd.get('frequent') or [])
+        if both:
+            self.add_error('frequent', 'A role ticked for "every sign-in" cannot also be in the regular list.')
+        return cd
 
     def save(self, commit=True):
-        self.instance.role_codes = list(self.cleaned_data.get('roles') or [])
+        self.instance.always_roles = list(self.cleaned_data.get('always') or [])
+        self.instance.frequent_roles = list(self.cleaned_data.get('frequent') or [])
+        self.instance.stepup_roles = list(self.cleaned_data.get('stepup') or [])
         return super().save(commit)
 
 
@@ -57,27 +73,28 @@ def security_settings(request):
     if request.method == 'POST' and form.is_valid():
         form.save()
         AuditEvent.objects.create(user=request.user, action='2FA_POLICY', model_name='TwoFactorPolicy', object_reference=str(pol.pk),
-                                  details=f'enabled={pol.enabled}; roles={",".join(pol.role_codes)}; trust={pol.trust_days}')
-        messages.success(request, 'Two-step sign-in settings saved.')
+                                  details=f'enabled={pol.enabled}; always={pol.always_roles}; frequent={pol.frequent_roles}/{pol.frequent_hours}h; '
+                                          f'others={pol.others_days}d; stepup={pol.stepup_roles}')
+        messages.success(request, 'Sign-in security settings saved.')
         return redirect('security_settings')
+    gateway = twofactor.sms_configured()
     rows = []
     for m in SchoolMembership.objects.filter(school=school, is_active=True).select_related('user').prefetch_related('roles').order_by('user__username'):
         codes = {r.code for r in m.roles.all()}
-        if not codes & set(pol.role_codes):
-            continue
-        phone = twofactor.staff_phone(m.user)
+        rule = twofactor._role_rule(pol, codes, app=False)
+        phone = twofactor.phone_for(m.user)
         rows.append([m.user.get_full_name() or m.user.username, m.user.username, ', '.join(r.name for r in m.roles.all()),
-                     twofactor.hint(phone) if phone else badge('No phone on staff record — code not required', 'warn'),
-                     badge('Protected', 'ok') if (phone and pol.enabled and twofactor.sms_configured()) else badge('Password only', 'muted')])
-    gateway = twofactor.sms_configured()
-    intro = ('After the password, the selected roles get a 6-digit code by SMS that must be typed in. Codes expire after 5 minutes and '
-             'allow 5 tries. A device can be trusted so the code is not asked every day. ')
+                     twofactor.describe(rule) + (' + each transaction' if codes & set(pol.stepup_roles) else ''),
+                     twofactor.hint(phone) if phone else badge('No phone — add one in Users & roles', 'warn'),
+                     badge('Protected', 'ok') if (phone and rule is not None and gateway) else badge('Password only', 'muted')])
+    intro = ('After the password, people get a 6-digit code by SMS. Defaults: the <b>Principal</b> at every sign-in and for every financial '
+             'transaction, the <b>Bursar</b> twice a week, everyone else (parents too) once a month. Codes expire after 5 minutes and allow 5 tries. ')
     intro += ('<b class="text-success">SMS gateway connected.</b>' if gateway else
               '<b class="text-danger">SMS gateway not connected</b> — codes cannot be sent, so sign-in stays password-only until Africa\'s Talking is set up.')
-    return page(request, kicker='Security', title='Two-step sign-in', intro=intro, nav=NAV, active='security_settings', form=form,
-                form_title='Settings', form_note='The code goes to the "Phone for sign-in codes" set in Users & roles, or else the phone on the person\'s linked staff record.',
-                table={'title': 'Who is covered', 'headers': ['Name', 'Username', 'Roles', 'Phone', 'Status'], 'rows': rows,
-                       'empty': 'Nobody in this school has the selected roles.'})
+    return page(request, kicker='Security', title='Sign-in security', intro=intro, nav=NAV, active='security_settings', form=form,
+                form_title='Settings', form_note='Codes go to the "Phone for sign-in codes" set in Users & roles, else the phone on the linked staff or parent record.',
+                table={'title': 'Staff accounts', 'headers': ['Name', 'Username', 'Roles', 'Code needed', 'Phone', 'Status'], 'rows': rows,
+                       'empty': 'No staff accounts yet.'})
 
 
 @permission_required('backup.manage')

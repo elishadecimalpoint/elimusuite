@@ -34,6 +34,7 @@ data class OutboxItem(
  * applies it once even if it is sent twice. Sent in order by [SyncWorker] when the network returns.
  */
 class Outbox(context: Context, private val api: Api) {
+    private companion object { const val NEEDS_CODE = "needs an SMS code" }
     private val file = File(context.filesDir, "outbox.json")
     private val lock = Mutex()
     private val serializer = ListSerializer(OutboxItem.serializer())
@@ -59,13 +60,15 @@ class Outbox(context: Context, private val api: Api) {
     suspend fun flush(): Int {
         var sent = 0
         for (item in _items.value.toList()) {
+            if (item.error?.startsWith(NEEDS_CODE) == true) continue   // re-sending would only send another SMS
             try {
                 api.raw(item.path, body = item.body)
                 remove(item.id)
                 sent++
             } catch (e: ApiException) {
                 if (e.offline || e.status >= 500 || e.status == 401) break   // try again later, keep the order
-                lock.withLock { save(_items.value.map { if (it.id == item.id) it.copy(error = e.message, attempts = it.attempts + 1) else it }) }
+                val note = if (e.needsCode) "$NEEDS_CODE — open Receive fees and record it again" else e.message
+                lock.withLock { save(_items.value.map { if (it.id == item.id) it.copy(error = note, attempts = it.attempts + 1) else it }) }
             }
         }
         return sent

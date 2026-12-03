@@ -143,6 +143,16 @@ def payment_create(request):
 
     def run():
         from bursaries.services import record_payment
+        from safeguard import twofactor
+        phone = twofactor.stepup_phone(request.user, request.current_school)
+        if phone:
+            otp = str(data.get('otp') or '').strip()
+            if not otp:
+                twofactor.issue(request.user, phone, purpose='transaction')
+                raise ApiError('Enter the code we sent by SMS to confirm this payment.', 428, code='step_up', phone_hint=twofactor.hint(phone))
+            ok, msg = twofactor.check(request.user, otp)
+            if not ok:
+                raise ApiError(msg, 400, code='step_up_failed')
         s = Student.objects.filter(pk=data.get('student') or 0).first()
         if not s:
             raise ApiError('Choose a learner.')

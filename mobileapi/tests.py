@@ -74,11 +74,68 @@ class AuthTests(ApiBase):
             r = self.client.post(reverse('api_login'), data={'username': 'princ', 'password': PW}, content_type='application/json').json()
         self.assertTrue(r['two_factor'])
         self.assertNotIn('token', r)
-        code = sent[-1].split('code: ')[1][:6]
+        import re
+        code = re.search(r'(\d{6})', sent[-1]).group(1)
         wrong = self.client.post(reverse('api_verify'), data={'challenge': r['challenge'], 'code': '000000' if code != '000000' else '111111'}, content_type='application/json')
         self.assertEqual(wrong.status_code, 400)
         ok = self.client.post(reverse('api_verify'), data={'challenge': r['challenge'], 'code': code}, content_type='application/json')
         self.assertIn('token', ok.json())
+
+    @mock.patch.dict(os.environ, {'AT_USERNAME': 'sandbox', 'AT_API_KEY': 'k'})
+    def test_teacher_rechecked_after_a_month(self):
+        import re
+        from datetime import timedelta
+        from django.core.cache import cache
+        u = self.make('tchm', 'teacher')
+        with Ctx(self.school.pk):
+            StaffMember.objects.create(full_name='T', staff_number='T9', role='Teacher', phone='0711222444', user=u)
+        sent = []
+        with mock.patch('school.portal_services.send_sms', side_effect=lambda **kw: sent.append(kw['message'])):
+            r = self.client.post(reverse('api_login'), data={'username': 'tchm', 'password': PW}, content_type='application/json').json()
+            code = re.search(r'(\d{6})', sent[-1]).group(1)
+            tok = self.client.post(reverse('api_verify'), data={'challenge': r['challenge'], 'code': code}, content_type='application/json').json()['token']
+            me = self.call(tok, 'api_me').json()
+            self.assertTrue(me['security']['sms_codes'])
+            ApiToken.objects.update(verified_at=timezone.now() - timedelta(days=31))
+            cache.clear()
+            due = self.call(tok, 'api_me')
+            self.assertEqual(due.status_code, 401)
+            self.assertEqual(due.json()['code'], 'reverify')
+            self.assertTrue(ApiToken.objects.get().revoked is False)       # still signed in, only needs a code
+            self.assertEqual(self.call(tok, 'api_reverify', method='post').json()['sent'], True)
+            code = re.search(r'(\d{6})', sent[-1]).group(1)
+            self.assertEqual(self.call(tok, 'api_reverify_confirm', method='post', data={'code': '000000' if code != '000000' else '111111'}).status_code, 400)
+            self.assertTrue(self.call(tok, 'api_reverify_confirm', method='post', data={'code': code}).json()['ok'])
+            self.assertEqual(self.call(tok, 'api_me').status_code, 200)
+
+    @mock.patch.dict(os.environ, {'AT_USERNAME': 'sandbox', 'AT_API_KEY': 'k'})
+    def test_payment_needs_sms_code_when_school_requires_it(self):
+        import re
+        with Ctx(self.school.pk):
+            item = FeeItem.objects.create(name='Tuition')
+            FeeCharge.objects.create(student=self.student, academic_year=self.year, term=self.term, fee_item=item, amount=Decimal('10000'))
+        from safeguard.models import TwoFactorPolicy
+        pol = TwoFactorPolicy.for_school(self.school)
+        pol.stepup_roles = ['principal', 'bursar']
+        pol.save()
+        u = self.make('princp', 'bursar')
+        with Ctx(self.school.pk):
+            StaffMember.objects.create(full_name='P', staff_number='P7', role='Bursar', phone='0711222555', user=u)
+        sent = []
+        with mock.patch('school.portal_services.send_sms', side_effect=lambda **kw: sent.append(kw['message'])):
+            r = self.client.post(reverse('api_login'), data={'username': 'princp', 'password': PW}, content_type='application/json').json()
+            tok = self.client.post(reverse('api_verify'), data={'challenge': r['challenge'], 'code': re.search(r'(\d{6})', sent[-1]).group(1)},
+                                   content_type='application/json').json()['token']
+            data = {'client_id': 'pp1', 'student': self.student.pk, 'amount': '1000', 'method': 'CASH'}
+            first = self.call(tok, 'api_payment_create', method='post', data=data)
+            self.assertEqual(first.status_code, 428)
+            self.assertEqual(first.json()['code'], 'step_up')
+            self.assertIn('confirm this payment', sent[-1])
+            wrong = self.call(tok, 'api_payment_create', method='post', data=data | {'otp': '000000' if '000000' not in sent[-1] else '111111'})
+            self.assertEqual(wrong.json()['code'], 'step_up_failed')
+            ok = self.call(tok, 'api_payment_create', method='post', data=data | {'otp': re.search(r'(\d{6})', sent[-1]).group(1)})
+            self.assertEqual(ok.status_code, 200, ok.content)
+            self.assertEqual(ok.json()['balance_after'], 9000.0)
 
     def test_web_session_bridge(self):
         self.make('tch2', 'teacher')

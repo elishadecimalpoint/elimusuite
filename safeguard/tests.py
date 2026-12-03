@@ -1,3 +1,4 @@
+import re
 import io
 import json
 import os
@@ -35,37 +36,54 @@ class TwoStepTests(Base):
         return u
 
     def last_code(self):
-        sms = SMSMessage.all_objects.filter(message__startswith='ElimuSuite sign-in code').latest('id')
-        return sms.message.split('code: ')[1][:6]
+        sms = SMSMessage.all_objects.filter(message__startswith='ElimuSuite code').latest('id')
+        return re.search(r'(\d{6})', sms.message).group(1)
 
     @mock.patch.dict(os.environ, AT)
     @mock.patch('school.portal_services.send_sms', side_effect=fake_sms)
-    def test_principal_needs_code_and_can_trust_device(self, _sms):
+    def test_principal_needs_code_at_every_sign_in(self, _sms):
         self.make('princ', 'principal')
         r = self.client.post(reverse('login'), {'username': 'princ', 'password': PW})
         self.assertRedirects(r, reverse('login_verify'), fetch_redirect_response=False)
         self.assertNotIn('_auth_user_id', self.client.session)
         page = self.client.get(reverse('login_verify'))
         self.assertContains(page, '•••• 678')
+        self.assertContains(page, 'every sign-in')
         bad = self.client.post(reverse('login_verify'), {'code': '000000' if self.last_code() != '000000' else '111111'})
         self.assertContains(bad, 'not correct')
         ok = self.client.post(reverse('login_verify'), {'code': self.last_code(), 'trust': '1'})
         self.assertEqual(ok.status_code, 302)
         self.assertIn('_auth_user_id', self.client.session)
-        self.assertIn(twofactor.TRUST_COOKIE, ok.cookies)
-        # trusted device: next sign-in goes straight in
+        self.assertNotIn(twofactor.TRUST_COOKIE, ok.cookies)  # principals are never remembered
         self.client.logout()
-        self.client.cookies[twofactor.TRUST_COOKIE] = ok.cookies[twofactor.TRUST_COOKIE].value
         r = self.client.post(reverse('login'), {'username': 'princ', 'password': PW})
-        self.assertNotEqual(r.url, reverse('login_verify'))
+        self.assertEqual(r.url, reverse('login_verify'))
 
     @mock.patch.dict(os.environ, AT)
     @mock.patch('school.portal_services.send_sms', side_effect=fake_sms)
-    def test_teacher_and_no_phone_skip_and_lockout_after_attempts(self, _sms):
-        self.make('tchr', 'teacher')
-        r = self.client.post(reverse('login'), {'username': 'tchr', 'password': PW})
-        self.assertNotEqual(r.url, reverse('login_verify'))
-        self.client.logout()
+    def test_bursar_remembered_for_84_hours_teacher_for_30_days(self, _sms):
+        import time as _t
+        for name, role, hours in (('burs', 'bursar', 84), ('tchr', 'teacher', 30 * 24)):
+            self.make(name, role)
+            self.client.cookies.clear()
+            r = self.client.post(reverse('login'), {'username': name, 'password': PW})
+            self.assertEqual(r.url, reverse('login_verify'))
+            ok = self.client.post(reverse('login_verify'), {'code': self.last_code(), 'trust': '1'})
+            cookie = ok.cookies[twofactor.TRUST_COOKIE].value
+            self.client.logout()
+            self.client.cookies[twofactor.TRUST_COOKIE] = cookie
+            r = self.client.post(reverse('login'), {'username': name, 'password': PW})
+            self.assertNotEqual(r.url, reverse('login_verify'))   # remembered
+            self.client.logout()
+            with mock.patch('safeguard.twofactor.time.time', return_value=_t.time() + hours * 3600 + 60):
+                self.client.cookies[twofactor.TRUST_COOKIE] = cookie
+                r = self.client.post(reverse('login'), {'username': name, 'password': PW})
+                self.assertEqual(r.url, reverse('login_verify'))   # asked again after the interval
+            self.client.session.flush()
+
+    @mock.patch.dict(os.environ, AT)
+    @mock.patch('school.portal_services.send_sms', side_effect=fake_sms)
+    def test_no_phone_skip_and_lockout_after_attempts(self, _sms):
         self.make('nophone', 'bursar', phone=None)
         r = self.client.post(reverse('login'), {'username': 'nophone', 'password': PW})
         self.assertNotEqual(r.url, reverse('login_verify'))
@@ -77,6 +95,43 @@ class TwoStepTests(Base):
         r = self.client.post(reverse('login_verify'), {'code': '999999' if self.last_code() != '999999' else '888888'})
         self.assertRedirects(r, reverse('login'), fetch_redirect_response=False)
         self.assertNotIn('_auth_user_id', self.client.session)
+
+    @mock.patch.dict(os.environ, AT)
+    @mock.patch('school.portal_services.send_sms', side_effect=fake_sms)
+    def test_parent_gets_monthly_code_on_guardian_phone(self, _sms):
+        r = self.client.post(reverse('login'), {'username': 'parent', 'password': PW})
+        self.assertEqual(r.url, reverse('login_verify'))
+        self.assertEqual(SMSMessage.all_objects.latest('id').recipient, '0700000000')
+
+    @mock.patch.dict(os.environ, AT)
+    @mock.patch('school.portal_services.send_sms', side_effect=fake_sms)
+    def test_principal_confirms_each_financial_transaction(self, _sms):
+        from safeguard import stepup
+        u = self.make('princ', 'principal')
+        m = SchoolMembership.objects.get(user=u)
+        m.roles.add(SchoolRole.objects.get(school=self.school, code='bursar'))  # e.g. a principal who also receipts fees
+        self.client.force_login(u)
+        url = reverse('payment_create')
+        r = self.client.post(url, {'amount': '500', 'note': 'x'})
+        self.assertRedirects(r, reverse('stepup_verify'), fetch_redirect_response=False)
+        self.assertIn('confirm this payment', SMSMessage.all_objects.latest('id').message)
+        page = self.client.get(reverse('stepup_verify'))
+        self.assertContains(page, '•••• 678')
+        ok = self.client.post(reverse('stepup_verify'), {'code': self.last_code()})
+        self.assertContains(ok, f'action="{url}"')
+        self.assertContains(ok, 'name="amount" value="500"')
+        r = self.client.post(url, {'amount': '500', 'note': 'x'})     # the auto re-submit goes through
+        self.assertNotEqual(getattr(r, 'url', ''), reverse('stepup_verify'))
+        self.assertNotIn(stepup.GRANT, self.client.session)            # single use
+        r = self.client.post(url, {'amount': '500', 'note': 'x'})
+        self.assertEqual(r.url, reverse('stepup_verify'))
+
+    @mock.patch.dict(os.environ, AT)
+    @mock.patch('school.portal_services.send_sms', side_effect=fake_sms)
+    def test_bursar_not_asked_per_transaction_by_default(self, _sms):
+        self.client.force_login(self.make('burs', 'bursar'))
+        r = self.client.post(reverse('payment_create'), {'amount': '500'})
+        self.assertNotEqual(getattr(r, 'url', ''), reverse('stepup_verify'))
 
     @mock.patch('school.portal_services.send_sms', side_effect=fake_sms)
     def test_without_sms_gateway_password_only(self, _sms):
@@ -98,10 +153,13 @@ class TwoStepTests(Base):
         self.staff('adm', 'school-admin')
         page = self.client.get(reverse('security_settings'))
         self.assertContains(page, 'SMS gateway connected')
-        self.client.post(reverse('security_settings'), {'enabled': 'on', 'trust_days': 14, 'roles': ['principal', 'teacher']})
+        self.client.post(reverse('security_settings'), {'enabled': 'on', 'always': ['principal', 'school-admin'], 'frequent': ['bursar'],
+                                                         'frequent_hours': 48, 'others_days': 14, 'stepup': ['principal', 'bursar'], 'app_session_hours': 8})
         pol.refresh_from_db()
         self.assertTrue(pol.enabled)
-        self.assertEqual(sorted(pol.role_codes), ['principal', 'teacher'])
+        self.assertEqual(sorted(pol.always_roles), ['principal', 'school-admin'])
+        self.assertEqual((pol.frequent_hours, pol.others_days, pol.app_session_hours), (48, 14, 8))
+        self.assertEqual(sorted(pol.stepup_roles), ['bursar', 'principal'])
 
     def test_next_redirect_is_kept_safe(self):
         with mock.patch.dict(os.environ, AT), mock.patch('school.portal_services.send_sms', side_effect=fake_sms):

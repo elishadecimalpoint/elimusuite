@@ -1,0 +1,18 @@
+{% extends 'school/base.html' %}{% block title %}Confirm transaction | ElimuSuite{% endblock %}{% block topbar_title %}Confirm transaction{% endblock %}
+{% block content %}
+<div class="es-card es-card-body" style="max-width:460px;margin:24px auto">
+  <span class="tag mb-2">SECURITY CHECK</span>
+  <h1 class="es-h1 mb-1" style="font-size:22px">Confirm this financial transaction</h1>
+  <p class="muted">We sent a 6-digit code by SMS to {{ hint }}. It expires in {{ minutes }} minutes and covers this one transaction only.</p>
+  {% for m in messages %}<div class="alert alert-info py-2 small">{{ m }}</div>{% endfor %}
+  {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+  <form method="post" data-no-guard>{% csrf_token %}
+    <input class="form-control form-control-lg text-center mb-3" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus placeholder="000000" style="letter-spacing:6px;font-size:26px">
+    <button class="btn btn-primary w-100 py-2">Confirm and continue</button>
+  </form>
+  <div class="d-flex justify-content-between mt-3">
+    <form method="post" data-no-guard>{% csrf_token %}<input type="hidden" name="resend" value="1"><button class="btn btn-link p-0">Send a new code</button></form>
+    <form method="post" data-no-guard>{% csrf_token %}<input type="hidden" name="cancel" value="1"><button class="btn btn-link p-0 text-danger">Cancel</button></form>
+  </div>
+</div>
+{% endblock %}

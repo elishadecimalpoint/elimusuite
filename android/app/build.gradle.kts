@@ -15,12 +15,12 @@ val versionNameProp: String = (project.findProperty("versionName") as String?) ?
 
 android {
     namespace = "ke.elimusuite.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ke.elimusuite.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = versionCodeProp
         versionName = versionNameProp
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
@@ -92,6 +92,7 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.biometric:biometric:1.1.0")   // app lock with the phone's fingerprint / PIN
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")

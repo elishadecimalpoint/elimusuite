@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Completing…</title></head>
+<body style="font-family:system-ui,sans-serif;padding:32px;text-align:center">
+<p>Confirmed. Completing the transaction…</p>
+<form id="f" method="post" action="{{ action }}"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf }}">
+{% for k, v in fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<noscript><button type="submit">Continue</button></noscript></form>
+<script>document.getElementById('f').submit();</script>
+</body></html>

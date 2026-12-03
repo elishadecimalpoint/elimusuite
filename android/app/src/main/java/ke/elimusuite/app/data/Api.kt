@@ -16,7 +16,12 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-class ApiException(val status: Int, message: String, val code: String = "", val offline: Boolean = false) : Exception(message)
+class ApiException(val status: Int, message: String, val code: String = "", val offline: Boolean = false, val phoneHint: String = "") : Exception(message) {
+    /** The server wants a one-time SMS code before it will record this money transaction. */
+    val needsCode: Boolean get() = status == 428 && code == "step_up"
+    /** The account is still signed in, but the school's rules want a fresh SMS check first. */
+    val needsReverify: Boolean get() = status == 401 && code == "reverify"
+}
 
 /** Talks to the ElimuSuite server's /api/v1 endpoints with the signed-in token. */
 class Api(private val session: Session) {
@@ -63,8 +68,9 @@ class Api(private val session: Session) {
                     in 500..599 -> "The school server had a problem. Try again shortly."
                     else -> "Request failed (${r.code})."
                 }
-                if (r.code == 401) session.onUnauthorized()
-                throw ApiException(r.code, msg, err?.get("code")?.jsonPrimitive?.content ?: "")
+                val code = err?.get("code")?.jsonPrimitive?.content ?: ""
+                if (r.code == 401) { if (code == "reverify") session.requireReverify() else session.onUnauthorized() }
+                throw ApiException(r.code, msg, code, phoneHint = err?.get("phone_hint")?.jsonPrimitive?.content ?: "")
             }
             text
         }
@@ -84,6 +90,7 @@ class Api(private val session: Session) {
             throw ApiException(0, "No connection to the school server.", offline = true)
         }
         resp.use { r ->
+            if (r.code == 401) session.requireReverify()
             if (!r.isSuccessful) throw ApiException(r.code, if (r.code == 404) "File not found." else "Download failed (${r.code}).")
             r.body?.bytes() ?: ByteArray(0)
         }

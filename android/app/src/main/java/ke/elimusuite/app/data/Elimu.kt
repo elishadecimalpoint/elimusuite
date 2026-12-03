@@ -18,6 +18,11 @@ object Elimu {
     lateinit var outbox: Outbox; private set
     private lateinit var appContext: Context
 
+    private val _reloads = MutableStateFlow(0)
+    /** Bumped after an SMS re-check so open screens fetch again. */
+    val reloads: StateFlow<Int> = _reloads
+    fun reloadAll() { _reloads.value++ }
+
     private val _me = MutableStateFlow<Me?>(null)
     val me: StateFlow<Me?> = _me
 
