@@ -181,3 +181,34 @@ class DailyJobsCommandTests(Base):
         out = StringIO()
         call_command('daily_jobs', only='morning', stdout=out)
         self.assertIn('Absence alerts:', out.getvalue())
+
+
+class LoginThrottleTests(Base):
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_web_login_locks_after_repeated_wrong_passwords(self):
+        get_user_model().objects.create_user('victim', password=PW)
+        for _ in range(8):
+            r = self.client.post(reverse('login'), {'username': 'victim', 'password': 'guess'})
+            self.assertEqual(r.status_code, 200)
+        r = self.client.post(reverse('login'), {'username': 'victim', 'password': PW})  # even the right password is refused while locked
+        self.assertEqual(r.status_code, 429)
+        self.assertContains(r, 'Too many wrong passwords', status_code=429)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        from django.core.cache import cache
+        cache.clear()
+        r = self.client.post(reverse('login'), {'username': 'victim', 'password': PW})
+        self.assertEqual(r.status_code, 302)
+
+    def test_success_resets_counter(self):
+        get_user_model().objects.create_user('u2', password=PW)
+        for _ in range(5):
+            self.client.post(reverse('login'), {'username': 'u2', 'password': 'x'})
+        self.assertEqual(self.client.post(reverse('login'), {'username': 'u2', 'password': PW}).status_code, 302)
+        self.client.logout()
+        for _ in range(5):
+            self.client.post(reverse('login'), {'username': 'u2', 'password': 'x'})
+        self.assertEqual(self.client.post(reverse('login'), {'username': 'u2', 'password': PW}).status_code, 302)

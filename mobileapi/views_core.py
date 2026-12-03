@@ -3,7 +3,6 @@ import time
 
 from django.contrib.auth import authenticate, login as session_login
 from django.core import signing
-from django.core.cache import cache
 from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.utils import timezone
@@ -13,15 +12,8 @@ from school.access_control import ROLE_SPECS
 from school.models import Announcement, Guardian, Student, StaffMember
 from .auth import api, body, issue_token, schools_for, ApiError, token_from
 
-LOGIN_LIMIT = 8          # failed attempts …
-LOGIN_WINDOW = 15 * 60   # … per 15 minutes per username + IP
 CHALLENGE_SALT = 'elimusuite.api.2fa'
 APP_MIN_VERSION = 1
-
-
-def _throttle_key(request, username):
-    ip = (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()
-    return f'api-login:{username.lower()}:{ip}'
 
 
 def _token_reply(user, device):
@@ -36,14 +28,14 @@ def login(request):
     device = str(data.get('device', ''))[:120]
     if not username or not password:
         raise ApiError('Enter your username and password.')
-    key = _throttle_key(request, username)
-    if cache.get(key, 0) >= LOGIN_LIMIT:
-        raise ApiError('Too many attempts. Wait 15 minutes and try again.', 429)
+    from safeguard import throttle
+    if throttle.locked(request, username):
+        raise ApiError(throttle.MESSAGE, 429)
     user = authenticate(request, username=username, password=password)
     if user is None or not user.is_active:
-        cache.set(key, cache.get(key, 0) + 1, LOGIN_WINDOW)
+        throttle.failed(request, username)
         raise ApiError('Wrong username or password.', 401)
-    cache.delete(key)
+    throttle.reset(request, username)
     if not schools_for(user) and not user.is_superuser:
         raise ApiError('Your account is not linked to an active school. Contact your school administrator.', 403)
     from safeguard import twofactor

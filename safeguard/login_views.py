@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from school.subscription import TRIAL_DAYS
-from . import twofactor
+from . import throttle, twofactor
 
 PENDING = 'es_2fa_pending'
 PENDING_SECONDS = 600
@@ -21,8 +21,19 @@ class TwoStepLoginView(LoginView):
     template_name = 'school/login.html'
     extra_context = {'trial_days': TRIAL_DAYS}
 
+    def post(self, request, *args, **kwargs):
+        username = request.POST.get('username', '')
+        if throttle.locked(request, username):
+            return self.render_to_response(self.get_context_data(form=self.get_form(), locked_message=throttle.MESSAGE), status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        throttle.failed(self.request, self.request.POST.get('username', ''))
+        return super().form_invalid(form)
+
     def form_valid(self, form):
         user = form.get_user()
+        throttle.reset(self.request, self.request.POST.get('username', ''))
         policy, phone = twofactor.needs_code(user, self.request)
         if not policy:
             return super().form_valid(form)

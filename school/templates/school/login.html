@@ -8,7 +8,7 @@
     <div class="login-feature">Designed around real school workflows · Clear, organised, and accessible on different screen sizes.</div>
   </div>
   <div class="login-form-panel"><div class="mb-4"><span class="tag mb-3">SECURE ACCESS</span><h2 class="login-card-title mb-2">Sign in to your school</h2><p class="muted mb-0">Use your ElimuSuite account to continue.</p></div>
-    {% if form.errors %}<div class="alert alert-danger">The username or password was not accepted. Check your details and try again.</div>{% endif %}
+    {% if locked_message %}<div class="alert alert-danger">{{ locked_message }}</div>{% elif form.errors %}<div class="alert alert-danger">The username or password was not accepted. Check your details and try again.</div>{% endif %}
     <form method="post">{% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <div class="mb-3"><label class="form-label" for="id_username">Username</label><input class="form-control" id="id_username" name="username" autocomplete="username" required autofocus></div>

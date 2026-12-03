@@ -3,7 +3,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+# Off unless explicitly turned on (DJANGO_DEBUG=1 in a local .env), so a forgotten setting never exposes error details.
+DEBUG = os.environ.get('DJANGO_DEBUG', '0') == '1'
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-only-change-this-key-before-deployment')
 if not DEBUG and SECRET_KEY == 'dev-only-change-this-key-before-deployment':
     from django.core.exceptions import ImproperlyConfigured
@@ -125,16 +126,16 @@ CSRF_COOKIE_HTTPONLY = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 
-# Enable these only behind HTTPS in production (for example, Render's HTTPS proxy).
+# Production runs behind HTTPS (Render, or nginx + Let's Encrypt on a VPS; the proxy must send X-Forwarded-Proto).
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REFERRER_POLICY = 'same-origin'
-    SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', '0') == '1'
+    SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', '1') == '1'  # plain http:// is always sent to https://
     SECURE_REDIRECT_EXEMPT = [r'^health/$']
-    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))  # set to 31536000 once HTTPS works
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '31536000'))  # browsers use HTTPS only, for a year
     SECURE_HSTS_INCLUDE_SUBDOMAINS = os.environ.get('DJANGO_HSTS_SUBDOMAINS', '0') == '1'
     SECURE_HSTS_PRELOAD = False
 
