@@ -75,7 +75,7 @@ def security_settings(request):
     intro += ('<b class="text-success">SMS gateway connected.</b>' if gateway else
               '<b class="text-danger">SMS gateway not connected</b> — codes cannot be sent, so sign-in stays password-only until Africa\'s Talking is set up.')
     return page(request, kicker='Security', title='Two-step sign-in', intro=intro, nav=NAV, active='security_settings', form=form,
-                form_title='Settings', form_note='Each person\'s phone comes from their staff record (Staff → edit). Link the staff record to their login.',
+                form_title='Settings', form_note='The code goes to the "Phone for sign-in codes" set in Users & roles, or else the phone on the person\'s linked staff record.',
                 table={'title': 'Who is covered', 'headers': ['Name', 'Username', 'Roles', 'Phone', 'Status'], 'rows': rows,
                        'empty': 'Nobody in this school has the selected roles.'})
 

@@ -29,6 +29,36 @@ def category_flags(cats):
 
 
 
+
+ADMIN_ROLE = 'school-admin'
+PLATFORM_ONLY_ROLES = {'school-super-admin'}
+
+
+def actor_is_school_admin(actor, school):
+    """A School Administrator of this school may give the School Administrator role to another account in the same
+    school (e.g. the principal's office account and personal account). Platform-only roles stay with the owner."""
+    if actor.is_superuser:
+        return True
+    return SchoolMembership.objects.filter(school=school, user=actor, is_active=True, roles__code=ADMIN_ROLE).exists()
+
+
+def active_admins(school, exclude_membership=None):
+    qs = SchoolMembership.objects.filter(school=school, is_active=True, user__is_active=True, roles__code=ADMIN_ROLE)
+    if exclude_membership is not None:
+        qs = qs.exclude(pk=exclude_membership.pk)
+    return qs.distinct()
+
+
+def clean_phone(value):
+    value = (value or '').strip()
+    if value and len([c for c in value if c.isdigit()]) < 9:
+        raise ValidationError('Enter a full phone number, e.g. 0712 345 678.')
+    return value
+
+
+SIGN_IN_PHONE_HELP = ("Receives the SMS code for two-step sign-in. Needed for office accounts (e.g. principal@school) that are "
+                      "not linked to a staff record. Leave blank to use the staff record's phone.")
+
 class SchoolRegistrationForm(CategoriesMixin, forms.Form):
     school_name = forms.CharField(max_length=180, label='School name')
     categories = forms.MultipleChoiceField(choices=CATEGORY_CHOICES, widget=forms.CheckboxSelectMultiple, required=False,
@@ -95,6 +125,7 @@ class MembershipAssignmentForm(forms.Form):
     student_profile = forms.ModelChoiceField(queryset=Student.objects.none(), required=False, label='Link student profile', help_text='Required when assigning the Student role.', widget=forms.Select(attrs={'class': 'form-select'}))
     guardian_profile = forms.ModelChoiceField(queryset=Guardian.objects.none(), required=False, label='Link parent/guardian profile', help_text='Required when assigning the Parent/Guardian role.', widget=forms.Select(attrs={'class': 'form-select'}))
     is_active = forms.BooleanField(required=False, initial=True)
+    sign_in_phone = forms.CharField(max_length=20, required=False, label='Phone for sign-in codes', help_text=SIGN_IN_PHONE_HELP)
 
     def __init__(self, *args, school, actor, request=None, instance=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -105,9 +136,10 @@ class MembershipAssignmentForm(forms.Form):
         role_qs = SchoolRole.objects.filter(school=school).order_by('name')
         if not actor.is_superuser:
             held_permissions = set(getattr(request, 'school_permissions', set()))
+            blocked = PLATFORM_ONLY_ROLES | (set() if actor_is_school_admin(actor, school) else {ADMIN_ROLE})
             eligible_role_ids = [
                 role.pk for role in role_qs
-                if role.code not in {'school-admin', 'school-super-admin'}
+                if role.code not in blocked
                 and not ((set(role.permissions or []) & SENSITIVE_GRANTS) - held_permissions)
             ]
             role_qs = role_qs.filter(pk__in=eligible_role_ids)
@@ -129,6 +161,8 @@ class MembershipAssignmentForm(forms.Form):
             self.fields['is_active'].initial = instance.is_active
             self.fields['student_profile'].initial = Student.objects.filter(school=school, user=instance.user).first()
             self.fields['guardian_profile'].initial = Guardian.objects.filter(school=school, user=instance.user).first()
+            from safeguard.models import SignInPhone
+            self.fields['sign_in_phone'].initial = SignInPhone.objects.filter(user=instance.user).values_list('phone', flat=True).first() or ''
 
     def clean(self):
         cleaned = super().clean()
@@ -137,11 +171,19 @@ class MembershipAssignmentForm(forms.Form):
         user = cleaned['user']
         if not self.actor.is_superuser:
             role_codes = {role.code for role in cleaned.get('roles', [])}
-            if 'school-admin' in role_codes or 'school-super-admin' in role_codes:
-                raise ValidationError('Only the platform super administrator can assign administrator privileges.')
+            if role_codes & PLATFORM_ONLY_ROLES:
+                raise ValidationError('Only the platform super administrator can assign that role.')
+            if ADMIN_ROLE in role_codes and not actor_is_school_admin(self.actor, self.school):
+                raise ValidationError('Only a School Administrator of this school can give the School Administrator role.')
             held = set(getattr(self.request, 'school_permissions', set()))
             if not set(cleaned.get('extra_permissions', [])) <= held:
                 raise ValidationError('You cannot grant a permission that you do not hold yourself.')
+        if self.instance is not None:
+            was_admin = self.instance.is_active and self.instance.roles.filter(code=ADMIN_ROLE).exists()
+            stays_admin = cleaned.get('is_active') and any(r.code == ADMIN_ROLE for r in cleaned.get('roles', []))
+            if was_admin and not stays_admin and not active_admins(self.school, exclude_membership=self.instance).exists():
+                raise ValidationError('This is the last active School Administrator of the school. Give another account the School '
+                                      'Administrator role first, so the school is never locked out of user management.')
         selected_roles = cleaned.get('roles', [])
         selected_extra = cleaned.get('extra_permissions', [])
         role_codes = {role.code for role in selected_roles}
@@ -181,6 +223,9 @@ class MembershipAssignmentForm(forms.Form):
             raise ValidationError('Only a platform super administrator can change another super administrator account.')
         return cleaned
 
+    def clean_sign_in_phone(self):
+        return clean_phone(self.cleaned_data.get('sign_in_phone'))
+
 
 class SchoolUserCreateForm(forms.Form):
     """Create a login and assign school-scoped roles in one controlled action."""
@@ -191,7 +236,7 @@ class SchoolUserCreateForm(forms.Form):
     password1 = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label='Initial password')
     password2 = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label='Confirm initial password')
     USER_TYPE_ROLE_CODES = {
-        'academic': {'principal', 'deputy-principal', 'dos', 'examination-officer'},
+        'academic': {'school-admin', 'principal', 'deputy-principal', 'dos', 'examination-officer'},
         'finance': {'bursar'},
         'teaching': {'teacher'},
         'library': {'librarian'},
@@ -211,6 +256,7 @@ class SchoolUserCreateForm(forms.Form):
     student_profile = forms.ModelChoiceField(queryset=Student.objects.none(), required=False, label='Link student profile', help_text='Required when assigning the Student role.', widget=forms.Select(attrs={'class': 'form-select'}))
     guardian_profile = forms.ModelChoiceField(queryset=Guardian.objects.none(), required=False, label='Link parent/guardian profile', help_text='Required when assigning the Parent/Guardian role.', widget=forms.Select(attrs={'class': 'form-select'}))
     is_active = forms.BooleanField(required=False, initial=True, label='Enable account for this school')
+    sign_in_phone = forms.CharField(max_length=20, required=False, label='Phone for sign-in codes', help_text=SIGN_IN_PHONE_HELP)
 
     def __init__(self, *args, school, actor, request=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -223,9 +269,10 @@ class SchoolUserCreateForm(forms.Form):
             role_qs = role_qs.none()
         if not actor.is_superuser:
             held = set(getattr(request, 'school_permissions', set()))
+            blocked = PLATFORM_ONLY_ROLES | (set() if actor_is_school_admin(actor, school) else {ADMIN_ROLE})
             eligible_role_ids = [
                 role.pk for role in role_qs
-                if role.code not in {'school-admin', 'school-super-admin'}
+                if role.code not in blocked
                 and not ((set(role.permissions or []) & SENSITIVE_GRANTS) - held)
             ]
             role_qs = role_qs.filter(pk__in=eligible_role_ids)
@@ -245,6 +292,9 @@ class SchoolUserCreateForm(forms.Form):
         if User.objects.filter(username__iexact=username).exists():
             raise ValidationError('This username already exists.')
         return username
+
+    def clean_sign_in_phone(self):
+        return clean_phone(self.cleaned_data.get('sign_in_phone'))
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()
@@ -292,8 +342,10 @@ class SchoolUserCreateForm(forms.Form):
             raise ValidationError('Portal access requires linking a student or parent/guardian record.')
         if not self.actor.is_superuser:
             role_codes = {role.code for role in cleaned.get('roles', [])}
-            if {'school-admin', 'school-super-admin'} & role_codes:
-                raise ValidationError('Only the platform super administrator can assign administrator privileges.')
+            if role_codes & PLATFORM_ONLY_ROLES:
+                raise ValidationError('Only the platform super administrator can assign that role.')
+            if ADMIN_ROLE in role_codes and not actor_is_school_admin(self.actor, self.school):
+                raise ValidationError('Only a School Administrator of this school can give the School Administrator role.')
             held = set(getattr(self.request, 'school_permissions', set()))
             if not set(cleaned.get('extra_permissions', [])) <= held:
                 raise ValidationError('You cannot grant a permission that you do not hold yourself.')
@@ -314,6 +366,7 @@ class SchoolUserCreateForm(forms.Form):
                 extra_permissions=cd.get('extra_permissions', []),
             )
             membership.roles.set(cd['roles'])
+            save_sign_in_phone(user, cd.get('sign_in_phone'))
             if cd.get('student_profile'):
                 profile = cd['student_profile']
                 profile.user = user
@@ -323,3 +376,12 @@ class SchoolUserCreateForm(forms.Form):
                 profile.user = user
                 profile.save(update_fields=['user', 'updated_at'])
         return user, membership
+
+
+def save_sign_in_phone(user, phone):
+    from safeguard.models import SignInPhone
+    phone = (phone or '').strip()
+    if phone:
+        SignInPhone.objects.update_or_create(user=user, defaults={'phone': phone})
+    else:
+        SignInPhone.objects.filter(user=user).delete()

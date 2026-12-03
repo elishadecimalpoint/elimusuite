@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from .models import SchoolProfile, SchoolRole, SchoolMembership, Student, Guardian
 from .access_control import ensure_default_roles, ROLE_SPECS, STAFF_ROLE_CODES, SENSITIVE_GRANTS, permissions_for_membership
 from .subscription import start_trial, platform_payment_details, TRIAL_DAYS
-from .access_forms import SchoolRegistrationForm, PlatformSchoolForm, MembershipAssignmentForm, SchoolUserCreateForm, category_flags
+from .access_forms import SchoolRegistrationForm, PlatformSchoolForm, MembershipAssignmentForm, SchoolUserCreateForm, category_flags, save_sign_in_phone
 
 User = get_user_model()
 
@@ -258,6 +258,7 @@ def school_user_access(request):
                 sync_user_profiles(
                     cd['user'], school, cd.get('student_profile'), cd.get('guardian_profile')
                 )
+                save_sign_in_phone(cd['user'], cd.get('sign_in_phone'))
                 # Django's is_staff is only for admin-site eligibility; app RBAC is enforced separately.
                 is_staff_role = any(role.code in STAFF_ROLE_CODES for role in cd['roles'])
                 other_staff_memberships = SchoolMembership.objects.filter(user=cd['user'], is_active=True).exclude(pk=membership.pk).prefetch_related('roles')
@@ -295,6 +296,7 @@ def school_user_edit(request, pk):
             sync_user_profiles(
                 target_user, school, cd.get('student_profile'), cd.get('guardian_profile')
             )
+            save_sign_in_phone(target_user, cd.get('sign_in_phone'))
             membership.invited_by = request.user
             membership.save(update_fields=['is_active', 'extra_permissions', 'invited_by', 'updated_at'])
             other_staff_memberships = SchoolMembership.objects.filter(user=target_user, is_active=True).exclude(pk=membership.pk).prefetch_related('roles')

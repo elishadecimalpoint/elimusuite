@@ -26,6 +26,10 @@ def sms_configured():
 
 
 def staff_phone(user):
+    from .models import SignInPhone
+    own = SignInPhone.objects.filter(user=user).values_list('phone', flat=True).first()
+    if own and own.strip():
+        return own.strip()
     sm = StaffMember.all_objects.filter(user=user).exclude(phone='').order_by('-active', 'id').first()
     return (sm.phone or '').strip() if sm else ''
 

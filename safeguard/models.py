@@ -42,3 +42,10 @@ class BackupArchive(TenantModel):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class SignInPhone(TimeStamped):
+    """Phone that receives sign-in codes for a login that has no linked staff record (e.g. an office account such as
+    principal@school). Takes priority over the staff record's phone."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='sign_in_phone')
+    phone = models.CharField(max_length=20)
