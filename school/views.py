@@ -465,15 +465,91 @@ def admission_register(request):
     return render(request, 'school/admission_register.html', {'students':students,'profile':profile,'classes':ClassLevel.objects.order_by('name'),'selected_class':class_id,'start_date':start_date,'end_date':end_date,'selected_status':status,'query':query,'printed_on':timezone.localdate(),'date_filter_warning': bool((start_date and not parsed_start) or (end_date and not parsed_end))})
 
 IMPORT_COLUMNS = ['admission_number','first_name','middle_name','last_name','date_of_birth','gender','class_name','stream_name','admission_date','status','guardian_name','guardian_relationship','guardian_phone','guardian_email','guardian_address']
+# Compulsory columns: every learner row must have these filled in.
+IMPORT_REQUIRED_COLUMNS = ['admission_number','first_name','last_name','class_name']
+IMPORT_COLUMN_HELP = {
+    'admission_number': 'Unique admission number, e.g. 2026/001',
+    'first_name': "Learner's first name",
+    'middle_name': 'Optional',
+    'last_name': "Learner's last name / surname",
+    'date_of_birth': 'YYYY-MM-DD, e.g. 2014-05-14',
+    'gender': 'F, M or OTHER',
+    'class_name': 'Must match a class/grade in the system exactly (see list below)',
+    'stream_name': 'Optional; must belong to the class (see list below)',
+    'admission_date': 'YYYY-MM-DD; leave blank for today',
+    'status': 'ACTIVE (default), TRANSFERRED, COMPLETED or INACTIVE',
+    'guardian_name': "Parent/guardian's full name (fill together with phone)",
+    'guardian_relationship': 'e.g. Mother, Father, Guardian',
+    'guardian_phone': 'e.g. 0712345678; an existing number links siblings to the same parent',
+    'guardian_email': 'Optional',
+    'guardian_address': 'Optional',
+}
+IMPORT_SESSION_KEY = 'student_import_rows'
+
+def _import_class_levels():
+    """Classes this school may register learners into, in grade order."""
+    from .cbc import allowed_grades as _allowed, sort_key
+    allowed = set(_allowed(get_current_school()))
+    return sorted([c for c in ClassLevel.objects.all() if c.name in allowed], key=lambda c: sort_key(c.name))
 
 @staff_required
 def student_import_template(request):
-    workbook = Workbook(); sheet = workbook.active; sheet.title = 'Students'
-    sheet.append(IMPORT_COLUMNS)
-    sheet.append(['MG/2026/001','Amina','','Kiptoo','2012-05-14','F','Grade 7','A','2026-01-12','ACTIVE','Jane Kiptoo','Mother','0712345678','','Bomet'])
-    sheet.freeze_panes = 'A2'; sheet.auto_filter.ref = sheet.dimensions
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.worksheet.datavalidation import DataValidation
+    from openpyxl.utils import get_column_letter
+    levels = _import_class_levels()
+    workbook = Workbook(); sheet = workbook.active; sheet.title = 'Learners'
+    # Compulsory headings carry a trailing * (the importer ignores it).
+    sheet.append([c + (' *' if c in IMPORT_REQUIRED_COLUMNS else '') for c in IMPORT_COLUMNS])
+    required_fill = PatternFill('solid', fgColor='FDE2E1'); optional_fill = PatternFill('solid', fgColor='E8F5EE')
+    for idx, col in enumerate(IMPORT_COLUMNS, start=1):
+        cell = sheet.cell(row=1, column=idx)
+        cell.font = Font(bold=True, color='B42318' if col in IMPORT_REQUIRED_COLUMNS else '1F2937')
+        cell.fill = required_fill if col in IMPORT_REQUIRED_COLUMNS else optional_fill
+        cell.alignment = Alignment(vertical='center')
+        sheet.column_dimensions[get_column_letter(idx)].width = max(16, len(col) + 6)
+    sheet.freeze_panes = 'A2'
+    # Treat admission numbers, phones and dates as text so Excel does not strip leading zeros.
+    for col in ('admission_number','date_of_birth','admission_date','guardian_phone'):
+        letter = get_column_letter(IMPORT_COLUMNS.index(col) + 1)
+        for r in range(2, 1002): sheet[f'{letter}{r}'].number_format = '@'
+    def dropdown(col, options):
+        letter = get_column_letter(IMPORT_COLUMNS.index(col) + 1)
+        dv = DataValidation(type='list', formula1=options, allow_blank=True, showErrorMessage=True)
+        sheet.add_data_validation(dv); dv.add(f'{letter}2:{letter}1001')
+    dropdown('gender', '"F,M,OTHER"')
+    dropdown('status', '"ACTIVE,TRANSFERRED,COMPLETED,INACTIVE"')
+    guide = workbook.create_sheet('Instructions')
+    guide.append(['How to fill this template']); guide['A1'].font = Font(bold=True, size=14)
+    guide.append(['Fill learners on the "Learners" sheet, one learner per row, starting from row 2. Do not rename or reorder the headings.'])
+    guide.append(['Columns marked * (in red) are compulsory: admission number, first name, last name and class/grade. All other columns are optional.'])
+    guide.append([])
+    guide.append(['Column', 'Compulsory?', 'What to enter'])
+    for c in guide[5]: c.font = Font(bold=True)
+    for col in IMPORT_COLUMNS:
+        guide.append([col, 'Yes' if col in IMPORT_REQUIRED_COLUMNS else 'No', IMPORT_COLUMN_HELP.get(col, '')])
+        if col in IMPORT_REQUIRED_COLUMNS: guide.cell(row=guide.max_row, column=2).font = Font(bold=True, color='B42318')
+    guide.append([])
+    guide.append(['Classes / grades and streams in your school']); guide.cell(row=guide.max_row, column=1).font = Font(bold=True)
+    guide.append(['class_name', 'stream_name options']); 
+    for c in guide[guide.max_row]: c.font = Font(bold=True)
+    for level in levels:
+        guide.append([level.name, ', '.join(s.name for s in level.streams.order_by('name')) or '(no streams)'])
+    if not levels:
+        guide.append(['No classes set up yet. Add classes/grades in ElimuSuite before importing learners.'])
+    guide.append([])
+    guide.append(['Example row: 2026/001 | Amina | | Kiptoo | 2014-05-14 | F | Grade 7 | A | 2026-01-12 | ACTIVE | Jane Kiptoo | Mother | 0712345678 | | Bomet'])
+    guide.column_dimensions['A'].width = 26; guide.column_dimensions['B'].width = 26; guide.column_dimensions['C'].width = 80
+    if levels:
+        # Class dropdown on the Learners sheet, fed from the list above.
+        first = guide.max_row - len(levels) - 1  # row of the first class name
+        letter = get_column_letter(IMPORT_COLUMNS.index('class_name') + 1)
+        dv = DataValidation(type='list', formula1=f"=Instructions!$A${first}:$A${first + len(levels) - 1}", allow_blank=True, showErrorMessage=True,
+                            errorTitle='Unknown class', error='Pick a class/grade from the list.')
+        sheet.add_data_validation(dv); dv.add(f'{letter}2:{letter}1001')
+    workbook.active = 0
     response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    response['Content-Disposition'] = 'attachment; filename="elimusuite_student_import_template.xlsx"'
+    response['Content-Disposition'] = 'attachment; filename="elimusuite_learners_template.xlsx"'
     workbook.save(response); return response
 
 def _parse_import_date(value):
@@ -483,26 +559,114 @@ def _parse_import_date(value):
         except Exception: pass
     return parse_date(str(value).strip()[:10])
 
+def _clean_header(value):
+    return str(value).strip().rstrip('*').strip().lower() if value is not None else ''
+
+def _clean_cell(value):
+    if value is None: return ''
+    if isinstance(value, float) and value.is_integer(): value = int(value)  # 1001.0 -> 1001
+    return str(value).strip()
+
 def _read_student_workbook(upload):
     wb = load_workbook(upload, read_only=True, data_only=True)
-    ws = wb.active
+    ws = wb['Learners'] if 'Learners' in wb.sheetnames else wb.worksheets[0]
     rows = ws.iter_rows(values_only=True)
     header = next(rows, None)
     if not header: return [], ['The workbook is empty.']
-    headers = [str(v).strip().lower() if v is not None else '' for v in header]
-    missing = [col for col in IMPORT_COLUMNS if col not in headers]
-    if missing: return [], ['Missing required template columns: ' + ', '.join(missing)]
+    headers = [_clean_header(v) for v in header]
+    missing = [col for col in IMPORT_REQUIRED_COLUMNS if col not in headers]
+    if missing: return [], ['Missing compulsory columns: ' + ', '.join(missing) + '. Download a fresh template and copy your data into it.']
     records=[]
     for line_no, values in enumerate(rows, start=2):
-        row={headers[i]: (values[i] if i < len(values) else None) for i in range(len(headers))}
+        row={headers[i]: (values[i] if i < len(values) else None) for i in range(len(headers)) if headers[i]}
         if not any(v not in (None, '') for v in row.values()): continue
         records.append((line_no,row))
     return records, []
 
+def _validate_import_rows(records):
+    from .cbc import allowed_grades as _allowed
+    allowed_grades = _allowed(get_current_school())
+    checked=[]; seen_admissions=set()
+    for line_no,row in records:
+        row_errors=[]
+        def val(key): return _clean_cell(row.get(key))
+        admission=val('admission_number'); first=val('first_name'); last=val('last_name'); class_name=val('class_name')
+        if not admission: row_errors.append('admission_number is required')
+        elif Student.objects.filter(admission_number__iexact=admission).exists(): row_errors.append(f'admission number {admission} already exists')
+        elif admission.lower() in seen_admissions: row_errors.append(f'admission number {admission} is duplicated in this file')
+        if admission: seen_admissions.add(admission.lower())
+        if not first: row_errors.append('first_name is required')
+        if not last: row_errors.append('last_name is required')
+        level=ClassLevel.objects.filter(name__iexact=class_name).first() if class_name else None
+        if not class_name: row_errors.append('class_name is required')
+        elif not level: row_errors.append(f'class_name "{class_name}" does not match an existing class/grade')
+        elif level.name not in allowed_grades:
+            row_errors.append(f'class_name "{class_name}" is not available for the configured school type'); level = None
+        stream_name=val('stream_name'); stream=None
+        if stream_name:
+            stream=Stream.objects.filter(class_level=level,name__iexact=stream_name).first() if level else None
+            if level and not stream: row_errors.append(f'stream_name "{stream_name}" does not exist under {class_name}')
+        dob=_parse_import_date(row.get('date_of_birth')); admitted=_parse_import_date(row.get('admission_date'))
+        if val('date_of_birth') and not dob: row_errors.append('date_of_birth must use YYYY-MM-DD')
+        if val('admission_date') and not admitted: row_errors.append('admission_date must use YYYY-MM-DD')
+        if dob and admitted and dob > admitted: row_errors.append('date_of_birth cannot be after admission_date')
+        gender=val('gender').upper()
+        gender={'FEMALE':'F','MALE':'M'}.get(gender, gender)
+        if gender and gender not in ('F','M','OTHER'): row_errors.append('gender must be F, M, or OTHER')
+        status=val('status').upper() or 'ACTIVE'
+        if status not in ('ACTIVE','TRANSFERRED','COMPLETED','INACTIVE'): row_errors.append('status must be ACTIVE, TRANSFERRED, COMPLETED, or INACTIVE')
+        guardian_phone=val('guardian_phone'); guardian_name=val('guardian_name')
+        if guardian_phone and len(guardian_phone) == 9 and guardian_phone[0] in '17': guardian_phone = '0' + guardian_phone  # Excel dropped the leading 0
+        if bool(guardian_name) != bool(guardian_phone): row_errors.append('guardian_name and guardian_phone must both be supplied, or both left blank')
+        checked.append({'line':line_no,'admission':admission,'first':first,'middle':val('middle_name'),'last':last,
+                        'level':level,'level_name':level.name if level else class_name,'stream':stream,'dob':dob,'admitted':admitted,
+                        'gender':gender,'status':status,'guardian_name':guardian_name,'guardian_relationship':val('guardian_relationship'),
+                        'guardian_phone':guardian_phone,'guardian_email':val('guardian_email'),'guardian_address':val('guardian_address'),'errors':row_errors})
+    return checked
+
+def _serialise_import_rows(checked):
+    out=[]
+    for r in checked:
+        d={k:v for k,v in r.items() if k not in ('level','stream','dob','admitted','errors')}
+        d.update(level_id=r['level'].pk, stream_id=r['stream'].pk if r['stream'] else None,
+                 dob=r['dob'].isoformat() if r['dob'] else None, admitted=r['admitted'].isoformat() if r['admitted'] else None)
+        out.append(d)
+    return out
+
 @staff_required
 def student_import(request):
-    preview = None; errors=[]; success_count=None
+    preview = None; errors=[]
+    if request.method == 'POST' and request.POST.get('confirm_import') == '1':
+        rows = request.session.get(IMPORT_SESSION_KEY)
+        if not rows:
+            messages.error(request, 'Nothing to import — upload the workbook again.')
+            return redirect('student_import')
+        clashes = [r['admission'] for r in rows if Student.objects.filter(admission_number__iexact=r['admission']).exists()]
+        if clashes:
+            request.session.pop(IMPORT_SESSION_KEY, None)
+            messages.error(request, 'These admission numbers were registered while you were reviewing: ' + ', '.join(clashes[:10]) + '. Upload the workbook again.')
+            return redirect('student_import')
+        from .forms import find_guardian_by_phone
+        try:
+            with transaction.atomic():
+                for r in rows:
+                    student=Student.objects.create(admission_number=r['admission'],first_name=r['first'],middle_name=r['middle'],last_name=r['last'],
+                        date_of_birth=parse_date(r['dob']) if r['dob'] else None,gender=r['gender'],class_level_id=r['level_id'],stream_id=r['stream_id'],
+                        admission_date=parse_date(r['admitted']) if r['admitted'] else timezone.localdate(),status=r['status'])
+                    if r['guardian_name'] and r['guardian_phone']:
+                        guardian=find_guardian_by_phone(r['guardian_phone'])  # same phone = same parent (siblings)
+                        if not guardian:
+                            guardian=Guardian.objects.create(full_name=r['guardian_name'],relationship=r['guardian_relationship'],phone=r['guardian_phone'],email=r['guardian_email'],address=r['guardian_address'])
+                        student.guardians.add(guardian)
+                    AuditEvent.objects.create(user=request.user,action='IMPORT',model_name='Student',object_reference=student.admission_number,details='Learner imported from Excel workbook')
+        except IntegrityError:
+            messages.error(request, 'Import stopped because an admission number clashed with an existing learner. Nothing was saved; upload the workbook again.')
+            return redirect('student_import')
+        request.session.pop(IMPORT_SESSION_KEY, None)
+        messages.success(request, f'Successfully imported {len(rows)} learner record(s).')
+        return redirect('student_list')
     if request.method == 'POST':
+        request.session.pop(IMPORT_SESSION_KEY, None)
         upload = request.FILES.get('workbook')
         if not upload:
             errors.append('Choose an .xlsx Excel workbook first.')
@@ -513,62 +677,16 @@ def student_import(request):
         else:
             try:
                 records, workbook_errors = _read_student_workbook(upload)
-                errors.extend(workbook_errors)
-                checked=[]; seen_admissions=set()
-                for line_no,row in records:
-                    row_errors=[]
-                    def val(key):
-                        v=row.get(key); return str(v).strip() if v is not None else ''
-                    admission=val('admission_number'); first=val('first_name'); last=val('last_name'); class_name=val('class_name')
-                    if not admission:
-                        admission = ''  # Assigned automatically when a valid row is committed.
-                    elif Student.objects.filter(admission_number=admission).exists(): row_errors.append(f'admission number {admission} already exists')
-                    elif admission in seen_admissions: row_errors.append(f'admission number {admission} is duplicated in this file')
-                    seen_admissions.add(admission)
-                    if not first or not last: row_errors.append('first_name and last_name are required')
-                    level=ClassLevel.objects.filter(name__iexact=class_name).first() if class_name else None
-                    if not level:
-                        row_errors.append(f'class_name "{class_name}" does not match an existing class/grade')
-                    else:
-                        profile = get_current_school()
-                        from .cbc import allowed_grades as _allowed
-                        allowed_grades = _allowed(profile)
-                        if level.name not in allowed_grades:
-                            row_errors.append(f'class_name "{class_name}" is not available for the configured school type')
-                            level = None
-                    stream_name=val('stream_name'); stream=None
-                    if stream_name:
-                        stream=Stream.objects.filter(class_level=level,name__iexact=stream_name).first() if level else None
-                        if not stream: row_errors.append(f'stream_name "{stream_name}" does not exist under {class_name}')
-                    dob=_parse_import_date(row.get('date_of_birth')); admitted=_parse_import_date(row.get('admission_date'))
-                    if val('date_of_birth') and not dob: row_errors.append('date_of_birth must use YYYY-MM-DD')
-                    if val('admission_date') and not admitted: row_errors.append('admission_date must use YYYY-MM-DD')
-                    if dob and admitted and dob > admitted: row_errors.append('date_of_birth cannot be after admission_date')
-                    gender=val('gender').upper()
-                    if gender and gender not in ('F','M','OTHER'): row_errors.append('gender must be F, M, or OTHER')
-                    status=val('status').upper() or 'ACTIVE'
-                    if status not in ('ACTIVE','TRANSFERRED','COMPLETED','INACTIVE'): row_errors.append('status must be ACTIVE, TRANSFERRED, COMPLETED, or INACTIVE')
-                    guardian_phone=val('guardian_phone'); guardian_name=val('guardian_name')
-                    if bool(guardian_name) != bool(guardian_phone): row_errors.append('guardian_name and guardian_phone must both be supplied, or both left blank')
-                    checked.append({'line':line_no,'row':row,'admission':admission,'first':first,'middle':val('middle_name'),'last':last,'level':level,'stream':stream,'dob':dob,'admitted':admitted,'gender':gender,'status':status,'guardian_name':guardian_name,'guardian_relationship':val('guardian_relationship'),'guardian_phone':guardian_phone,'guardian_email':val('guardian_email'),'guardian_address':val('guardian_address'),'errors':row_errors})
-                if not errors:
-                    errors.extend([f'Row {r["line"]}: {e}' for r in checked for e in r['errors']])
+            except Exception:
+                records, workbook_errors = [], ['Unable to read this workbook. Check that it is a valid, uncorrupted .xlsx file and try again.']
+            errors.extend(workbook_errors)
+            if not workbook_errors:
+                checked = _validate_import_rows(records)
+                errors.extend([f'Row {r["line"]}: {e}' for r in checked for e in r['errors']])
                 preview={'rows':checked,'valid_count':sum(not r['errors'] for r in checked),'invalid_count':sum(bool(r['errors']) for r in checked),'total':len(checked)}
-                if request.POST.get('confirm_import') == '1' and not errors and checked:
-                    with transaction.atomic():
-                        for r in checked:
-                            student=Student.objects.create(admission_number=(r['admission'] or generate_admission_number()),first_name=r['first'],middle_name=r['middle'],last_name=r['last'],date_of_birth=r['dob'],gender=r['gender'],class_level=r['level'],stream=r['stream'],admission_date=r['admitted'] or timezone.localdate(),status=r['status'])
-                            if r['guardian_name'] and r['guardian_phone']:
-                                from .forms import find_guardian_by_phone; guardian=find_guardian_by_phone(r['guardian_phone'])  # same phone = same parent (siblings)
-                                if not guardian:
-                                    guardian=Guardian.objects.create(full_name=r['guardian_name'],relationship=r['guardian_relationship'],phone=r['guardian_phone'],email=r['guardian_email'],address=r['guardian_address'])
-                                student.guardians.add(guardian)
-                            AuditEvent.objects.create(user=request.user,action='IMPORT',model_name='Student',object_reference=student.admission_number,details='Student imported from Excel workbook')
-                    success_count=len(checked); messages.success(request,f'Successfully imported {success_count} student record(s).')
-                    return redirect('student_list')
-            except Exception as exc:
-                errors.append('Unable to read this workbook. Check that it is a valid, uncorrupted .xlsx file and try again.')
-    return render(request,'school/student_import.html',{'preview':preview,'errors':errors,'success_count':success_count,'columns':IMPORT_COLUMNS})
+                if checked and not errors:
+                    request.session[IMPORT_SESSION_KEY] = _serialise_import_rows(checked)
+    return render(request,'school/student_import.html',{'preview':preview,'errors':errors,'columns':IMPORT_COLUMNS,'required_columns':IMPORT_REQUIRED_COLUMNS})
 
 @staff_required
 def student_print_admission(request, pk):

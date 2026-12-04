@@ -67,7 +67,7 @@ class StudentManagementTests(TestCase):
         response = self.client.get(reverse('student_list'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse('student_import'))
-        self.assertContains(response, 'Import students from Excel')
+        self.assertContains(response, 'Add learners from Excel')
 
 class GuardianAndPromotionTests(TestCase):
     def setUp(self):
@@ -364,3 +364,79 @@ class MobileAppEndpointTests(TestCase):
         with mock.patch.dict(os.environ, {'ANDROID_CERT_SHA256': 'AB:CD'}):
             data = json.loads(self.client.get('/.well-known/assetlinks.json').content)
         self.assertEqual(data[0]['target']['package_name'], 'ke.elimusuite.app')
+
+
+class StudentExcelImportTests(TestCase):
+    def setUp(self):
+        from .models import Stream, SchoolProfile
+        self.user = get_user_model().objects.create_user(username='importer', password='TestPassword123!', is_staff=True)
+        assign_test_school_role(self.user, 'school-admin')
+        self.client.force_login(self.user)
+        self.grade7 = ClassLevel.objects.create(name='Grade 7', level_type='JUNIOR')
+        self.stream = Stream.objects.create(name='A', class_level=self.grade7)
+        Student.objects.create(admission_number='OLD/001', first_name='Existing', last_name='Learner', class_level=self.grade7)
+
+    def _workbook(self, rows, headers=None):
+        from io import BytesIO
+        from openpyxl import Workbook
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .views import IMPORT_COLUMNS, IMPORT_REQUIRED_COLUMNS
+        wb = Workbook(); ws = wb.active; ws.title = 'Learners'
+        ws.append(headers or [c + (' *' if c in IMPORT_REQUIRED_COLUMNS else '') for c in IMPORT_COLUMNS])
+        for r in rows:
+            ws.append([r.get(c, '') for c in IMPORT_COLUMNS])
+        buf = BytesIO(); wb.save(buf)
+        return SimpleUploadedFile('learners.xlsx', buf.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+    def test_register_form_has_add_from_excel_button(self):
+        response = self.client.get(reverse('student_create'))
+        self.assertContains(response, reverse('student_import'))
+        self.assertContains(response, 'Add from Excel')
+
+    def test_template_marks_required_columns_and_lists_classes(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        response = self.client.get(reverse('student_import_template'))
+        wb = load_workbook(BytesIO(response.content))
+        headers = [c.value for c in wb['Learners'][1]]
+        self.assertIn('admission_number *', headers)
+        self.assertIn('first_name *', headers)
+        self.assertIn('middle_name', headers)
+        self.assertTrue(all(c.value is None for c in wb['Learners'][2]))  # no sample row that could be imported by mistake
+        values = [c.value for row in wb['Instructions'].iter_rows() for c in row]
+        self.assertIn('Grade 7', values)
+
+    def test_admission_number_is_compulsory(self):
+        upload = self._workbook([{'first_name': 'Amina', 'last_name': 'Kiptoo', 'class_name': 'Grade 7'}])
+        response = self.client.post(reverse('student_import'), {'workbook': upload})
+        self.assertContains(response, 'admission_number is required')
+        self.assertFalse(Student.objects.filter(first_name='Amina').exists())
+
+    def test_check_then_confirm_without_reupload(self):
+        upload = self._workbook([
+            {'admission_number': '2026/010', 'first_name': 'Amina', 'last_name': 'Kiptoo', 'class_name': 'grade 7', 'stream_name': 'a', 'gender': 'Female',
+             'guardian_name': 'Jane Kiptoo', 'guardian_phone': '712345678'},
+            {'admission_number': 1011, 'first_name': 'Brian', 'last_name': 'Kiptoo', 'class_name': 'Grade 7', 'guardian_name': 'Jane Kiptoo', 'guardian_phone': '0712345678'},
+        ])
+        response = self.client.post(reverse('student_import'), {'workbook': upload})
+        self.assertContains(response, 'All 2 rows are ready')
+        self.assertEqual(Student.objects.count(), 1)
+        response = self.client.post(reverse('student_import'), {'confirm_import': '1'})
+        self.assertRedirects(response, reverse('student_list'))
+        amina = Student.objects.get(admission_number='2026/010')
+        brian = Student.objects.get(admission_number='1011')
+        self.assertEqual(amina.stream, self.stream); self.assertEqual(amina.gender, 'F')
+        self.assertEqual(list(amina.guardians.all()), list(brian.guardians.all()))  # siblings share one parent
+        self.assertEqual(amina.guardians.get().phone, '0712345678')
+
+    def test_duplicate_admission_blocks_whole_import(self):
+        upload = self._workbook([
+            {'admission_number': 'OLD/001', 'first_name': 'X', 'last_name': 'Y', 'class_name': 'Grade 7'},
+            {'admission_number': 'NEW/1', 'first_name': 'A', 'last_name': 'B', 'class_name': 'Grade 7'},
+            {'admission_number': 'new/1', 'first_name': 'C', 'last_name': 'D', 'class_name': 'Grade 7'},
+        ])
+        response = self.client.post(reverse('student_import'), {'workbook': upload})
+        self.assertContains(response, 'already exists')
+        self.assertContains(response, 'duplicated in this file')
+        self.client.post(reverse('student_import'), {'confirm_import': '1'})
+        self.assertEqual(Student.objects.count(), 1)
