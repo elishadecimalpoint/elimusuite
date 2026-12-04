@@ -18,6 +18,7 @@ from school.models import Student, StaffMember, FeeItem, FeeCharge, AuditEvent
 from school.portal_services import send_sms
 from school.simple_page import page, style, badge, link, button, post_button, money, DateInput, DateTimeInput
 from .models import Hostel, Room, Allocation, Exeat
+from django.utils.safestring import mark_safe
 
 NAV = [('boarding_home', 'Hostels'), ('boarding_allocations', 'Boarders & beds'), ('boarding_exeats', 'Exeats & leave-outs')]
 
@@ -124,7 +125,7 @@ def home(request):
     out = Exeat.objects.filter(status='OUT')
     kpis = [('Hostels', hostels.count()), ('Bed capacity', cap_total), ('Boarders', occ_total), ('Free beds', max(cap_total - occ_total, 0)),
             ('Out on exeat', out.count()), ('Overdue returns', out.filter(return_by__lt=now).count(), '#dc2626' if out.filter(return_by__lt=now).exists() else None)]
-    return page(request, kicker='Boarding', title='Hostels & dormitories', intro='Hostels, rooms and beds. Open a hostel to add rooms; allocate learners to beds under <b>Boarders & beds</b>.',
+    return page(request, kicker='Boarding', title='Hostels & dormitories', intro=mark_safe('Hostels, rooms and beds. Open a hostel to add rooms; allocate learners to beds under <b>Boarders &amp; beds</b>.'),
                 nav=NAV, active='boarding_home', kpis=kpis,
                 table={'headers': ['Hostel', 'For', 'Patron', 'Rooms', 'Beds', 'Boarders', 'Free', 'Fee / term', ''], 'rows': rows, 'numeric': {3, 4, 5, 6, 7},
                        'empty': 'No hostels yet. Add the first one.'},

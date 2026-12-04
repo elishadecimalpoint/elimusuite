@@ -1,4 +1,5 @@
 """Public resource library, membership sign-up / renewal, M-Pesa callback and account recovery."""
+import hmac
 import json
 from collections import OrderedDict, defaultdict
 
@@ -286,7 +287,7 @@ def payment(request, pk):
 @require_POST
 def mpesa_callback(request, token):
     cfg = LibrarySettings.load()
-    if token != cfg.callback_token:
+    if not hmac.compare_digest(str(token), str(cfg.callback_token)):
         raise Http404
     try:
         payload = json.loads(request.body.decode() or '{}')
@@ -326,14 +327,35 @@ class NewPasswordForm(forms.Form):
         return d
 
 
+def _recoverable(user):
+    """Only plain Repository member accounts can be recovered with an M-Pesa code. Staff, parents, learners and the
+    platform owner must reset through their school (or the owner's own email), never through a payment receipt."""
+    from school.models import SchoolMembership, Guardian, Student
+    if not user or not user.is_active or user.is_superuser or user.is_staff:
+        return False
+    if SchoolMembership.objects.filter(user=user).exists():
+        return False
+    if Guardian.all_objects.filter(user=user).exists() or Student.all_objects.filter(user=user).exists():
+        return False
+    return True
+
+
+RECOVER_LIMIT = 5
+RECOVER_WINDOW = 60 * 60
+
+
 def recover(request):
     """Account recovery with the phone number and M-Pesa code of a membership payment."""
+    from safeguard import throttle
     uid = request.session.get('resource_recover_uid')
     if uid and request.GET.get('restart'):
         request.session.pop('resource_recover_uid', None)
         uid = None
     if uid:
         user = get_object_or_404(User, pk=uid)
+        if not _recoverable(user):
+            request.session.pop('resource_recover_uid', None)
+            raise Http404
         form = NewPasswordForm(request.POST or None)
         if request.method == 'POST' and form.is_valid():
             user.set_password(form.cleaned_data['password1'])
@@ -345,20 +367,25 @@ def recover(request):
         return render(request, 'resources/recover.html', _ctx(request, form=form, found=user))
     form = RecoverForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        attempts = request.session.get('resource_recover_attempts', 0)
-        if attempts >= 5:
-            messages.error(request, 'Too many attempts. Contact support on WhatsApp.')
-            return redirect('resource_recover')
-        request.session['resource_recover_attempts'] = attempts + 1
         try:
             phone = normalise_phone(form.cleaned_data['phone'])
         except MpesaError:
             phone = ''
+        # Limits kept on the server (per address and per phone), so clearing cookies does not give more tries.
+        ip_key, phone_key = f'recover-ip:{throttle.client_ip(request)}', f'recover-phone:{phone}'
+        if throttle.count(ip_key) >= RECOVER_LIMIT or (phone and throttle.count(phone_key) >= RECOVER_LIMIT):
+            messages.error(request, 'Too many attempts. Wait an hour or contact support on WhatsApp.')
+            return redirect('resource_recover')
+        throttle.hit(ip_key, RECOVER_WINDOW)
+        if phone:
+            throttle.hit(phone_key, RECOVER_WINDOW)
         receipt = form.cleaned_data['receipt'].strip().upper()
         m = Membership.objects.filter(mpesa_receipt__iexact=receipt, phone=phone).select_related('user').first() if phone else None
+        if m and not _recoverable(m.user):
+            messages.error(request, 'This account cannot be recovered here. Staff, parent and learner accounts reset their password through the school.')
+            return redirect('resource_recover')
         if m:
             request.session['resource_recover_uid'] = m.user_id
-            request.session['resource_recover_attempts'] = 0
             messages.success(request, f'Found your account: {m.user.username}. Set a new password below.')
             return redirect('resource_recover')
         messages.error(request, 'No membership payment matches that phone number and M-Pesa code.')

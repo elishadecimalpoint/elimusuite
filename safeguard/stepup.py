@@ -51,7 +51,7 @@ class StepUpMiddleware:
             'back': request.META.get('HTTP_REFERER') or request.get_full_path(),
             'data': [] if request.FILES else [[k, v] for k, vs in request.POST.lists() if k != 'csrfmiddlewaretoken' for v in vs],
         }
-        twofactor.issue(request.user, phone, purpose='transaction')
+        twofactor.send_code(request.user, phone, purpose='transaction')
         return redirect('stepup_verify')
 
 
@@ -67,8 +67,11 @@ def verify(request):
     error = ''
     if request.method == 'POST':
         if request.POST.get('resend'):
-            twofactor.issue(request.user, phone, purpose='transaction')
-            messages.success(request, 'A new code has been sent.')
+            sent, msg = twofactor.send_code(request.user, phone, purpose='transaction')
+            if sent:
+                messages.success(request, 'A new code has been sent.')
+            else:
+                messages.error(request, msg)
             return redirect('stepup_verify')
         if request.POST.get('cancel'):
             request.session.pop(PENDING, None)

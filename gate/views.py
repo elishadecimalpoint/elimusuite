@@ -17,6 +17,7 @@ from school.models import ClassLevel, Student
 from school.simple_page import page, style, badge, post_button
 from .models import GateSettings, GateScan, AbsenceAlertRun
 from . import services
+from django.utils.html import escape
 
 NAV = [('gate_desk', 'Scan desk'), ('gate_today', 'Gate register'), ('gate_cards_page', 'ID cards'), ('gate_settings', 'Settings')]
 
@@ -164,7 +165,7 @@ def settings_view(request):
 @permission_required('gate.view')
 def cards_page(request):
     levels = ClassLevel.objects.order_by('name')
-    opts = ''.join(f'<option value="{l.pk}">{l}</option>' for l in levels)
+    opts = ''.join(f'<option value="{l.pk}">{escape(str(l))}</option>' for l in levels)
     extra = (f'<form method="get" action="{reverse("gate_cards")}" target="_blank" class="es-card es-card-body d-flex gap-2 flex-wrap align-items-end mb-3">'
              f'<div><label class="form-label small fw-semibold">Class</label><select name="class_level" class="form-select"><option value="">All classes</option>{opts}</select></div>'
              f'<div><label class="form-label small fw-semibold">Admission number (one learner)</label><input name="adm" class="form-control" placeholder="optional"></div>'

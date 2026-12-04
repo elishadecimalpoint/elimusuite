@@ -256,8 +256,8 @@ class LoginThrottleTests(Base):
         self.assertEqual(r.status_code, 429)
         self.assertContains(r, 'Too many wrong passwords', status_code=429)
         self.assertNotIn('_auth_user_id', self.client.session)
-        from django.core.cache import cache
-        cache.clear()
+        from safeguard.models import RateCounter
+        RateCounter.objects.all().delete()  # the 15-minute window has passed
         r = self.client.post(reverse('login'), {'username': 'victim', 'password': PW})
         self.assertEqual(r.status_code, 302)
 
@@ -270,3 +270,91 @@ class LoginThrottleTests(Base):
         for _ in range(5):
             self.client.post(reverse('login'), {'username': 'u2', 'password': 'x'})
         self.assertEqual(self.client.post(reverse('login'), {'username': 'u2', 'password': PW}).status_code, 302)
+
+
+
+class SecurityHardeningTests(Base):
+    """Regression tests for the December 2026 security review."""
+
+    def test_changing_x_forwarded_for_does_not_dodge_the_lock(self):
+        get_user_model().objects.create_user('target', password=PW)
+        for i in range(8):
+            self.client.post(reverse('login'), {'username': 'target', 'password': 'guess'}, HTTP_X_FORWARDED_FOR=f'10.0.0.{i}, 1.2.3.4')
+        r = self.client.post(reverse('login'), {'username': 'target', 'password': PW}, HTTP_X_FORWARDED_FOR='99.9.9.9, 1.2.3.4')
+        self.assertEqual(r.status_code, 429)
+
+    def test_client_ip_uses_address_added_by_our_proxy(self):
+        from django.test import RequestFactory
+        from safeguard.throttle import client_ip
+        req = RequestFactory().get('/', HTTP_X_FORWARDED_FOR='6.6.6.6, 41.90.1.2', REMOTE_ADDR='10.0.0.1')
+        self.assertEqual(client_ip(req), '41.90.1.2')
+        with mock.patch.dict(os.environ, {'TRUSTED_PROXY_HOPS': '0'}):
+            self.assertEqual(client_ip(req), '10.0.0.1')
+
+    @mock.patch.dict(os.environ, {'AT_USERNAME': 'sandbox', 'AT_API_KEY': 'k', 'OWNER_SIGNIN_PHONE': '0711000111'})
+    def test_platform_owner_needs_sms_code(self):
+        get_user_model().objects.create_superuser('owner', 'o@example.com', PW)
+        with mock.patch('school.portal_services.send_sms') as sms:
+            r = self.client.post(reverse('login'), {'username': 'owner', 'password': PW})
+        self.assertRedirects(r, reverse('login_verify'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertTrue(sms.called)
+
+    def test_admin_login_goes_through_main_sign_in_and_is_owner_only(self):
+        r = self.client.get('/admin/login/?next=/admin/')
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.url.startswith(reverse('login')))
+        self.staff('bursar1', 'bursar')  # is_staff, but not the platform owner
+        self.assertNotEqual(self.client.get('/admin/').status_code, 200)
+
+    def test_learner_names_cannot_inject_script(self):
+        token = set_current_school_id(self.school.pk)
+        try:
+            from school.models import Student
+            evil = Student.objects.create(admission_number='<script>alert(1)</script>', first_name='Eve', last_name='X', class_level=self.level)
+        finally:
+            reset_current_school_id(token)
+        self.staff('head1', 'school-admin')
+        r = self.client.get(reverse('learner_welfare', args=[evil.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, '<script>alert(1)</script>')
+        self.assertContains(r, '&lt;script&gt;alert(1)&lt;/script&gt;')
+
+    def test_recovery_refuses_staff_accounts_and_limits_tries_on_server(self):
+        from django.utils import timezone
+        from datetime import timedelta
+        from resources.models import Membership
+        staff = self.staff('clerk1', 'bursar'); self.client.logout()
+        Membership.objects.create(user=staff, starts_at=timezone.now(), expires_at=timezone.now() + timedelta(days=30), phone='254711222333', mpesa_receipt='TKL3ABC12X')
+        r = self.client.post(reverse('resource_recover'), {'phone': '0711222333', 'receipt': 'TKL3ABC12X'}, follow=True)
+        self.assertContains(r, 'cannot be recovered here')
+        self.assertIsNone(self.client.session.get('resource_recover_uid'))
+        for _ in range(6):
+            self.client.cookies.clear()  # a fresh session must not reset the limit
+            r = self.client.post(reverse('resource_recover'), {'phone': '0711999888', 'receipt': 'WRONG00000'}, follow=True)
+        self.assertContains(r, 'Too many attempts')
+
+    @mock.patch.dict(os.environ, {'AT_USERNAME': 'sandbox', 'AT_API_KEY': 'k'})
+    def test_sms_codes_are_rate_limited(self):
+        user = get_user_model().objects.create_user('sms1', password=PW)
+        with mock.patch('school.portal_services.send_sms'):
+            self.assertTrue(twofactor.send_code(user, '0711000222')[0])
+            self.assertFalse(twofactor.send_code(user, '0711000222')[0])  # an unused code went out seconds ago
+            LoginCode.objects.filter(user=user).update(used=True)
+            sent = sum(twofactor.send_code(user, '0711000222')[0] or LoginCode.objects.filter(user=user).update(used=True) * 0 for _ in range(20))
+        self.assertLess(sent, 20)
+        self.assertLessEqual(LoginCode.objects.filter(user=user).count(), twofactor.SEND_LIMIT)
+
+    def test_other_parents_cannot_open_learner_photos(self):
+        token = set_current_school_id(self.school.pk)
+        try:
+            from school.models import Student
+            Student.objects.filter(pk=self.other.pk).update(photo='student_photos/amina.jpg')
+        finally:
+            reset_current_school_id(token)
+        self.client.force_login(self.parent_user)  # parent of Baraka, not Amina
+        self.assertEqual(self.client.get('/media/student_photos/amina.jpg').status_code, 404)
+        self.staff('head2', 'school-admin')
+        with mock.patch('django.core.files.storage.default_storage.exists', return_value=True), \
+             mock.patch('django.core.files.storage.default_storage.open', return_value=io.BytesIO(b'img')):
+            self.assertEqual(self.client.get('/media/student_photos/amina.jpg').status_code, 200)

@@ -19,6 +19,7 @@ from school.models import SchoolMembership, SchoolRole, StaffMember, AuditEvent
 from school.simple_page import page, style, badge, post_button
 from .models import TwoFactorPolicy, BackupArchive
 from . import twofactor, backups
+from django.utils.safestring import mark_safe
 
 NAV = [('security_settings', 'Sign-in security'), ('backup_list', 'Backups')]
 
@@ -91,7 +92,7 @@ def security_settings(request):
              'transaction, the <b>Bursar</b> twice a week, everyone else (parents too) once a month. Codes expire after 5 minutes and allow 5 tries. ')
     intro += ('<b class="text-success">SMS gateway connected.</b>' if gateway else
               '<b class="text-danger">SMS gateway not connected</b> — codes cannot be sent, so sign-in stays password-only until Africa\'s Talking is set up.')
-    return page(request, kicker='Security', title='Sign-in security', intro=intro, nav=NAV, active='security_settings', form=form,
+    return page(request, kicker='Security', title='Sign-in security', intro=mark_safe(intro), nav=NAV, active='security_settings', form=form,
                 form_title='Settings', form_note='Codes go to the "Phone for sign-in codes" set in Users & roles, else the phone on the linked staff or parent record.',
                 table={'title': 'Staff accounts', 'headers': ['Name', 'Username', 'Roles', 'Code needed', 'Phone', 'Status'], 'rows': rows,
                        'empty': 'No staff accounts yet.'})

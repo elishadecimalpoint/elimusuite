@@ -17,6 +17,7 @@ from django.utils.html import escape
 from school.access_control import permission_required, request_has_permission
 from school.simple_page import page, style, badge, link, button, money, DateInput
 from .models import PayProfile, PayrollRun, Payslip, StaffLoan, LoanRepayment
+from django.utils.safestring import mark_safe
 
 Z = Decimal('0')
 NAV = [('payroll_home', 'Monthly payroll'), ('payroll_staff', 'Staff pay details'), ('payroll_loans', 'Staff loans'), ('payroll_p9', 'P9 forms'),
@@ -139,7 +140,7 @@ def loan_detail(request, pk):
                 f'<p class="small muted mb-2">{"Pause deductions (e.g. unpaid leave)." if nxt == "STOPPED" else "Resume monthly deductions."}</p>'
                 f'<button class="btn btn-soft btn-sm">{"Stop deductions" if nxt == "STOPPED" else "Resume deductions"}</button></form>')
     return page(request, kicker='Staff loan', title=f'{loan.profile.staff.full_name} — {escape(str(loan))}',
-                intro=f'Principal KES {loan.principal:,.2f} + interest KES {loan.interest:,.2f} = <b>KES {loan.total:,.2f}</b> · instalment KES {loan.instalment:,.2f} from {loan.start:%B %Y} · status {loan.get_status_display()}',
+                intro=mark_safe(f'Principal KES {loan.principal:,.2f} + interest KES {loan.interest:,.2f} = <b>KES {loan.total:,.2f}</b> · instalment KES {loan.instalment:,.2f} from {loan.start:%B %Y} · status {loan.get_status_display()}'),
                 nav=NAV, active='payroll_loans', kpis=[('Total', money(loan.total)), ('Repaid', money(loan.repaid)), ('Balance', money(loan.balance), '#b45309')],
                 table={'title': 'Ledger', 'headers': ['Date', 'Source', 'Note', 'Amount', 'Balance'], 'rows': rows, 'numeric': {3, 4}, 'empty': 'No repayments yet.'},
                 form=form, form_title='Record a direct repayment', form_submit='Record', form_hidden={'form': 'repay'}, side_html=side)

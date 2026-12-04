@@ -2,7 +2,7 @@
 {% block title %}Admissions · ElimuSuite{% endblock %}{% block topbar_title %}Admissions{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker">People</div><h1 class="es-h1">Admissions</h1>
-<p class="muted mb-0">Share the online form: <code>{{ public_url }}</code> <button class="btn btn-soft btn-sm ms-1" onclick="navigator.clipboard.writeText('{{ public_url }}')">Copy link</button></p></div>
+<p class="muted mb-0">Share the online form: <code>{{ public_url }}</code> <button class="btn btn-soft btn-sm ms-1" onclick="navigator.clipboard.writeText('{{ public_url|escapejs }}')">Copy link</button></p></div>
 <a class="btn btn-primary d-flex align-items-center gap-2" href="{% url 'admission_create' %}"><svg class="es-ico"><use href="#i-plus"/></svg>Record application</a></div>
 <ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link {% if not status %}active{% endif %}" href="?">All</a></li>{% for code, label in statuses %}<li class="nav-item"><a class="nav-link {% if status == code %}active{% endif %}" href="?status={{ code }}">{{ label }}</a></li>{% endfor %}</ul>
 <form class="mb-3" method="get"><input type="hidden" name="status" value="{{ status }}"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name, reference or phone" style="max-width:360px"></form>

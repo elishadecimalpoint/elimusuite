@@ -4,7 +4,8 @@ Views pass plain data; the template renders the header, tabs, KPI tiles, a table
 from django import forms
 from django.shortcuts import render
 from django.urls import reverse, NoReverseMatch
-from django.utils.html import format_html
+from django.utils.html import conditional_escape, escapejs, format_html
+from django.utils.safestring import mark_safe
 
 
 def style(form):
@@ -49,9 +50,9 @@ def button(url, text, cls='btn btn-soft btn-sm'):
 
 def post_button(url, text, csrf, cls='btn btn-soft btn-sm', confirm='', fields=None):
     hidden = ''.join(format_html('<input type="hidden" name="{}" value="{}">', k, v) for k, v in (fields or {}).items())
-    onsubmit = format_html(' onsubmit="return confirm(\'{}\')"', confirm) if confirm else ''
+    onsubmit = format_html(' onsubmit="return confirm(\'{}\')"', escapejs(confirm)) if confirm else ''
     return format_html('<form method="post" action="{}" class="d-inline"{}><input type="hidden" name="csrfmiddlewaretoken" value="{}">{}<button class="{}">{}</button></form>',
-                       url, onsubmit, csrf, format_html(hidden) if hidden else '', cls, text)
+                       url, onsubmit, csrf, mark_safe(hidden) if hidden else '', cls, text)
 
 
 def money(v):
@@ -76,6 +77,9 @@ def page(request, *, kicker, title, intro='', nav=None, active='', kpis=None, ta
          form_submit='Save', form_action='', form_note='', side_html='', actions=None, extra_html='', after_html='', topbar=None, multipart=False,
          form_hidden=None):
     """table = {'headers': [...], 'rows': [[...]], 'numeric': {i,...}, 'empty': '...', 'title': ''}"""
+    # Text slots are escaped unless the caller passes a SafeString (format_html / mark_safe), so learner or staff
+    # names typed into the system can never run as code in someone else's browser.
+    intro, form_note = conditional_escape(intro), conditional_escape(form_note)
     tables = tables or ([table] if table else [])
     for t in tables:
         t.setdefault('numeric', set())

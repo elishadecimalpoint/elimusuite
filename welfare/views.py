@@ -14,6 +14,7 @@ from school.models import Student, StaffMember, AuditEvent
 from school.portal_services import send_sms
 from school.simple_page import page, style, badge, link, button, post_button, DateInput, DateTimeInput
 from .models import DisciplineCase, HealthProfile, SickBayVisit, Club, ClubMember, ClubActivity
+from django.utils.html import format_html
 
 D_NAV = [('discipline_list', 'Discipline cases')]
 H_NAV = [('health_visits', 'Sick bay'), ('health_profiles', 'Health profiles')]
@@ -124,8 +125,8 @@ def discipline_case(request, pk):
         return redirect('discipline_case', pk=case.pk)
     history = DisciplineCase.objects.filter(student=case.student).exclude(pk=case.pk)
     return page(request, kicker='Discipline', title=f'{case.student.full_name} — {case.get_category_display()}',
-                intro=f'{case.date:%d %b %Y} · {case.get_severity_display()} · reported by {case.reported_by.get_full_name() or case.reported_by.username if case.reported_by else "—"}'
-                      f'<br>{escape(case.description)}',
+                intro=format_html('{} · {} · reported by {}<br>{}', f'{case.date:%d %b %Y}', case.get_severity_display(),
+                                  (case.reported_by.get_full_name() or case.reported_by.username) if case.reported_by else '—', case.description),
                 nav=D_NAV, active='discipline_list', actions=[(reverse('learner_welfare', args=[case.student_id]), 'Learner record')],
                 table={'title': 'Earlier cases for this learner', 'headers': ['Date', 'Category', 'Severity', 'Action', 'Status'],
                        'rows': [[c.date.strftime('%d %b %Y'), c.get_category_display(), c.get_severity_display(), c.get_action_display() or '—', c.get_status_display()] for c in history],
@@ -333,12 +334,12 @@ def club_detail(request, pk):
             fields = ''.join(f'<div><label class="form-label small fw-semibold mb-1">{fld.label}</label>'
                              + (f'<div style="max-height:220px;overflow:auto;border:1px solid var(--es-line,#e2e8f0);border-radius:8px;padding:6px 10px" class="small">{fld}</div>' if fld.name == 'attendees' else str(fld))
                              + f'{"<div class=form-text>" + str(fld.help_text) + "</div>" if fld.help_text else ""}'
-                             + ''.join(f'<div class="text-danger small">{e}</div>' for e in fld.errors) + '</div>' for fld in f)
+                             + ''.join(f'<div class="text-danger small">{escape(e)}</div>' for e in fld.errors) + '</div>' for fld in f)
             return (f'<form method="post" class="es-card mb-3"><input type="hidden" name="csrfmiddlewaretoken" value="{csrf}"><input type="hidden" name="form" value="{key}">'
                     f'<div class="es-card-head"><h2>{title}</h2></div><div class="es-card-body d-grid gap-2">{fields}<div><button class="btn btn-primary">{submit}</button></div></div></form>')
         side = render_form(mform, 'Add members', 'members', 'Add') + render_form(aform, 'Record an activity', 'activity', 'Save activity')
     pn = club.patron_names
-    return page(request, kicker='Co-curricular', title=club.name, intro=f'{club.get_kind_display()} · patron{"s" if len(pn) > 1 else ""} {escape(", ".join(pn)) if pn else "not set"}'
+    return page(request, kicker='Co-curricular', title=club.name, intro=f'{club.get_kind_display()} · patron{"s" if len(pn) > 1 else ""} {", ".join(pn) if pn else "not set"}'
                 + (f' · meets {escape(club.meeting)}' if club.meeting else ''), nav=C_NAV, active='club_list',
                 actions=[(reverse('club_list') + f'?edit={club.pk}', 'Edit club'), (reverse('report_view', args=['club_members']) + f'?club={club.pk}', 'Membership report')],
                 tables=[{'title': f'Members ({total_members})', 'headers': ['Learner', 'Adm', 'Class', 'Role', 'Joined', 'Attendance', ''], 'rows': m_rows, 'empty': 'No members yet.'},

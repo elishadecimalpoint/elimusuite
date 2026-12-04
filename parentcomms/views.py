@@ -15,6 +15,7 @@ from school.models import Student, Stream, ClassLevel, Examination, Guardian, St
 from school.portal_services import send_sms
 from .models import ParentNotice, NoticeRecipient, NoticeTag
 from . import services
+from django.utils.safestring import mark_safe
 
 
 def _paybill():
@@ -212,7 +213,7 @@ def fee_reminders(request):
         side += f'<div class="es-card es-card-body"><h2 class="h6">Sample message</h2><p class="small mb-0" style="white-space:pre-wrap">{escape(sample)}</p></div>'
     status = (f'<b>On</b> — next automatic send: <b>{nxt:%A %d %B %Y}</b> to parents of learners owing at least KES {cfg.minimum_balance:,.0f}.' if cfg.enabled
               else '<b>Off</b> — reminders only go out when you press "Send now".')
-    return _page(request, kicker='Parents', title='Automatic fee reminders', intro=status + ' The server sends them once that day (cron job <code>python manage.py daily_jobs</code>).',
+    return _page(request, kicker='Parents', title='Automatic fee reminders', intro=mark_safe(status + ' The server sends them once that day (cron job <code>python manage.py daily_jobs</code>).'),
                  kpis=[('Learners with a balance', len(rows_preview)), ('Total outstanding (KES)', f'{sum((b for _, b in rows_preview), 0):,.0f}'),
                        ('Runs so far', FeeReminderRun.objects.count())],
                  nav=[('parent_notice_list', 'Messages to parents'), ('fee_reminders', 'Automatic fee reminders')], active='fee_reminders',

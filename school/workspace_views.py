@@ -76,7 +76,7 @@ def media_file(request, path):
     """Serve uploaded files safely in production.
 
     * school_logos/ — public (letterheads, public forms)
-    * student_photos/ — signed-in users of the learner's school only
+    * student_photos/ — staff who can view learners, or the learner and their own parents
     * everything else (class work, admissions, leave) — only through their own permission-checked views
     """
     import mimetypes
@@ -90,7 +90,13 @@ def media_file(request, path):
     if top == 'school_logos':
         pass
     elif top == 'student_photos':
-        if not request.user.is_authenticated or not Student.objects.filter(photo=path).exists():
+        # Staff who may view learner records, or the learner's own family; other parents cannot browse photos.
+        from .access_control import request_has_permission
+        student = Student.objects.filter(photo=path).first() if request.user.is_authenticated else None
+        if not student:
+            raise Http404
+        own = student.user_id == request.user.pk or student.guardians.filter(user=request.user).exists()
+        if not own and not request_has_permission(request, 'students.view'):
             raise Http404
     else:
         raise Http404

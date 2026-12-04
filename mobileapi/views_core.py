@@ -41,7 +41,7 @@ def login(request):
     from safeguard import twofactor
     required, phone = twofactor.needs_code(user)
     if required:
-        twofactor.issue(user, phone)
+        twofactor.send_code(user, phone)
         challenge = signing.dumps({'u': user.pk, 'd': device, 't': int(time.time())}, salt=CHALLENGE_SALT)
         return {'two_factor': True, 'challenge': challenge, 'phone_hint': twofactor.hint(phone), 'minutes': twofactor.CODE_MINUTES}
     return _token_reply(user, device)
@@ -62,7 +62,9 @@ def verify(request):
     if data.get('resend'):
         phone = twofactor.staff_phone(user)
         if phone:
-            twofactor.issue(user, phone)
+            sent, msg = twofactor.send_code(user, phone)
+            if not sent:
+                raise ApiError(msg, 429, code='slow_down')
         return {'sent': True}
     ok, msg = twofactor.check(user, str(data.get('code', '')))
     if not ok:
@@ -77,7 +79,9 @@ def reverify(request):
     phone = twofactor.phone_for(request.user)
     if not phone:
         raise ApiError('No phone is recorded for your account. Ask the school administrator to add one.', 400)
-    twofactor.issue(request.user, phone)
+    sent, msg = twofactor.send_code(request.user, phone)
+    if not sent:
+        raise ApiError(msg, 429, code='slow_down')
     return {'sent': True, 'phone_hint': twofactor.hint(phone), 'minutes': twofactor.CODE_MINUTES}
 
 

@@ -56,3 +56,14 @@ class SignInPhone(TimeStamped):
     principal@school). Takes priority over the staff record's phone."""
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='sign_in_phone')
     phone = models.CharField(max_length=20)
+
+
+class RateCounter(models.Model):
+    """Shared counter for rate limits (failed sign-ins, SMS sends, recovery tries).
+
+    Kept in the database so every server process sees the same numbers and limits survive restarts and deploys."""
+    key = models.CharField(max_length=200, unique=True)
+    count = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self): return f'{self.key}={self.count}'

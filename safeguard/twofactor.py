@@ -26,6 +26,9 @@ MAX_ATTEMPTS = 5
 TRUST_COOKIE = 'es_td'
 TRUST_SALT = 'elimusuite.2fa.trust'
 TRUST_COOKIE_DAYS = 45
+OWNER_APP_SECONDS = 12 * 3600
+SEND_GAP = 60          # seconds between two codes to one person
+SEND_LIMIT = 8         # codes per person per hour
 
 
 def sms_configured():
@@ -38,6 +41,9 @@ def phone_for(user):
     own = SignInPhone.objects.filter(user=user).values_list('phone', flat=True).first()
     if own and own.strip():
         return own.strip()
+    if getattr(user, 'is_superuser', False):
+        # The platform owner usually has no staff record; their phone comes from the environment.
+        return os.environ.get('OWNER_SIGNIN_PHONE', '').strip()
     sm = StaffMember.all_objects.filter(user=user).exclude(phone='').order_by('-active', 'id').first()
     if sm:
         return (sm.phone or '').strip()
@@ -61,8 +67,11 @@ def _role_rule(pol, codes, app):
 
 def interval_for(user, app=False):
     """Strictest interval across the user's schools: 0 = a code every sign-in; None = no code needed."""
-    if not user or user.is_superuser:
+    if not user:
         return None
+    if user.is_superuser:
+        # The platform owner controls every school: a code at every website sign-in, and every 12 hours in the app.
+        return OWNER_APP_SECONDS if app else 0
     rules = []
     memberships = list(SchoolMembership.objects.filter(user=user, is_active=True, school__status='ACTIVE').select_related('school').prefetch_related('roles'))
     for m in memberships:
@@ -116,10 +125,27 @@ def hint(phone):
     return f'•••• {d[-3:]}' if len(d) >= 3 else '••••'
 
 
+def can_send(user):
+    """(ok, message): limits how many codes one person can be sent, so nobody can run up the SMS bill or flood a phone."""
+    from . import throttle
+    recent = timezone.now() - timedelta(seconds=SEND_GAP)
+    if LoginCode.objects.filter(user=user, used=False, expires_at__gt=timezone.now(), created_at__gt=recent).exists():
+        return False, 'A code was sent less than a minute ago. Use that code, or wait a minute before asking for another.'
+    if throttle.count(f'sms-hour:{user.pk}') >= SEND_LIMIT:
+        return False, 'Too many codes sent. Try again in an hour.'
+    return True, ''
+
+
+def note_sent(user):
+    from . import throttle
+    throttle.hit(f'sms-hour:{user.pk}', 3600)
+
+
 def issue(user, phone, purpose='sign-in'):
     from school.portal_services import send_sms
     from school.tenant import set_current_school_id, reset_current_school_id
     LoginCode.objects.filter(user=user, used=False).update(used=True)
+    note_sent(user)
     code = f'{secrets.randbelow(1_000_000):06d}'
     LoginCode.objects.create(user=user, code_hash=_digest(code), expires_at=timezone.now() + timedelta(minutes=CODE_MINUTES), phone_hint=hint(phone))
     school_id = SchoolMembership.objects.filter(user=user, is_active=True, school__status='ACTIVE').values_list('school_id', flat=True).first()
@@ -132,6 +158,16 @@ def issue(user, phone, purpose='sign-in'):
     finally:
         reset_current_school_id(token)
     return code
+
+
+def send_code(user, phone, purpose='sign-in'):
+    """Send a new code unless this person was sent one too recently. (sent, message).
+
+    When a send is held back, the code sent shortly before stays valid, so a normal sign-in still works."""
+    ok, msg = can_send(user)
+    if ok:
+        issue(user, phone, purpose=purpose)
+    return ok, msg
 
 
 def check(user, code):

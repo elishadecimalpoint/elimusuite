@@ -65,6 +65,16 @@ The container runs migrations on start. Put it behind an HTTPS reverse proxy.
 
 How payments flow: callback → `MpesaTransaction` (unique M-Pesa code, so retries never double-receipt) → learner matched by account number → normal ElimuSuite receipt (method M-Pesa) → allocated oldest-first → posted to the ledger (Dr M-Pesa collection 1020 / Cr Fees receivable 1100). Unmatched payments wait in **Needs matching** for the bursar.
 
+## Sign-in security settings
+- `OWNER_SIGNIN_PHONE` — your (platform owner's) phone, e.g. `0712345678`. Once the SMS gateway (Africa's Talking) is set up,
+  the owner account needs an SMS code at every website sign-in and every 12 hours in the app. Set it **before** adding the
+  SMS keys if you have no other sign-in phone recorded.
+- `TRUSTED_PROXY_HOPS` — how many proxies sit in front of the app (default `1`: Render, or nginx on a VPS). Used to read
+  the caller's real address for rate limits and `MPESA_ALLOWED_IPS`. Set `0` only if gunicorn faces the internet directly.
+- Wrong-password lock: 8 tries per username (from anywhere) or 50 per address in 15 minutes. Counters are kept in the
+  database, so they hold across server processes and deploys; the nightly job clears old ones.
+- `/admin/` uses the main sign-in (with the lock and SMS code) and only the platform owner can open it.
+
 ## After go-live
 
 * **Close financial periods** after each month-end review (Accounts → Financial periods).

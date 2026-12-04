@@ -13,9 +13,14 @@ from school import transport_views as tv
 from school import workspace_views as wv
 from school import transport_plus_views as tpv
 from school.access_control import permission_required
+admin.site.has_permission = lambda request: bool(request.user.is_active and request.user.is_superuser)
+
 urlpatterns = [
     path('favicon.ico', views.favicon, name='favicon'),
     path('favicon.svg', views.favicon, name='favicon_svg'),
+    # The Django admin uses the main sign-in (rate limits + SMS code) and is open to the platform owner only.
+    path('admin/login/', lambda request: __import__('django.shortcuts', fromlist=['redirect']).redirect(
+        __import__('django.urls', fromlist=['reverse']).reverse('login') + ('?' + request.META['QUERY_STRING'] if request.META.get('QUERY_STRING') else ''))),
     path('admin/', admin.site.urls),
     path('accounts/login/', __import__('safeguard.login_views', fromlist=['TwoStepLoginView']).TwoStepLoginView.as_view(), name='login'),
     path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),

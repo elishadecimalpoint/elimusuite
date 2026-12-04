@@ -393,8 +393,8 @@ def _ip_allowed(request):
     allowed = [x.strip() for x in os.environ.get('MPESA_ALLOWED_IPS', '').split(',') if x.strip()]
     if not allowed:
         return True
-    ip = (request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR', ''))
-    return ip in allowed
+    from safeguard.throttle import client_ip
+    return client_ip(request) in allowed  # address added by our own proxy, not the spoofable first entry
 
 
 @csrf_exempt

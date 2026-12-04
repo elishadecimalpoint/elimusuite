@@ -175,7 +175,7 @@ def sponsor_detail(request, pk):
     q = f'&term={term_id}' if term_id else ''
     filt = ('<form method="get" class="d-flex gap-2 mb-3 no-print"><select name="term" class="form-select form-select-sm" style="max-width:240px"><option value="">All terms</option>'
             + ''.join(f'<option value="{t.pk}" {"selected" if t.pk == term_id else ""}>{escape(str(t))}</option>' for t in terms) + '</select><button class="btn btn-sm btn-soft">Show</button></form>')
-    return page(request, kicker='Sponsor', title=s.name, intro=f'{s.get_kind_display()} · {escape(s.contact_person)} {escape(s.phone)} {escape(s.email)}',
+    return page(request, kicker='Sponsor', title=s.name, intro=f'{s.get_kind_display()} · {s.contact_person} {s.phone} {s.email}',
                 nav=NAV, active='sponsor_list', kpis=[('Learners', len({a.student_id for a in awards})), ('Pledged (KES)', f'{tot:,.0f}'), ('Received (KES)', f'{rec:,.0f}'),
                                                       ('Balance due (KES)', f'{tot - rec:,.0f}', '#b45309')],
                 actions=[(reverse('sponsor_detail', args=[s.pk]) + '?format=pdf' + q, 'Statement PDF', 'btn btn-primary btn-sm', True),

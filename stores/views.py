@@ -126,7 +126,7 @@ def item(request, pk):
         return redirect('stores_item', pk=it.pk)
     rows = [[m.date.strftime('%d %b %Y'), m.get_kind_display(), f'{m.signed_qty:+,.2f}', money(m.unit_cost), f'{m.balance_after:,.2f}', m.supplier or m.issued_to or '—',
              m.reference or '—', m.notes or '—'] for m in it.movements.all()[:500]]
-    return page(request, kicker='Stores · bin card', title=it.name, intro=f'{it.get_category_display()} · {it.quantity:,.2f} {escape(it.unit)} in store · avg cost KES {it.avg_cost:,.2f} · value KES {it.value:,.2f}'
+    return page(request, kicker='Stores · bin card', title=it.name, intro=f'{it.get_category_display()} · {it.quantity:,.2f} {it.unit} in store · avg cost KES {it.avg_cost:,.2f} · value KES {it.value:,.2f}'
                 + (' · <b class="text-danger">below reorder level</b>' if it.low else ''), nav=NAV, active='stores_home',
                 actions=[(reverse('stores_home') + f'?edit={it.pk}', 'Edit item')],
                 table={'headers': ['Date', 'Transaction', 'Qty', 'Unit cost', 'Balance', 'Supplier / issued to', 'Ref', 'Notes'], 'rows': rows, 'numeric': {2, 3, 4}, 'empty': 'No movements yet.'},

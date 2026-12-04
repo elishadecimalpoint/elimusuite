@@ -20,3 +20,5 @@ class Command(BaseCommand):
             from safeguard.backups import run_nightly
             res = run_nightly(stdout=self.stdout)
             self.stdout.write(f'Backups: {len(res)} school(s).')
+            from safeguard.throttle import prune
+            self.stdout.write(f'Expired rate-limit counters removed: {prune()}.')

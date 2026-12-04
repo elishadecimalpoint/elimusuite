@@ -2,7 +2,7 @@
 {% block title %}{{ sp_title }} · ElimuSuite{% endblock %}{% block topbar_title %}{{ sp_topbar }}{% endblock %}
 {% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
 {% block content %}
-<div class="es-page-head"><div><div class="es-kicker">{{ sp_kicker }}</div><h1 class="es-h1">{{ sp_title }}</h1>{% if sp_intro %}<p class="muted mb-0">{{ sp_intro|safe }}</p>{% endif %}</div>
+<div class="es-page-head"><div><div class="es-kicker">{{ sp_kicker }}</div><h1 class="es-h1">{{ sp_title }}</h1>{% if sp_intro %}<p class="muted mb-0">{{ sp_intro }}</p>{% endif %}</div>
 {% if sp_actions %}<div class="d-flex gap-2 flex-wrap no-print">{% for a in sp_actions %}<a class="{{ a.2|default:'btn btn-soft btn-sm' }}" href="{{ a.0 }}" {% if a.3 %}target="_blank"{% endif %}>{{ a.1 }}</a>{% endfor %}</div>{% endif %}</div>
 {% if sp_tabs %}<nav class="an-tabs no-print">{% for t in sp_tabs %}<a href="{{ t.url }}" class="{% if t.on %}on{% endif %}">{{ t.label }}</a>{% endfor %}</nav>{% endif %}
 {% if sp_kpis %}<div class="an-kpis mb-3">{% for k in sp_kpis %}<div class="es-card an-kpi"><div class="n" {% if k.2 %}style="color:{{ k.2 }}"{% endif %}>{{ k.1 }}</div><div class="l">{{ k.0 }}</div></div>{% endfor %}</div>{% endif %}
@@ -22,7 +22,7 @@
 {% for f in sp_form.visible_fields %}<div>{% if f.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ f }}<label class="form-check-label small" for="{{ f.id_for_label }}">{{ f.label }}</label></div>{% else %}<label class="form-label small fw-semibold mb-1" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
 {% if f.help_text %}<div class="form-text">{{ f.help_text|safe }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
 {% for f in sp_form.hidden_fields %}{{ f }}{% endfor %}
-{% if sp_form_note %}<div class="small muted">{{ sp_form_note|safe }}</div>{% endif %}
+{% if sp_form_note %}<div class="small muted">{{ sp_form_note }}</div>{% endif %}
 <div><button class="btn btn-primary">{{ sp_form_submit }}</button></div></div></form>{% endif %}
 {% if sp_side %}{{ sp_side|safe }}{% endif %}
 </div>{% endif %}

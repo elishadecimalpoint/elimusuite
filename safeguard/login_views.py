@@ -37,7 +37,7 @@ class TwoStepLoginView(LoginView):
         required, phone = twofactor.needs_code(user, self.request)
         if not required:
             return super().form_valid(form)
-        twofactor.issue(user, phone)
+        twofactor.send_code(user, phone)
         self.request.session[PENDING] = {'uid': user.pk, 'next': self.get_success_url(), 'at': int(time.time()), 'sent': int(time.time()), 'sends': 1,
                                          'backend': getattr(user, 'backend', 'django.contrib.auth.backends.ModelBackend')}
         return redirect('login_verify')
@@ -66,6 +66,8 @@ def verify(request):
                 error = 'Please wait a minute before asking for another code.'
             elif p.get('sends', 0) >= MAX_SENDS:
                 error = 'Too many codes sent. Sign in again later.'
+            elif phone and not twofactor.can_send(user)[0]:
+                error = twofactor.can_send(user)[1]
             elif phone:
                 twofactor.issue(user, phone)
                 p['sent'], p['sends'] = int(time.time()), p.get('sends', 0) + 1
