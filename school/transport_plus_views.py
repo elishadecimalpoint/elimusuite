@@ -21,8 +21,8 @@ TRIPS = StudentTransportAssignment.TRIP
 class VehicleForm(forms.ModelForm):
     class Meta:
         model = Vehicle
-        fields = ['registration', 'make_model', 'capacity', 'driver_name', 'driver_phone', 'driver_licence_expiry',
-                  'conductor_name', 'insurance_expiry', 'inspection_expiry', 'active']
+        fields = ['registration', 'make_model', 'vehicle_type', 'fuel_type', 'capacity', 'driver_name', 'driver_phone', 'driver_licence_expiry',
+                  'conductor_name', 'insurance_expiry', 'inspection_expiry', 'used_for_learners', 'earns_income', 'active']
         widgets = {f: forms.DateInput(attrs={'type': 'date'}) for f in ('driver_licence_expiry', 'insurance_expiry', 'inspection_expiry')}
 
     def __init__(self, *args, **kwargs):

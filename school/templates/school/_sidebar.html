@@ -47,7 +47,7 @@
 {% navlink 'my_surveys' 'My surveys' 'clipboard-check' p.can_messages_use 'my_surveys,survey_answer' %}
 {% navlink 'appraisals_home' 'Appraisals' 'clipboard-check' p.can_appraisals_view 'appraisal*' %}
 {% navlink 'data_requests' 'Data requests' 'shield' p.can_dataprotection_manage 'data_request*' %}
-{% navlink 'activity_log' 'Activity log' 'list' p.can_auditlog_view 'activity_log' %}
+{% navlink 'activity_log' 'Activity log' 'report' p.can_auditlog_view 'activity_log' %}
 {% if p.can_discipline_view or p.can_health_view or p.can_clubs_view or p.can_boarding_view %}<div class="es-nav-label">Welfare & boarding</div>{% endif %}
 {% navlink 'boarding_home' 'Boarding & hostels' 'building' p.can_boarding_view 'boarding_*' %}
 {% navlink 'discipline_list' 'Discipline' 'shield' p.can_discipline_view 'discipline_*' %}
@@ -81,10 +81,10 @@
 {% navlink 'supplier_list' 'Suppliers & procurement' 'truck' p.can_finance_view 'supplier*,purchase_order*,voucher*' %}
 {% navlink 'cashbook' 'Cashbook & bank' 'landmark' p.can_finance_view 'cashbook*,expense*,petty_cash*,bank_*,statement_line*,bank_import*' %}
 {% navlink 'fleet_home' 'Vehicles (fuel & repairs)' 'truck' p.can_vehicles_view 'fleet_*' %}
-{% navlink 'overdue_fees' 'Overdue fees & plans' 'alarm' p.can_finance_view 'overdue_fees,payment_plan*' %}
+{% navlink 'overdue_fees' 'Overdue fees & plans' 'calendar-days' p.can_finance_view 'overdue_fees,payment_plan*' %}
 {% navlink 'impairment' 'Doubtful fees' 'alert' p.can_finance_view 'impairment' %}
-{% navlink 'funds_home' 'Funds' 'piggy-bank' p.can_finance_view 'fund*' %}
-{% navlink 'leases_home' 'Leases' 'key' p.can_finance_view 'lease*' %}
+{% navlink 'funds_home' 'Funds' 'coins' p.can_finance_view 'fund*' %}
+{% navlink 'leases_home' 'Leases' 'building' p.can_finance_view 'lease*' %}
 {% if p.can_stores_view %}<div class="es-nav-label">Stores</div>{% endif %}
 {% navlink 'stores_home' 'Stores & inventory' 'table' p.can_stores_view 'stores_*' %}
 <div class="es-nav-label">School</div>
