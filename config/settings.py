@@ -41,6 +41,11 @@ INSTALLED_APPS = [
     'portfolio',
     'safeguard',
     'mobileapi',
+    'fleet',
+    'families',
+    'teaching',
+    'finplus',
+    'governance',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

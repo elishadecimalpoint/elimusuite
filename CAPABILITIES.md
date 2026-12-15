@@ -243,3 +243,21 @@ accounting + aSc-style timetable + payroll + resource library + AI questions), b
 * Built-in resource library with M-Pesa memberships (a second income stream).
 * Self-service free trial and approval flow for selling to many schools.
 * You own the code: no per-learner licence fee to a vendor, and you can change anything.
+
+## Added in this release
+
+**Expenditure: Vehicles** (`/finance/vehicles/`)
+- Fuel, repairs, servicing, tyres, insurance and licences are recorded against a vehicle as expenditure and posted to the ledger (accounts 5510 fuel, 5520 repairs and maintenance, 5530 insurance and licences).
+- Fuel entries take litres and odometer, giving km per litre and fuel cost per km. The odometer cannot go backwards.
+- A vehicle can be ticked "Earns income" (optional). Payments for goods carried, hire or charter are recorded against it and posted to account 4150, Vehicle hire and transport income.
+- Per-vehicle cost, income and net, expiry alerts (insurance, NTSA inspection, driver licence), CSV exports. Permissions: `vehicles.view`, `vehicles.manage`.
+
+**School setup:** MoE registration number, KNEC centre code, KRA PIN (optional, format-checked), registered name, public/private, and the registrant's role and job title.
+
+**Families:** parent–teacher meetings (slot generation, parent booking, SMS reminders), surveys (anonymous option, results summary, CSV), consent forms (typed signature, reminders, CSV).
+
+**Teaching:** lesson-by-lesson attendance with a "skipped while at school" report, syllabus coverage by strand and sub-strand, comment bank (picker on report cards), badges, packaged lessons, learning tools (times tables, fractions, unit converter, timers) and an AI tutor with a safeguarding flag and offline fallback.
+
+**Finance:** overdue fees ageing, fee payment plans, funds (restricted and general, transfers), leases (IPSAS 13: operating, and finance leases with present value and interest/principal schedule). Doubtful fees is linked in the menu.
+
+**Staff and governance:** appraisal cycles (self-assessment, appraiser rating, targets, staff response), data-protection requests (identity check, learner data export), and a filterable activity log with CSV export.

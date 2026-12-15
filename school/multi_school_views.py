@@ -67,6 +67,9 @@ def school_register(request):
                 phone=cd['phone'].strip(), email=cd['school_email'].strip(),
                 status='ACTIVE', created_by=user,
                 payment_reference=cd.get('payment_reference', '').strip(),
+                registered_name=cd.get('registered_name', '').strip(), ownership=cd.get('ownership') or 'PRIVATE',
+                moe_registration_number=cd.get('moe_registration_number', '').strip(), knec_code=cd.get('knec_code', '').strip(),
+                kra_pin=cd.get('kra_pin', ''), registrant_role=cd.get('registrant_role', ''), registrant_job_title=cd.get('registrant_job_title', '').strip(),
             )
             start_trial(school)
             school.save()

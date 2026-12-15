@@ -321,7 +321,7 @@ def finance_reconciliation(request):
 
 @finance_access_required
 def expense_list(request):
-    expenses = Expense.objects.select_related('recorded_by').order_by('-date', '-pk')
+    expenses = Expense.objects.select_related('recorded_by', 'vehicle').order_by('-date', '-pk')
     start = parse_date(request.GET.get('start', '')) if request.GET.get('start') else None
     end = parse_date(request.GET.get('end', '')) if request.GET.get('end') else None
     category = request.GET.get('category', '').strip()

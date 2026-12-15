@@ -194,6 +194,11 @@ urlpatterns = [
     path('', include('portfolio.urls')),
     path('', include('safeguard.urls')),
     path('', include('mobileapi.urls')),
+    path('', include('fleet.urls')),
+    path('', include('families.urls')),
+    path('', include('teaching.urls')),
+    path('', include('finplus.urls')),
+    path('', include('governance.urls')),
 ]
 
 

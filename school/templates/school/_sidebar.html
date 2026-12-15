@@ -9,6 +9,7 @@
 {% if not p.can_timetable_manage %}{% navlink 'my_timetable' 'My timetable' 'calendar-grid' True 'my_timetable' %}{% endif %}
 </div></details>{% endif %}
 {% if p.can_attendance_manage %}{% navlink 'attendance_register' 'Attendance' 'clipboard' True 'attendance*' %}{% else %}{% navlink 'attendance_report' 'Attendance' 'clipboard' p.can_attendance_view 'attendance*' %}{% endif %}
+{% navlink 'lesson_attendance_home' 'Lesson attendance' 'clipboard-check' p.can_attendance_view 'lesson_*' %}
 {% navlink 'assessment_home' 'Assessments' 'clipboard-check' p.can_exams_view 'assessment_home,examination_marks,examination_results,marks_entry' %}
 {% navlink 'examination_list' 'Manage exams' 'settings' p.can_exams_create 'examination_list,examination_create,examination_edit,subject_paper*,analytics_planner' %}
 {% navlink 'teaching_assignments' 'Teaching assignments' 'users' p.can_exams_view 'teaching_assignments' %}
@@ -21,6 +22,11 @@
 {% navlink 'report_forms' 'Print report forms' 'printer' p.can_reportcards_view 'report_forms' %}
 {% navlink 'class_lists' 'Class lists' 'table' p.can_classlists_export 'class_lists' %}
 {% navlink 'curriculum_home' 'Curriculum' 'book' p.can_curriculum_view 'curriculum*' %}
+{% navlink 'coverage_home' 'Syllabus coverage' 'list-tree' p.can_curriculum_view 'coverage_*' %}
+{% navlink 'packaged_lessons' 'Packaged lessons' 'book-open' p.can_learning_view 'packaged_lesson*' %}
+{% navlink 'learning_tools' 'Learning tools & AI tutor' 'sparkles' p.can_learning_view 'learning_tool*,tutor_chat*' %}
+{% navlink 'comment_bank' 'Comment bank' 'pen' p.can_reportcards_view 'comment_bank*' %}
+{% navlink 'badges_home' 'Badges' 'heart' p.can_badges_view 'badge*' %}
 {% navlink 'portfolio_home' 'CBC portfolios' 'notebook' p.can_portfolio_view 'portfolio_*' %}
 {% if p.can_students_view or p.can_staff_view or p.can_guardians_view or p.can_admissions_manage or p.can_leave_request or p.can_messages_use or p.can_gate_view %}<div class="es-nav-label">People</div>{% endif %}
 {% navlink 'student_list' 'Learners' 'learners' p.can_students_view 'student_*,admission_register' %}
@@ -35,6 +41,13 @@
 {% navlink 'message_inbox' 'Communication' 'send' p.can_messages_use 'message*,announcement*,sms*' %}
 {% navlink 'parent_notice_list' 'Message parents' 'users' p.can_parents_message 'parent_notice*' %}
 {% navlink 'notice_inbox' 'Notices' 'info' p.can_messages_use 'notice_inbox' %}
+{% navlink 'meetings_home' 'Parent meetings' 'calendar' p.can_families_view 'meeting*' %}
+{% navlink 'surveys_home' 'Surveys' 'clipboard-check' p.can_families_view 'survey_detail,surveys_home' %}
+{% navlink 'consents_home' 'Consent forms' 'pen' p.can_families_view 'consent*' %}
+{% navlink 'my_surveys' 'My surveys' 'clipboard-check' p.can_messages_use 'my_surveys,survey_answer' %}
+{% navlink 'appraisals_home' 'Appraisals' 'clipboard-check' p.can_appraisals_view 'appraisal*' %}
+{% navlink 'data_requests' 'Data requests' 'shield' p.can_dataprotection_manage 'data_request*' %}
+{% navlink 'activity_log' 'Activity log' 'list' p.can_auditlog_view 'activity_log' %}
 {% if p.can_discipline_view or p.can_health_view or p.can_clubs_view or p.can_boarding_view %}<div class="es-nav-label">Welfare & boarding</div>{% endif %}
 {% navlink 'boarding_home' 'Boarding & hostels' 'building' p.can_boarding_view 'boarding_*' %}
 {% navlink 'discipline_list' 'Discipline' 'shield' p.can_discipline_view 'discipline_*' %}
@@ -67,6 +80,11 @@
 {% navlink 'budget_list' 'Chart and budgets' 'list-tree' p.can_finance_view 'budget*' %}
 {% navlink 'supplier_list' 'Suppliers & procurement' 'truck' p.can_finance_view 'supplier*,purchase_order*,voucher*' %}
 {% navlink 'cashbook' 'Cashbook & bank' 'landmark' p.can_finance_view 'cashbook*,expense*,petty_cash*,bank_*,statement_line*,bank_import*' %}
+{% navlink 'fleet_home' 'Vehicles (fuel & repairs)' 'truck' p.can_vehicles_view 'fleet_*' %}
+{% navlink 'overdue_fees' 'Overdue fees & plans' 'alarm' p.can_finance_view 'overdue_fees,payment_plan*' %}
+{% navlink 'impairment' 'Doubtful fees' 'alert' p.can_finance_view 'impairment' %}
+{% navlink 'funds_home' 'Funds' 'piggy-bank' p.can_finance_view 'fund*' %}
+{% navlink 'leases_home' 'Leases' 'key' p.can_finance_view 'lease*' %}
 {% if p.can_stores_view %}<div class="es-nav-label">Stores</div>{% endif %}
 {% navlink 'stores_home' 'Stores & inventory' 'table' p.can_stores_view 'stores_*' %}
 <div class="es-nav-label">School</div>
@@ -93,9 +111,16 @@
 {% navlink 'portal_performance' 'Performance' 'chart' True 'portal_performance,analytics_student' %}
 {% navlink 'learner_exam_list' 'Online exams' 'laptop' True 'learner_exam*' %}
 {% navlink 'portal_classwork' 'Class work' 'book-open' True 'portal_classwork*' %}
+{% navlink 'portal_lessons' 'My lessons' 'book' True 'portal_lesson*' %}
+{% navlink 'portal_tools' 'Learning tools' 'sparkles' True 'portal_tools,learning_tool' %}
+{% navlink 'portal_tutor' 'AI tutor' 'sparkles' True 'portal_tutor*,tutor_chat_view' %}
+{% navlink 'portal_badges' 'Badges' 'heart' True 'portal_badges' %}
 {% navlink 'my_timetable' 'Timetable' 'grid' True 'my_timetable' %}
 {% navlink 'portal_fees' 'Fees & M-Pesa' 'phone' True 'portal_fees*' %}
 {% navlink 'notice_inbox' 'Notices from school' 'info' True 'notice_inbox' %}
+{% navlink 'portal_meetings' 'Parent meetings' 'calendar' True 'portal_meetings' %}
+{% navlink 'portal_surveys' 'Surveys' 'clipboard-check' True 'portal_surveys,survey_answer' %}
+{% navlink 'portal_consents' 'Consent forms' 'pen' True 'portal_consent*' %}
 {% navlink 'message_inbox' 'Communication' 'send' True 'message*' %}
 {% navlink 'resource_home' 'ElimuSuite Repository' 'library' True 'resource_*' %}
 {% navlink 'help_support' 'Help & support' 'phone' True 'help_support' %}

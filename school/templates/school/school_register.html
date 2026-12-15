@@ -11,8 +11,12 @@
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
     <form method="post" novalidate>{% csrf_token %}
       <h3 class="h6 fw-bold mt-1">School details</h3>
-      {% for field in form %}{% if field.name in 'school_name categories school_code address phone school_email' %}
+      {% for field in form %}{% if field.name in 'school_name registered_name ownership moe_registration_number knec_code kra_pin categories school_code address phone school_email' %}
         <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+      {% endif %}{% endfor %}
+      <h3 class="h6 fw-bold mt-4">You</h3><p class="small muted">Who is setting up the school.</p>
+      {% for field in form %}{% if field.name in 'registrant_role registrant_job_title' %}
+        <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
       {% endif %}{% endfor %}
       <h3 class="h6 fw-bold mt-4">First administrator</h3>
       {% for field in form %}{% if field.name in 'username admin_name admin_email password1 password2' %}

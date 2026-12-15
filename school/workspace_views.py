@@ -34,7 +34,7 @@ def people_search(request):
 class SchoolDetailsForm(forms.ModelForm):
     class Meta:
         model = SchoolProfile
-        fields = ['name', 'motto', 'logo', 'phone', 'email', 'address', 'county', 'knec_code', 'head_teacher_name', 'currency',
+        fields = ['name', 'registered_name', 'ownership', 'moe_registration_number', 'knec_code', 'kra_pin', 'motto', 'logo', 'phone', 'email', 'address', 'county', 'head_teacher_name', 'currency',
                   'offers_primary', 'offers_junior', 'offers_senior']
         widgets = {'address': forms.Textarea(attrs={'rows': 2})}
 
@@ -43,6 +43,8 @@ class SchoolDetailsForm(forms.ModelForm):
         for f in self.fields.values():
             if isinstance(f.widget, forms.CheckboxInput):
                 f.widget.attrs.setdefault('class', 'form-check-input')
+            elif isinstance(f.widget, forms.Select):
+                f.widget.attrs.setdefault('class', 'form-select')
             else:
                 f.widget.attrs.setdefault('class', 'form-control')
 
@@ -51,6 +53,10 @@ class SchoolDetailsForm(forms.ModelForm):
         if not any(data.get(k) for k in ('offers_primary', 'offers_junior', 'offers_senior')):
             raise forms.ValidationError('The school must offer at least one category: Primary, Junior or Senior school.')
         return data
+
+    def clean_kra_pin(self):
+        from .access_forms import clean_kra_pin
+        return clean_kra_pin(self.cleaned_data.get('kra_pin'))
 
     def clean_logo(self):
         logo = self.cleaned_data.get('logo')

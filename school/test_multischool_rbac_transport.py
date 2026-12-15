@@ -127,6 +127,7 @@ class SchoolRBACAndTransportTests(TestCase):
     def test_public_school_registration_starts_trial_and_admin_role(self):
         response = self.client.post(reverse('school_register'), {
             'school_name': 'Self Service School',
+            'kra_pin': 'P051234567Z', 'registrant_role': 'OWNER', 'ownership': 'PRIVATE',
             'school_type': 'COMPREHENSIVE',
             'school_code': 'SELF-001',
             'address': 'Bomet County',

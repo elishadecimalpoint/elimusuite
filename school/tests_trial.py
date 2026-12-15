@@ -14,7 +14,7 @@ PW = 'V3ry-strong-pass!'
 
 class TrialTests(TestCase):
     def register(self):
-        return self.client.post(reverse('school_register'), {'school_name': 'Kapsabet Hills', 'categories': ['JUNIOR'], 'school_code': 'KH01',
+        return self.client.post(reverse('school_register'), {'school_name': 'Kapsabet Hills', 'kra_pin': 'P051234567Z', 'registrant_role': 'OWNER', 'ownership': 'PRIVATE', 'categories': ['JUNIOR'], 'school_code': 'KH01',
                                                              'username': 'khadmin', 'admin_name': 'KH Admin', 'admin_email': 'a@kh.example',
                                                              'password1': PW, 'password2': PW})
 
@@ -62,3 +62,30 @@ class TrialTests(TestCase):
         s.refresh_from_db()
         self.assertEqual(s.status, 'ACTIVE')
         self.assertEqual((s.trial_ends_on - timezone.localdate()).days, 10)
+
+
+class SchoolSetupDetailsTests(TestCase):
+    """MoE number, KNEC centre code, KRA PIN, registered name, public/private and the registrant's role (as on Schola's setup form)."""
+
+    def post(self, **kw):
+        d = {'school_name': 'Kipreres Academy', 'registered_name': 'Kipreres Academy Ltd', 'ownership': 'PUBLIC', 'moe_registration_number': 'MOE/NKR/P/0456',
+             'knec_code': '12345678', 'kra_pin': 'p0747588g', 'categories': ['PRIMARY', 'JUNIOR'], 'registrant_role': 'OWNER', 'registrant_job_title': 'Director',
+             'username': 'kipadmin', 'admin_name': 'Kip Admin', 'admin_email': 'kip@school.example', 'password1': PW, 'password2': PW}
+        d.update(kw)
+        return self.client.post(reverse('school_register'), d)
+
+    def test_details_are_saved_and_pin_normalised(self):
+        from school.models import SchoolProfile
+        self.assertEqual(self.post().status_code, 200)
+        s = SchoolProfile.objects.get(name='Kipreres Academy')
+        self.assertEqual((s.ownership, s.registered_name, s.moe_registration_number, s.knec_code), ('PUBLIC', 'Kipreres Academy Ltd', 'MOE/NKR/P/0456', '12345678'))
+        self.assertEqual((s.kra_pin, s.registrant_role, s.registrant_job_title), ('P0747588G', 'OWNER', 'Director'))
+
+    def test_kra_pin_is_optional_but_checked_when_given(self):
+        from school.models import SchoolProfile
+        r = self.post(kra_pin='')
+        self.assertEqual(SchoolProfile.objects.get(name='Kipreres Academy').kra_pin, '')
+        SchoolProfile.objects.all().delete()
+        r = self.post(kra_pin='12345', username='kipadmin2', admin_email='k2@school.example')
+        self.assertContains(r, 'valid KRA PIN')
+        self.assertFalse(SchoolProfile.objects.filter(name='Kipreres Academy').exists())

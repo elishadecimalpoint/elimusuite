@@ -56,6 +56,16 @@ def clean_phone(value):
     return value
 
 
+import re as _re
+
+
+def clean_kra_pin(value):
+    value = (value or '').strip().upper().replace(' ', '')
+    if value and not _re.fullmatch(r'[AP]\d{7,9}[A-Z]', value):
+        raise ValidationError('Enter a valid KRA PIN: a letter A or P, the digits, then a letter (e.g. P051234567Z).')
+    return value
+
+
 SIGN_IN_PHONE_HELP = ("Receives the SMS code for two-step sign-in. Needed for office accounts (e.g. principal@school) that are "
                       "not linked to a staff record. Leave blank to use the staff record's phone.")
 
@@ -63,16 +73,26 @@ class SchoolRegistrationForm(CategoriesMixin, forms.Form):
     school_name = forms.CharField(max_length=180, label='School name')
     categories = forms.MultipleChoiceField(choices=CATEGORY_CHOICES, widget=forms.CheckboxSelectMultiple, required=False,
                                            label='School category', help_text='Tick one, two or all three.')
+    registered_name = forms.CharField(max_length=180, required=False, label='Registered name', help_text='As on the registration certificate, if it differs from the school name.')
+    ownership = forms.ChoiceField(choices=SchoolProfile.OWNERSHIP_CHOICES, widget=forms.RadioSelect, initial='PRIVATE', label='The school is')
+    moe_registration_number = forms.CharField(max_length=40, required=False, label='MoE registration number (optional)')
+    knec_code = forms.CharField(max_length=20, required=False, label='KNEC centre code (optional)')
+    kra_pin = forms.CharField(max_length=15, required=False, label="School's KRA PIN (optional)")
     school_code = forms.CharField(max_length=30, required=False)
     address = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}), required=False)
     phone = forms.CharField(max_length=30, required=False)
     school_email = forms.EmailField(required=False)
+    registrant_role = forms.ChoiceField(choices=SchoolProfile.REGISTRANT_ROLES, label='Your role', initial='OWNER')
+    registrant_job_title = forms.CharField(max_length=100, required=False, label='Job title (optional)')
     payment_reference = forms.CharField(max_length=100, required=False, label='Payment reference (optional)', help_text='Not needed for the free trial. If you have already paid a subscription, enter the M-Pesa / bank reference.')
     username = forms.CharField(max_length=150, label='Administrator username')
     admin_name = forms.CharField(max_length=150, label='Administrator full name')
     admin_email = forms.EmailField(label='Administrator email')
     password1 = forms.CharField(widget=forms.PasswordInput, label='Password')
     password2 = forms.CharField(widget=forms.PasswordInput, label='Confirm password')
+
+    def clean_kra_pin(self):
+        return clean_kra_pin(self.cleaned_data.get('kra_pin'))
 
     def clean_username(self):
         username = self.cleaned_data['username'].strip()

@@ -351,13 +351,13 @@ class SchoolStructureTests(AnalyticsBase):
 
     def test_registration_with_categories(self):
         from school.models import SchoolProfile
-        r = self.client.post(reverse('school_register'), {'school_name': 'Mulot Girls', 'categories': ['JUNIOR', 'SENIOR'], 'username': 'mulotadmin',
+        r = self.client.post(reverse('school_register'), {'school_name': 'Mulot Girls', 'kra_pin': 'P051234567Z', 'registrant_role': 'OWNER', 'ownership': 'PRIVATE', 'categories': ['JUNIOR', 'SENIOR'], 'username': 'mulotadmin',
                                                           'admin_name': 'Mulot Admin', 'admin_email': 'admin@mulot.example', 'password1': 'V3ry-strong-pass!',
                                                           'password2': 'V3ry-strong-pass!'})
         self.assertEqual(r.status_code, 200)
         s = SchoolProfile.objects.get(name='Mulot Girls')
         self.assertEqual((s.offers_primary, s.offers_junior, s.offers_senior), (False, True, True))
-        r = self.client.post(reverse('school_register'), {'school_name': 'No Category', 'username': 'nc', 'admin_name': 'N C', 'admin_email': 'nc@x.example',
+        r = self.client.post(reverse('school_register'), {'school_name': 'No Category', 'kra_pin': 'P051234567Z', 'registrant_role': 'OWNER', 'ownership': 'PRIVATE', 'username': 'nc', 'admin_name': 'N C', 'admin_email': 'nc@x.example',
                                                           'password1': 'V3ry-strong-pass!', 'password2': 'V3ry-strong-pass!'})
         self.assertFalse(SchoolProfile.objects.filter(name='No Category').exists())
 
