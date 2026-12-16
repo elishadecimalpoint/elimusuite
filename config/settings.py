@@ -74,7 +74,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # PostgreSQL is the default and required runtime database. SQLite is enabled only
 # for the one-time legacy export step in migrate_sqlite_to_postgres.bat.
 if os.environ.get('ELIMUSUITE_EXPORT_SQLITE') == '1':
-    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}
+    # Same rule as PostgreSQL below: every request is one transaction, so a refused ledger posting (e.g. a closed period) rolls the whole operation back.
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3', 'ATOMIC_REQUESTS': True}}
 else:
     from urllib.parse import parse_qs, unquote, urlparse
     from django.core.exceptions import ImproperlyConfigured
