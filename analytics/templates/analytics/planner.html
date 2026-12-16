@@ -3,17 +3,22 @@
 {% block extra_head %}{% include "analytics/_style.html" %}<style>.pl td,.pl th{text-align:center;vertical-align:middle}.pl td:first-child,.pl th:first-child{text-align:left}.pl .have{font-size:12.5px}</style>{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'analytics_home' %}">Exam analytics</a></div><h1 class="es-h1">Exam planner</h1>
-<p class="muted mb-0">Each academic year has three terms; each term has an Opener, a Mid-term and an End-term exam for every class. Create them here in one go.</p></div>
+<p class="muted mb-0">Each academic year has {% if has_terms %}three terms{% endif %}{% if has_terms and n_sem %} and {% endif %}{% if n_sem %}{{ n_sem }} semesters (tertiary){% endif %}; each one has an Opener, a Mid and an End exam for every class. Create them here in one go.</p></div>
 <button class="btn btn-soft" data-bs-toggle="collapse" data-bs-target="#newYear">+ New academic year</button></div>
 
 <form method="post" id="newYear" class="es-card mb-3 collapse {% if not year %}show{% endif %}">{% csrf_token %}<input type="hidden" name="action" value="new_year">
-<div class="es-card-head"><h2>New academic year with three terms</h2></div><div class="es-card-body row g-2">
+<div class="es-card-head"><h2>New academic year{% if has_terms %} with three terms{% endif %}{% if n_sem %}{% if has_terms %} and{% else %} with{% endif %} {{ n_sem }} semesters{% endif %}</h2></div><div class="es-card-body row g-2">
 <div class="col-md-3"><label class="form-label">Year name</label><input name="name" class="form-control" placeholder="e.g. 2027" required></div>
-{% for n in "123" %}<div class="col-md-3"><label class="form-label">Term {{ n }} opens / closes</label><div class="d-flex gap-1"><input type="date" name="t{{ n }}s" class="form-control" required><input type="date" name="t{{ n }}e" class="form-control" required></div></div>{% endfor %}
-<div class="col-12 d-flex gap-3 align-items-center"><label class="d-flex gap-2 align-items-center"><input type="checkbox" class="form-check-input" name="current" checked> Make this the current year</label><button class="btn btn-primary">Create year and terms</button></div></div></form>
+{% if has_terms %}{% for n in "123" %}<div class="col-md-3"><label class="form-label">Term {{ n }} opens / closes</label><div class="d-flex gap-1"><input type="date" name="t{{ n }}s" class="form-control" required><input type="date" name="t{{ n }}e" class="form-control" required></div></div>{% endfor %}{% endif %}
+{% for n in sem_range %}<div class="col-md-3"><label class="form-label">Semester {{ n }} opens / closes</label><div class="d-flex gap-1"><input type="date" name="s{{ n }}s" class="form-control" required><input type="date" name="s{{ n }}e" class="form-control" required></div></div>{% endfor %}
+<div class="col-12 d-flex gap-3 align-items-center"><label class="d-flex gap-2 align-items-center"><input type="checkbox" class="form-check-input" name="current" checked> Make this the current year</label><button class="btn btn-primary">Create year{% if has_terms %} and terms{% endif %}{% if n_sem %}{% if has_terms %} and{% endif %} semesters{% endif %}</button></div></div></form>
 
 {% if year %}
 <form method="get" class="es-card es-card-body es-filters mb-3"><div><label class="form-label">Academic year</label><select name="year" class="form-select" onchange="this.form.submit()">{% for y in years %}<option value="{{ y.pk }}" {% if y.pk == year.pk %}selected{% endif %}>{{ y.name }}{% if y.is_current %} (current){% endif %}</option>{% endfor %}</select></div></form>
+
+{% if missing_semesters %}<form method="post" class="es-card es-card-body mb-3 d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="add_semester"><input type="hidden" name="year" value="{{ year.pk }}">
+<div><div class="fw-semibold">Add Semester {{ next_semester }} (up to {{ n_sem }} a year):</div></div>
+<div><label class="form-label small">Opens</label><input type="date" name="start" class="form-control" required></div><div><label class="form-label small">Closes</label><input type="date" name="end" class="form-control" required></div><button class="btn btn-primary">Add semester</button></form>{% endif %}
 
 {% if missing_terms %}<form method="post" class="es-card es-card-body mb-3 d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="add_term"><input type="hidden" name="year" value="{{ year.pk }}">
 <div><div class="fw-semibold">{{ year.name }} has {{ grid|length }} term{{ grid|length|pluralize }}. Add Term {{ next_term }}:</div></div>

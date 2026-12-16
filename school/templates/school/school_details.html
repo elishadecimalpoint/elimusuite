@@ -6,7 +6,7 @@
 <form method="post" enctype="multipart/form-data" class="es-card" style="max-width:820px">{% csrf_token %}
 <div class="es-card-body row g-3">
 {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{{ form.non_field_errors.0 }}</div></div>{% endif %}
-{% for field in form %}{% if field.name == 'offers_primary' %}<div class="col-12"><div class="fw-semibold">School category</div><div class="small muted">Tick one, two or all. This decides which grades you can register (PP1 – Grade 12).</div></div>{% endif %}
+{% for field in form %}{% if field.name == 'offers_early' %}<div class="col-12"><div class="fw-semibold">Levels the school offers</div><div class="small muted">Tick every level you teach. This decides which classes you can register (Baby Class – Grade 12, and Year 1 – Year 4 for tertiary).</div></div>{% endif %}
 <div class="{% if field.name == 'address' or field.name == 'name' %}col-12{% elif field.name|slice:':7' == 'offers_' %}col-md-4{% else %}col-md-6{% endif %}">
 {% if field.name|slice:':7' == 'offers_' %}<label class="d-flex gap-2 align-items-center">{{ field }} <span>{{ field.label }}</span></label>{% else %}<label class="form-label">{{ field.label }}</label>{{ field }}{% endif %}{% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}
 {% if field.name == 'logo' and form.instance.logo %}<div class="mt-2"><img src="{{ form.instance.logo.url }}" alt="Current logo" style="height:48px"></div>{% endif %}</div>{% endfor %}

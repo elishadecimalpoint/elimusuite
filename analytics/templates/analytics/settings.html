@@ -33,7 +33,7 @@
 <div class="es-card-body"><button class="btn btn-primary">Save</button></div></form>
 
 {% elif tab == 'grading' %}
-<p class="muted">Each class uses the scheme assigned to it, otherwise the default <b>CBC</b> scale (EE1 – BE2) for PP1 – Grade 12. You can add your own scheme for particular classes or subjects. A scheme limited to certain subjects overrides the class scheme for those subjects only.</p>
+<p class="muted">Each class uses the scheme assigned to it, otherwise the default <b>CBC</b> scale (EE1 – BE2) for Baby Class – Grade 12. Tertiary classes (Year 1 – 4) can be given their own scheme below. You can add your own scheme for particular classes or subjects. A scheme limited to certain subjects overrides the class scheme for those subjects only.</p>
 {% for s, sf, bands in schemes %}<form method="post" class="es-card mb-3">{% csrf_token %}<input type="hidden" name="action" value="scheme"><input type="hidden" name="scheme" value="{{ s.pk }}">
 <div class="es-card-head d-flex justify-content-between"><div><h2>{{ s.name }}</h2><p>{% if s.class_levels.all %}Classes: {{ s.class_levels.all|join:", " }}{% else %}{% if s.preset %}Default for all classes (PP1 – Grade 12){% else %}Not assigned to any class{% endif %}{% endif %}{% if s.subjects.all %} · Subjects: {{ s.subjects.all|join:", " }}{% endif %}</p></div>
 {% if can_edit %}<button class="btn btn-sm btn-outline-danger" name="action" value="delete_scheme" onclick="return confirm('Delete this scheme?')">Delete</button>{% endif %}</div>

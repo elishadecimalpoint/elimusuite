@@ -22,7 +22,7 @@ def level_code(class_level):
     m = re.match(r'(GRADE|FORM)\s*(\d+)', name)
     if m:
         return ('G' if m.group(1) == 'GRADE' else 'F') + m.group(2)
-    return {'PP1': 'PP1', 'PP 1': 'PP1', 'PP2': 'PP2', 'PP 2': 'PP2'}.get(name, '')
+    return {'PP1': 'PP1', 'PP 1': 'PP1', 'PP2': 'PP2', 'PP 2': 'PP2', 'PLAYGROUP 1': 'PLAYGROUP', 'PLAYGROUP 2': 'PLAYGROUP', 'BABY CLASS': 'PLAYGROUP'}.get(name, '')
 
 
 def words(text):

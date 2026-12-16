@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from .models import SchoolProfile, SchoolRole, SchoolMembership, Student, Guardian
 from .access_control import ensure_default_roles, ROLE_SPECS, STAFF_ROLE_CODES, SENSITIVE_GRANTS, permissions_for_membership
 from .subscription import start_trial, platform_payment_details, TRIAL_DAYS
-from .access_forms import SchoolRegistrationForm, PlatformSchoolForm, MembershipAssignmentForm, SchoolUserCreateForm, category_flags, save_sign_in_phone
+from .access_forms import SchoolRegistrationForm, PlatformSchoolForm, MembershipAssignmentForm, SchoolUserCreateForm, category_flags, tertiary_settings, save_sign_in_phone
 
 User = get_user_model()
 
@@ -62,7 +62,7 @@ def school_register(request):
                 is_staff=True,
             )
             school = SchoolProfile.objects.create(
-                name=cd['school_name'].strip(), **category_flags(cd['categories']),
+                name=cd['school_name'].strip(), **category_flags(cd['categories']), **tertiary_settings(cd),
                 code=cd['school_code'].strip(), address=cd['address'].strip(),
                 phone=cd['phone'].strip(), email=cd['school_email'].strip(),
                 status='ACTIVE', created_by=user,
@@ -161,7 +161,7 @@ def platform_school_create(request):
         status = 'PENDING'
         with transaction.atomic():
             school = SchoolProfile.objects.create(
-                name=cd['name'].strip(), **category_flags(cd['categories']), code=cd['code'].strip(),
+                name=cd['name'].strip(), **category_flags(cd['categories']), **tertiary_settings(cd), code=cd['code'].strip(),
                 address=cd['address'].strip(), phone=cd['phone'].strip(), email=cd['email'].strip(),
                 status=status, created_by=request.user,
             )

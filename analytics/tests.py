@@ -333,7 +333,7 @@ class ComponentAndCBCTests(AnalyticsBase):
 class SchoolStructureTests(AnalyticsBase):
     def test_categories_drive_grades_and_class_registration(self):
         from school.cbc import allowed_grades
-        self.school.offers_primary, self.school.offers_junior, self.school.offers_senior = False, True, True
+        self.school.offers_early, self.school.offers_primary, self.school.offers_junior, self.school.offers_senior = False, False, True, True
         self.school.save()
         self.assertEqual(allowed_grades(self.school), ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'])
         self.assertEqual(self.school.school_type, 'COMPREHENSIVE')
@@ -344,7 +344,7 @@ class SchoolStructureTests(AnalyticsBase):
             g11 = ClassLevel.objects.get(name='Grade 11')
             self.assertEqual(g11.level_type, 'SENIOR')
             self.assertEqual(sorted(g11.streams.values_list('name', flat=True)), ['Blue', 'Yellow'])
-        self.client.post(reverse('stream_management'), {'grade': 'PP1', 'names': 'Rose'})  # primary not offered
+        self.client.post(reverse('stream_management'), {'grade': 'PP1', 'names': 'Rose'})  # pre-primary not offered
         with self.ctx():
             self.assertFalse(ClassLevel.objects.filter(name='PP1').exists())
         self.assertContains(self.client.get(reverse('stream_management')), 'Grade 11 Yellow')

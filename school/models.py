@@ -93,9 +93,15 @@ class SchoolProfile(TimeStamped):
     logo = models.ImageField(upload_to='school_logos/', blank=True)
     library_fine_per_day = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('0.00'),
                                                help_text='Suggested library fine per overdue day (0 = no automatic fine).')
-    offers_primary = models.BooleanField('Primary school (PP1 – Grade 6)', default=True)
+    offers_early = models.BooleanField('Pre-primary (Baby Class – PP2)', default=True)
+    offers_primary = models.BooleanField('Primary school (Grade 1 – Grade 6)', default=True)
     offers_junior = models.BooleanField('Junior school (Grade 7 – Grade 9)', default=True)
     offers_senior = models.BooleanField('Senior school (Grade 10 – Grade 12)', default=False)
+    offers_tertiary = models.BooleanField('Tertiary: TVET / college / TVC (Year 1 – Year 4)', default=False)
+    TERTIARY_TYPES = [('TVET', 'TVET institution'), ('COLLEGE', 'College'), ('TVC', 'Technical and Vocational College (TVC)'), ('OTHER', 'Other')]
+    tertiary_type = models.CharField('Type of tertiary institution', max_length=8, choices=TERTIARY_TYPES, blank=True)
+    tertiary_type_other = models.CharField('Other (please say)', max_length=80, blank=True)
+    tertiary_semesters = models.PositiveSmallIntegerField('Semesters in a year', choices=[(2, 'Two semesters a year'), (3, 'Three semesters a year')], default=2)
     STATUS_CHOICES = [('PENDING', 'Awaiting approval'), ('ACTIVE', 'Active'), ('SUSPENDED', 'Suspended')]
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='ACTIVE', db_index=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_school_profiles')
@@ -137,6 +143,16 @@ class SchoolProfile(TimeStamped):
         return allowed_grades(self)
 
     @property
+    def period_name(self):
+        """'Semester' for a tertiary-only institution, otherwise 'Term'."""
+        return 'Semester' if self.offers_tertiary and not (self.offers_early or self.offers_primary or self.offers_junior or self.offers_senior) else 'Term'
+
+    def tertiary_label(self):
+        if not self.offers_tertiary:
+            return ''
+        return self.tertiary_type_other if self.tertiary_type == 'OTHER' and self.tertiary_type_other else self.get_tertiary_type_display() or 'Tertiary'
+
+    @property
     def category_labels(self):
         from .cbc import CATEGORY_CHOICES
         cats = set(self.categories)
@@ -144,9 +160,10 @@ class SchoolProfile(TimeStamped):
 
     def save(self, *args, **kwargs):
         if self._state.adding and self.school_type == 'SENIOR' and not self.offers_senior:
-            self.offers_primary, self.offers_junior, self.offers_senior = False, False, True
+            self.offers_early, self.offers_primary, self.offers_junior, self.offers_senior = False, False, False, True
         # keep the legacy type in step with the categories offered
-        self.school_type = 'SENIOR' if (self.offers_senior and not self.offers_primary and not self.offers_junior) else 'COMPREHENSIVE'
+        only_senior = self.offers_senior and not (self.offers_early or self.offers_primary or self.offers_junior or self.offers_tertiary)
+        self.school_type = 'SENIOR' if only_senior else 'COMPREHENSIVE'
         super().save(*args, **kwargs)
 
 
@@ -205,7 +222,7 @@ class Term(TenantModel):
 
 class ClassLevel(TenantModel):
     name = models.CharField(max_length=60, unique=False)
-    level_type = models.CharField(max_length=30, choices=[('PP','Pre-primary'),('PRIMARY','Primary'),('JUNIOR','Junior school'),('SENIOR','Senior school'),('OTHER','Other')], default='SENIOR')
+    level_type = models.CharField(max_length=30, choices=[('PP','Pre-primary'),('PRIMARY','Primary'),('JUNIOR','Junior school'),('SENIOR','Senior school'),('TERTIARY','Tertiary'),('OTHER','Other')], default='SENIOR')
     class Meta:
         constraints = [models.UniqueConstraint(fields=['school', 'name'], name='uq_class_school_name')]
 

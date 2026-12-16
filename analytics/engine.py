@@ -17,7 +17,7 @@ from .models import GradingScheme, AnalyticsSettings, SubjectAllocation, Perform
 D0 = Decimal('0')
 Q2 = Decimal('0.01')
 Q3 = Decimal('0.001')
-LEVEL_DEFAULT = {'SENIOR': 'CBE', 'JUNIOR': 'CBE', 'PRIMARY': 'CBE', 'PP': 'CBE', 'OTHER': 'CBE'}  # CBC scale for every class
+LEVEL_DEFAULT = {'SENIOR': 'CBE', 'JUNIOR': 'CBE', 'PRIMARY': 'CBE', 'PP': 'CBE', 'TERTIARY': 'CBE', 'OTHER': 'CBE'}  # CBC scale for every class
 
 
 def q2(v):
