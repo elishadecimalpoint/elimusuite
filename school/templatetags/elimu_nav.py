@@ -78,3 +78,12 @@ def rc_whatsapp(context, card, phone=None):
         phone = g.phone if g else ''
     num = wa_number(phone)
     return f"https://wa.me/{num}?text={quote(text)}" if num else f"https://wa.me/?text={quote(text)}"
+
+
+@register.simple_tag(takes_context=True)
+def nav_sections(context):
+    """The staff navigation sections this user may see (see school/navigation.py)."""
+    from school.navigation import build_sections
+    request = context.get('request')
+    current = getattr(getattr(request, 'resolver_match', None), 'url_name', '') or ''
+    return build_sections(context['user'], context.get('user_permissions') or {}, current)

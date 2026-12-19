@@ -1,110 +1,13 @@
 {% load elimu_nav %}{% with p=user_permissions %}
 {% if user.is_staff or user.is_superuser %}
 {% navlink 'dashboard' 'Home' 'home' p.can_dashboard_view %}
-{% if p.can_timetable_view or p.can_attendance_view or p.can_exams_view or p.can_reportcards_view or p.can_onlineexams_manage or p.can_lessonplans_manage or p.can_classwork_manage or p.can_curriculum_view or p.can_analytics_view or p.can_portfolio_view %}<div class="es-nav-label">Teaching</div>{% endif %}
-{% if p.can_timetable_view %}<details class="es-navgroup" {% navgroup_open 'timetable,my_timetable,tt_*' %}><summary><svg class="es-ico"><use href="#i-calendar-grid"/></svg><span>Timetable</span><svg class="es-ico es-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="es-navsub">
-{% navlink 'tt_browse' 'Timetables' 'grid' True 'tt_browse,tt_view,tt_summary,tt_load,timetable' %}
-{% navlink 'tt_list' 'Generator' 'grid' p.can_timetable_manage 'tt_list,tt_setup,tt_generate' %}
-{% navlink 'tt_cover' 'Planner' 'users' p.can_timetable_manage 'tt_cover*' %}
-{% if not p.can_timetable_manage %}{% navlink 'my_timetable' 'My timetable' 'calendar-grid' True 'my_timetable' %}{% endif %}
-</div></details>{% endif %}
-{% if p.can_attendance_manage %}{% navlink 'attendance_register' 'Attendance' 'clipboard' True 'attendance*' %}{% else %}{% navlink 'attendance_report' 'Attendance' 'clipboard' p.can_attendance_view 'attendance*' %}{% endif %}
-{% navlink 'lesson_attendance_home' 'Lesson attendance' 'clipboard-check' p.can_attendance_view 'lesson_*' %}
-{% navlink 'assessment_home' 'Assessments' 'clipboard-check' p.can_exams_view 'assessment_home,examination_marks,examination_results,marks_entry' %}
-{% navlink 'examination_list' 'Manage exams' 'settings' p.can_exams_create 'examination_list,examination_create,examination_edit,subject_paper*,analytics_planner' %}
-{% navlink 'teaching_assignments' 'Teaching assignments' 'users' p.can_exams_view 'teaching_assignments' %}
-{% navlink 'analytics_home' 'Exam analytics' 'chart' p.can_analytics_view 'analytics_*' %}
-{% navlink 'lessonplan_list' 'Lesson plans' 'notebook' p.can_lessonplans_manage|default:p.can_lessonplans_review 'lessonplan*' %}
-{% navlink 'classwork_list' 'Class work' 'book-open' p.can_classwork_manage 'classwork*' %}
-{% navlink 'exam_list' 'Online exams' 'laptop' p.can_onlineexams_manage 'exam_*,question_*,attempt_*' %}
-{% navlink 'aiq_home' 'AI question generator' 'sparkles' p.can_aiquestions_use 'aiq_*' %}
-{% navlink 'report_card_list' 'Report cards' 'report' p.can_reportcards_view 'report_card*' %}
-{% navlink 'report_forms' 'Print report forms' 'printer' p.can_reportcards_view 'report_forms' %}
-{% navlink 'class_lists' 'Class lists' 'table' p.can_classlists_export 'class_lists' %}
-{% navlink 'curriculum_home' 'Curriculum' 'book' p.can_curriculum_view 'curriculum*' %}
-{% navlink 'coverage_home' 'Syllabus coverage' 'list-tree' p.can_curriculum_view 'coverage_*' %}
-{% navlink 'packaged_lessons' 'Packaged lessons' 'book-open' p.can_learning_view 'packaged_lesson*' %}
-{% navlink 'learning_tools' 'Learning tools & AI tutor' 'sparkles' p.can_learning_view 'learning_tool*,tutor_chat*' %}
-{% navlink 'comment_bank' 'Comment bank' 'pen' p.can_reportcards_view 'comment_bank*' %}
-{% navlink 'badges_home' 'Badges' 'heart' p.can_badges_view 'badge*' %}
-{% navlink 'portfolio_home' 'CBC portfolios' 'notebook' p.can_portfolio_view 'portfolio_*' %}
-{% if p.can_students_view or p.can_staff_view or p.can_guardians_view or p.can_admissions_manage or p.can_leave_request or p.can_messages_use or p.can_gate_view %}<div class="es-nav-label">People</div>{% endif %}
-{% navlink 'student_list' 'Learners' 'learners' p.can_students_view 'student_*,admission_register' %}
-{% if p.can_gate_manage %}{% navlink 'gate_desk' 'Gate attendance' 'user-check' True 'gate_*' %}{% else %}{% navlink 'gate_today' 'Gate attendance' 'user-check' p.can_gate_view 'gate_*' %}{% endif %}
-{% navlink 'admission_list' 'Admissions' 'user-plus' p.can_admissions_manage 'admission_list,admission_detail,admission_create,admission_action' %}
-{% navlink 'stream_management' 'Classes' 'users' p.can_academic_manage 'stream_management' %}
-{% navlink 'guardian_list' 'Parents & guardians' 'heart' p.can_guardians_view 'guardian*' %}
-{% navlink 'staff_list' 'Staff' 'staff' p.can_staff_view 'staff*' %}
-{% navlink 'register_teacher' 'Register teachers' 'user-plus' p.can_teachers_register 'register_teacher' %}
-{% navlink 'leave_list' 'Permissions' 'plane' p.can_leave_request 'leave*' %}
-{% if not p.can_payroll_view %}{% navlink 'my_payslips' 'My payslips' 'banknote' p.can_leave_request 'my_payslips' %}{% endif %}
-{% navlink 'message_inbox' 'Communication' 'send' p.can_messages_use 'message*,announcement*,sms*' %}
-{% navlink 'parent_notice_list' 'Message parents' 'users' p.can_parents_message 'parent_notice*' %}
-{% navlink 'notice_inbox' 'Notices' 'info' p.can_messages_use 'notice_inbox' %}
-{% navlink 'meetings_home' 'Parent meetings' 'calendar' p.can_families_view 'meeting*' %}
-{% navlink 'surveys_home' 'Surveys' 'clipboard-check' p.can_families_view 'survey_detail,surveys_home' %}
-{% navlink 'consents_home' 'Consent forms' 'pen' p.can_families_view 'consent*' %}
-{% navlink 'my_surveys' 'My surveys' 'clipboard-check' p.can_messages_use 'my_surveys,survey_answer' %}
-{% navlink 'appraisals_home' 'Appraisals' 'clipboard-check' p.can_appraisals_view 'appraisal*' %}
-{% navlink 'data_requests' 'Data requests' 'shield' p.can_dataprotection_manage 'data_request*' %}
-{% navlink 'activity_log' 'Activity log' 'report' p.can_auditlog_view 'activity_log' %}
-{% if p.can_discipline_view or p.can_health_view or p.can_clubs_view or p.can_boarding_view %}<div class="es-nav-label">Welfare & boarding</div>{% endif %}
-{% navlink 'boarding_home' 'Boarding & hostels' 'building' p.can_boarding_view 'boarding_*' %}
-{% navlink 'discipline_list' 'Discipline' 'shield' p.can_discipline_view 'discipline_*' %}
-{% navlink 'health_visits' 'Health & sick bay' 'heart' p.can_health_view 'health_*' %}
-{% navlink 'club_list' 'Clubs & societies' 'users' p.can_clubs_view 'club_*' %}
-{% if p.can_finance_view or p.can_bursaries_view or p.can_feereminders_manage %}<div class="es-nav-label">Fees</div>{% endif %}
-{% navlink 'arrears_report' 'Balances' 'coins' p.can_finance_view 'arrears_report,student_statement,fee_charge_list' %}
-{% navlink 'payment_list' 'Payments' 'banknote' p.can_finance_view 'payment*' %}
-{% navlink 'fee_structure_list' 'Fee structure' 'table' p.can_finance_view 'fee_structure*' %}
-{% navlink 'mpesa_home' 'M-Pesa' 'phone' p.can_finance_view 'mpesa*' %}
-{% navlink 'bank_channels' 'Paybill & banks' 'landmark' p.can_mpesa_manage 'bank_channels' %}
-{% navlink 'bursary_home' 'Bursaries & sponsors' 'heart' p.can_bursaries_view 'bursary_*,sponsor_*' %}
-{% navlink 'fee_reminders' 'Fee reminders (auto)' 'send' p.can_feereminders_manage 'fee_reminders' %}
-{% if p.can_transport_view %}<div class="es-nav-label">Transport</div>{% endif %}
-{% navlink 'tr_routes' 'Routes & charges' 'bus' p.can_transport_view 'tr_routes' %}
-{% navlink 'tr_learners' 'Learners on transport' 'users' p.can_transport_view 'tr_learners' %}
-{% navlink 'transport_setup' 'Vehicles & invoices' 'truck' p.can_transport_view 'transport*' %}
-{% if p.can_payroll_view %}<div class="es-nav-label">Payroll</div>{% endif %}
-{% navlink 'payroll_home' 'Payroll' 'banknote' p.can_payroll_view 'payroll_home,payroll_run,payroll_settings' %}
-{% navlink 'payroll_staff' 'Staff pay details' 'staff' p.can_payroll_view 'payroll_staff,payroll_profile*' %}
-{% navlink 'payroll_loans' 'Staff loans' 'coins' p.can_payroll_view 'payroll_loan*' %}
-{% navlink 'payroll_p9' 'P9 forms' 'report' p.can_payroll_view 'payroll_p9' %}
-{% if p.can_finance_view %}<div class="es-nav-label">Accounts</div>{% endif %}
-{% navlink 'finance_dashboard' 'Finance overview' 'chart' p.can_finance_view 'finance_dashboard,finance_reconciliation' %}
-{% navlink 'ipsas_statements' 'Statements' 'scale' p.can_finance_view 'ipsas*,financial_statements,trial_balance' %}
-{% navlink 'annual_report' 'Annual report (IPSAS)' 'report' p.can_finance_view 'annual_report,reporting_settings,impairment' %}
-{% navlink 'asset_register' 'Fixed assets' 'landmark' p.can_finance_view 'asset_*' %}
-{% navlink 'grant_list' 'Grants & capitation' 'coins' p.can_finance_view 'grant_*' %}
-{% navlink 'journal_list' 'Journals' 'pen' p.can_finance_view 'journal*,ledger*' %}
-{% navlink 'budget_list' 'Chart and budgets' 'list-tree' p.can_finance_view 'budget*' %}
-{% navlink 'supplier_list' 'Suppliers & procurement' 'truck' p.can_finance_view 'supplier*,purchase_order*,voucher*' %}
-{% navlink 'cashbook' 'Cashbook & bank' 'landmark' p.can_finance_view 'cashbook*,expense*,petty_cash*,bank_*,statement_line*,bank_import*' %}
-{% navlink 'fleet_home' 'Vehicles (fuel & repairs)' 'truck' p.can_vehicles_view 'fleet_*' %}
-{% navlink 'overdue_fees' 'Overdue fees & plans' 'calendar-days' p.can_finance_view 'overdue_fees,payment_plan*' %}
-{% navlink 'impairment' 'Doubtful fees' 'alert' p.can_finance_view 'impairment' %}
-{% navlink 'funds_home' 'Funds' 'coins' p.can_finance_view 'fund*' %}
-{% navlink 'leases_home' 'Leases' 'building' p.can_finance_view 'lease*' %}
-{% if p.can_stores_view %}<div class="es-nav-label">Stores</div>{% endif %}
-{% navlink 'stores_home' 'Stores & inventory' 'table' p.can_stores_view 'stores_*' %}
-<div class="es-nav-label">School</div>
-{% navlink 'reports_home' 'Reports' 'chart' True 'reports_home,report_view' %}
-{% navlink 'resource_home' 'ElimuSuite Repository' 'book-open' True 'resource_*' %}
-{% navlink 'library_home' 'Library' 'library' p.can_library_view 'library*,book_*,loan_*,reservation_*' %}
-{% navlink 'facility_list' 'Facilities' 'building' p.can_facilities_view 'facility*,booking*' %}
-{% navlink 'calendar_home' 'Calendar' 'calendar' p.can_calendar_view 'calendar*,event_*' %}
-{% navlink 'academic_setup' 'Term dates & setup' 'calendar-days' p.can_academic_view 'academic*' %}
-{% navlink 'school_details' 'School details' 'school' p.can_school_settings 'school_details' %}
-{% navlink 'school_user_access' 'Users & roles' 'shield' p.can_users_manage 'school_user*' %}
-{% navlink 'security_settings' 'Sign-in security' 'shield' p.can_school_settings 'security_settings' %}
-{% navlink 'backup_list' 'Backups' 'download' p.can_backup_manage 'backup_*' %}
-{% navlink 'ai_drafting' 'AI drafting' 'sparkles' p.can_ai_use 'ai_drafting' %}
-{% if user.is_superuser or user.school_groups_admin.exists %}{% navlink 'group_home' 'Group dashboard' 'globe' True 'group_*' %}{% endif %}
-{% navlink 'help_support' 'Help & support' 'phone' True 'help_support' %}
-{% if user.is_superuser %}<div class="es-nav-label">Platform</div>
-{% navlink 'platform_school_list' 'Platform schools' 'globe' True 'platform_school*' %}
-{% navlink 'resource_manage' 'Library & members' 'library' True 'resource_manage*,resource_members' %}
-<a href="/admin/"><svg class="es-ico"><use href="#i-settings"/></svg><span>Administration</span></a>{% endif %}
+{% nav_sections as sections %}
+{% for sec in sections %}
+<details class="es-navgroup es-sec es-tone-{{ sec.tone }}" data-key="{{ sec.key }}" {% if sec.open %}open{% endif %}>
+  <summary><span class="es-chip"><svg class="es-ico"><use href="#i-{{ sec.icon }}"/></svg></span><span class="es-sec-title">{{ sec.title }}</span><span class="es-sec-count">{{ sec.count }}</span><svg class="es-ico es-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <div class="es-navsub">{% for e in sec.entries %}{% if e.heading %}<div class="es-subhead">{{ e.heading }}</div>{% else %}<a href="{{ e.url }}"{% if e.active %} class="active" aria-current="page"{% endif %}><svg class="es-ico"><use href="#i-{{ e.icon }}"/></svg><span>{{ e.label }}</span></a>{% endif %}{% endfor %}</div>
+</details>
+{% endfor %}
 {% else %}
 {% navlink 'portal_home' 'My portal' 'home' True 'portal_home,portal_student_detail' %}
 {% navlink 'portal_report_cards' 'Report cards' 'report' True 'portal_report_cards' %}

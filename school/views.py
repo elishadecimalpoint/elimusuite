@@ -135,7 +135,11 @@ def dashboard(request):
     charges = (FeeCharge.objects.aggregate(total=Sum('amount'))['total'] or 0) if can_view_finance else 0
     payments = (Payment.objects.filter(status='ACTIVE').aggregate(total=Sum('amount'))['total'] or 0) if can_view_finance else 0
     recent_students = Student.objects.select_related('class_level', 'stream').order_by('-created_at')[:6]
-    class_stats = list(ClassLevel.objects.annotate(student_total=Count('students', filter=Q(students__status='ACTIVE'))).order_by('name')[:8])
+    from .cbc import sort_key
+    class_stats = sorted(ClassLevel.objects.annotate(student_total=Count('students', filter=Q(students__status='ACTIVE'), distinct=True), stream_total=Count('streams', distinct=True)),
+                         key=lambda c: sort_key(c.name))
+    for i, c in enumerate(class_stats):
+        c.palette = i % 10
     week_start = today - timedelta(days=6)
     admission_counts = dict(
         Student.objects.filter(admission_date__range=(week_start, today))
@@ -182,6 +186,8 @@ def dashboard(request):
         'class_count': school_class_count, 'stream_count': Stream.objects.count(),
         'student_count_safe': max(active_student_count, 1), 'today': today,
         'guardian_count': Guardian.objects.count(),
+        'greeting': 'Good morning' if timezone.localtime().hour < 12 else 'Good afternoon' if timezone.localtime().hour < 17 else 'Good evening',
+        'attendance_rate': round(100 * (attendance_summary['present'] or 0) / attendance_summary['total']) if attendance_summary['total'] else None,
     }
     return render(request, 'school/dashboard.html', context)
 
