@@ -20,7 +20,7 @@
   <a class="dash-tile vivid vv-2" href="{% url 'attendance_register' %}"><span class="ico"><svg class="es-ico"><use href="#i-user-check"/></svg></span><div class="lbl">Present today</div><div class="num">{{ present_today|default:0 }}</div><div class="foot">{% if attendance_rate is not None %}{{ attendance_rate }}% of those marked{% else %}No register taken yet{% endif %}</div></a>
   <a class="dash-tile vivid vv-4" href="{% url 'attendance_register' %}"><span class="ico"><svg class="es-ico"><use href="#i-alert"/></svg></span><div class="lbl">Absent today</div><div class="num">{{ absent_today|default:0 }}</div><div class="foot">From today's register</div></a>
   <a class="dash-tile vivid vv-3" href="{% url 'assessment_home' %}"><span class="ico"><svg class="es-ico"><use href="#i-clipboard-check"/></svg></span><div class="lbl">Examinations</div><div class="num">{{ exam_count|default:0 }}</div><div class="foot">Configured exams</div></a>
-  {% if can_view_finance %}<a class="dash-tile vivid vv-5" href="{% url 'finance_dashboard' %}"><span class="ico"><svg class="es-ico"><use href="#i-coins"/></svg></span><div class="lbl">Fee balance</div><div class="num" style="font-size:24px">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:0 }}</div><div class="foot">Charged less received</div></a>{% endif %}
+  {% if can_view_finance %}<a class="dash-tile vivid vv-5" href="{% url 'finance_dashboard' %}"><span class="ico"><svg class="es-ico"><use href="#i-coins"/></svg></span><div class="lbl">Fee balance</div><div class="num" style="font-size:22px;white-space:nowrap">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:"0g" }}</div><div class="foot">Charged less received</div></a>{% endif %}
 </div>
 
 {% if class_stats %}

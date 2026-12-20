@@ -90,7 +90,7 @@ def comment_bank(request):
         qs = qs.filter(kind=kind)
     csrf = get_token(request)
     rows = [[c.get_kind_display(), c.get_band_display(), c.subject.name if c.subject_id else '—', c.text, badge('Active', 'ok') if c.active else badge('Hidden'),
-             (button(f'?edit={c.pk}', 'Edit') + ' ' + post_button('', 'Delete', csrf, confirm='Delete this comment?', fields={'action': 'delete', 'pk': c.pk})) if can else ''] for c in qs]
+             mark_safe(button(f'?edit={c.pk}', 'Edit') + ' ' + post_button('', 'Delete', csrf, confirm='Delete this comment?', fields={'action': 'delete', 'pk': c.pk})) if can else ''] for c in qs]
     starter = ''
     if can:
         starter = mark_safe(f'<div class="es-card mb-3"><div class="es-card-body small">New to the comment bank? <form method="post" class="d-inline">{"<input type=hidden name=csrfmiddlewaretoken value=" + csrf + ">"}<input type="hidden" name="action" value="starters"><button class="btn btn-soft btn-sm">Add starter comments</button></form> '

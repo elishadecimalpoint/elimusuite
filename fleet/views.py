@@ -14,7 +14,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import escape
+from django.utils.html import escape, format_html_join
 from django.utils.safestring import mark_safe
 
 from school.access_control import permission_required, request_has_permission
@@ -137,7 +137,7 @@ def fleet_home(request):
         if v.expiring():
             tags.append(badge('Papers due', 'warn'))
         rows.append([link(reverse('fleet_vehicle_detail', args=[v.pk]), v.registration), f'{v.get_vehicle_type_display()}{" · " + v.make_model if v.make_model else ""}',
-                     ' '.join(str(t) for t in tags) or '—', money(c['FUEL']), money(c['REPAIR']), money(c['OTHER']), money(total), money(inc) if v.earns_income else '—',
+                     (format_html_join(' ', '{}', ((t,) for t in tags)) if tags else '—'), money(c['FUEL']), money(c['REPAIR']), money(c['OTHER']), money(total), money(inc) if v.earns_income else '—',
                      money(inc - total) if v.earns_income else money(-total)])
     if request.GET.get('export') == 'csv':
         resp = HttpResponse(content_type='text/csv')
