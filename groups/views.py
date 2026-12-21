@@ -115,17 +115,10 @@ def group_dashboard(request, pk):
                      money(x['payroll']) if x['payroll'] is not None else '—', x['cases']])
     rows.append(['TOTAL', '', tot['learners'], f"{tot['girls']}/{tot['boys']}", tot['boarders'], tot['staff'], money(tot['charged']), money(tot['paid']), money(tot['balance']),
                  f'{rate:.0f}%' if rate is not None else '—', money(tot['month_paid']), '', tot['cases']])
-    from school.pricing import quote_group, single_price
-    q = quote_group(g)
-    sub = (f'<div class="es-card es-card-body mb-3 d-flex flex-wrap gap-4 align-items-center"><div><div class="fw-semibold">Annual subscription — group rate</div>'
-           f'<div class="small muted">{q["schools"]} school(s) × KES {q["per_school"]:,.0f} (VAT {q["vat_rate"]:g}% included)'
-           + (f' · saves KES {q["saving"]:,.0f} against the single-school price of KES {single_price():,.0f}' if q['saving'] else ' · a group needs at least 2 schools for the group rate')
-           + f'</div></div><div class="small">Before VAT <b>KES {q["net"]:,.2f}</b><br>VAT <b>KES {q["vat"]:,.2f}</b></div><div class="fs-5 fw-bold">KES {q["total"]:,.2f} / year</div>'
-           f'<a class="btn btn-soft btn-sm ms-auto" target="_blank" href="{reverse("group_invoice", args=[g.pk])}">Group invoice (PDF)</a></div>')
     kpis = [('Schools', len(stats)), ('Learners', f"{tot['learners']:,}"), ('Staff', f"{tot['staff']:,}"), ('Fees collected (KES)', f"{tot['paid']:,.0f}"),
             ('Fee balance (KES)', f"{tot['balance']:,.0f}", '#b45309'), ('Collection rate', f'{rate:.0f}%' if rate is not None else '—')]
     return page(request, kicker='Group dashboard', title=g.name, intro=(g.description + ' · ' if g.description else '') + 'Live figures from every school in the group (read-only).',
-                kpis=kpis, extra_html=sub, actions=[(reverse('group_dashboard', args=[g.pk]) + '?export=xlsx', 'Export (Excel)')] + ([(reverse('group_home'), 'All groups')] if request.user.is_superuser else []),
+                kpis=kpis, actions=[(reverse('group_dashboard', args=[g.pk]) + '?export=xlsx', 'Export (Excel)')] + ([(reverse('group_home'), 'All groups')] if request.user.is_superuser else []),
                 table={'title': 'Schools compared', 'headers': ['School', 'Status', 'Learners', 'Girls/Boys', 'Boarders', 'Staff', 'Fees billed', 'Collected', 'Balance', 'Rate',
                                                                 'This month', 'Last payroll (net)', 'Open discipline'],
                        'rows': rows, 'numeric': {2, 4, 5, 6, 7, 8, 10, 11, 12}, 'empty': 'Add schools to this group.'},
@@ -152,19 +145,4 @@ def _export(g, stats):
     wb.save(buf)
     r = HttpResponse(buf.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     r['Content-Disposition'] = 'attachment; filename="group-dashboard.xlsx"'
-    return r
-
-
-@login_required
-def group_invoice(request, pk):
-    from school.pricing import quote_group, invoice_pdf
-    g = get_object_or_404(_groups_for(request.user), pk=pk)
-    q = quote_group(g)
-    year = timezone.localdate().year
-    items = [(f'ElimuSuite annual subscription {year}/{year + 1} — {s.name}', 1, q['per_school']) for s in g.schools.order_by('name')]
-    number = f'ES-G{g.pk}-{year}'
-    pdf = invoice_pdf(to_name=g.name, to_lines=[g.description], items=items, number=number,
-                      note=f'Group rate for {q["schools"]} schools. One payment covers every school listed.' if q['schools'] >= 2 else '')
-    r = HttpResponse(pdf, content_type='application/pdf')
-    r['Content-Disposition'] = f'inline; filename="{number}.pdf"'
     return r

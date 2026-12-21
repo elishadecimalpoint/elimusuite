@@ -95,9 +95,9 @@ def school_pending(request):
         else:
             messages.error(request, 'Only the school administrator or principal can submit the payment reference.')
         return redirect('school_pending')
-    from .pricing import quote_school
+    from .pricing import quotes_for
     return render(request, 'school/school_pending.html', {'school': school, 'pay': platform_payment_details(), 'trial_days': TRIAL_DAYS,
-                                                         'quote': quote_school(school) if school else None})
+                                                         'quotes': quotes_for(school) if school else None})
 
 
 @login_required
@@ -108,11 +108,16 @@ def school_invoice(request):
     school = getattr(request, 'current_school', None)
     if not school or not (request.user.is_superuser or SchoolMembership.objects.filter(school=school, user=request.user, is_active=True).exists()):
         raise Http404
-    q = quote_school(school)
+    plan = 'TERM' if (request.GET.get('plan') or '').lower().startswith('t') else 'YEAR'
+    q = quote_school(school, plan)
     year = timezone.localdate().year
-    number = f'ES-{school.code or school.pk}-{year}'
-    desc = f'ElimuSuite annual subscription {year}/{year + 1} — {school.name}' + (f' (group rate: {q["group"].name})' if q['group'] else '')
-    pdf = invoice_pdf(to_name=school.name, to_lines=[school.address, school.phone, school.email], items=[(desc, 1, q['per_year'])], number=number)
+    if plan == 'TERM':
+        number = f'ES-{school.code or school.pk}-{year}-T'
+        desc = f'ElimuSuite termly subscription (one term, {year}) — {school.name}'
+    else:
+        number = f'ES-{school.code or school.pk}-{year}'
+        desc = f'ElimuSuite annual subscription {year}/{year + 1} — {school.name}'
+    pdf = invoice_pdf(to_name=school.name, to_lines=[school.address, school.phone, school.email], items=[(desc, 1, q['gross'])], number=number)
     r = HttpResponse(pdf, content_type='application/pdf')
     r['Content-Disposition'] = f'inline; filename="{number}.pdf"'
     return r
@@ -144,11 +149,11 @@ def school_select(request):
 
 @user_passes_test(lambda user: user.is_authenticated and user.is_superuser, login_url='login')
 def platform_school_list(request):
-    from .pricing import quote_school, single_price, group_price, vat_rate
+    from .pricing import quote_school, term_price, annual_price, vat_rate
     schools = list(SchoolProfile.objects.all().order_by('status', 'name').prefetch_related('memberships'))
     for sc in schools:
-        sc.quote = quote_school(sc)
-    return render(request, 'school/platform_schools.html', {'schools': schools, 'single_price': single_price(), 'group_price': group_price(), 'vat_rate': vat_rate(),
+        sc.quote = quote_school(sc, 'YEAR')
+    return render(request, 'school/platform_schools.html', {'schools': schools, 'term_price': term_price(), 'annual_price': annual_price(), 'vat_rate': vat_rate(),
                                                             'annual_total': sum(sc.quote['total'] for sc in schools if sc.status != 'SUSPENDED')})
 
 

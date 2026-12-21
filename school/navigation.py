@@ -82,7 +82,7 @@ SECTIONS = [
         'Staff',
         I('staff_list', 'Staff', 'staff', 'staff_view', match='staff*'),
         I('register_teacher', 'Register teachers', 'user-plus', 'teachers_register', match='register_teacher'),
-        I('leave_list', 'Permissions', 'plane', 'leave_request', match='leave*'),
+        I('leave_list', 'Leave', 'plane', 'leave_request', match='leave*'),
         I('appraisals_home', 'Appraisals', 'clipboard-check', 'appraisals_view', match='appraisal*'),
         I('my_payslips', 'My payslips', 'banknote', 'leave_request', hide_if='payroll_view', match='my_payslips'),
         I('my_surveys', 'My surveys', 'clipboard-check', 'messages_use', match='my_surveys,survey_answer'),

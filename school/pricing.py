@@ -1,13 +1,14 @@
-"""ElimuSuite subscription pricing. Prices are per school per year and INCLUDE VAT.
+"""ElimuSuite subscription pricing. Prices are per school and INCLUDE VAT.
 
-* A single school: KES 25,000 a year.
-* A school in a group of schools (2 or more schools): KES 18,000 a year per school; the group pays for every school in it.
+* Termly: KES 5,000 per term.
+* Yearly: KES 12,000 per year (KES 3,000 less than paying for three terms).
 
-Amounts and the VAT rate can be changed in the environment (PLATFORM_ANNUAL_PRICE, PLATFORM_GROUP_PRICE_PER_SCHOOL, PLATFORM_VAT_RATE)."""
+Amounts and the VAT rate can be changed in the environment (PLATFORM_TERM_PRICE, PLATFORM_ANNUAL_PRICE, PLATFORM_VAT_RATE)."""
 import os
 from decimal import Decimal, ROUND_HALF_UP
 
 Q2 = Decimal('0.01')
+TERMS_PER_YEAR = 3
 
 
 def _d(name, default):
@@ -17,16 +18,16 @@ def _d(name, default):
         return Decimal(default)
 
 
-def single_price():
-    return _d('PLATFORM_ANNUAL_PRICE', '25000')
+def term_price():
+    return _d('PLATFORM_TERM_PRICE', '5000')
 
 
-def group_price():
-    return _d('PLATFORM_GROUP_PRICE_PER_SCHOOL', '18000')
+def annual_price():
+    return _d('PLATFORM_ANNUAL_PRICE', '12000')
 
 
 def vat_rate():
-    return _d('PLATFORM_VAT_RATE', '15')
+    return _d('PLATFORM_VAT_RATE', '16')
 
 
 def split(gross):
@@ -36,37 +37,26 @@ def split(gross):
     return net, gross - net, gross
 
 
-def school_group(school):
-    """The group (of 2 or more schools) this school belongs to, if any."""
-    try:
-        from groups.models import SchoolGroup
-    except Exception:
-        return None
-    for g in SchoolGroup.objects.filter(schools=school):
-        if g.schools.count() >= 2:
-            return g
-    return None
+PLANS = {'TERM': 'Termly subscription (per term)', 'YEAR': 'Annual subscription (per year)'}
 
 
-def quote_school(school):
-    g = school_group(school)
-    gross = group_price() if g else single_price()
+def quote_school(school=None, plan='YEAR'):
+    """Price of one plan for a school. plan is 'TERM' or 'YEAR'. The price is the same for every school."""
+    plan = 'TERM' if str(plan).upper().startswith('T') else 'YEAR'
+    gross = term_price() if plan == 'TERM' else annual_price()
     net, vat, total = split(gross)
-    return {'group': g, 'rate_label': f'Group rate (KES {group_price():,.0f} per school)' if g else 'Single school', 'net': net, 'vat': vat,
-            'total': total, 'vat_rate': vat_rate(), 'per_year': gross}
+    return {'plan': plan, 'plan_label': PLANS[plan], 'net': net, 'vat': vat, 'total': total, 'vat_rate': vat_rate(), 'gross': gross}
 
 
-def quote_group(group):
-    n = group.schools.count()
-    per = group_price() if n >= 2 else single_price()
-    net, vat, total = split(per * n)
-    return {'schools': n, 'per_school': per, 'net': net, 'vat': vat, 'total': total, 'vat_rate': vat_rate(),
-            'saving': (single_price() - per) * n if n >= 2 else Decimal('0')}
+def quotes_for(school=None):
+    """Both plans, with how much paying yearly saves compared with three terms."""
+    t, y = quote_school(school, 'TERM'), quote_school(school, 'YEAR')
+    y['saving'] = max(term_price() * TERMS_PER_YEAR - annual_price(), Decimal('0'))
+    return {'term': t, 'year': y}
 
 
 def price_text():
-    return (f'KES {single_price():,.0f} per school per year (VAT {vat_rate():g}% included). Groups of schools: KES {group_price():,.0f} '
-            f'per school per year (VAT included).')
+    return f'KES {term_price():,.0f} per term or KES {annual_price():,.0f} per year, per school (VAT {vat_rate():g}% included).'
 
 
 def invoice_pdf(*, to_name, to_lines, items, number, note=''):
@@ -110,7 +100,7 @@ def invoice_pdf(*, to_name, to_lines, items, number, note=''):
     story.append(Paragraph('<b>How to pay:</b> ' + ('; '.join(how) if how else 'contact ElimuSuite on WhatsApp / call +254 728 907 096.'), ss['Normal']))
     if note:
         story += [Spacer(1, 6), Paragraph(escape(note), ss['Normal'])]
-    story += [Spacer(1, 6), Paragraph('This is a pro-forma invoice. The tax (eTIMS) invoice is issued when payment is received. Prices are per school per year and include VAT.',
+    story += [Spacer(1, 6), Paragraph('This is a pro-forma invoice. The tax (eTIMS) invoice is issued when payment is received. Prices are per school and include VAT.',
                                       ss['Italic'])]
     doc.build(story)
     return buf.getvalue()

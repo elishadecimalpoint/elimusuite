@@ -37,9 +37,9 @@
   with the `SUPPORT_WHATSAPP` / `SUPPORT_PHONE` environment variables.
 
 ## Pricing and branding
-* Subscription: single school KES 25,000 / year; each school in a group of 2+ schools KES 18,000 / year; VAT (15%)
-  included and shown separately. Pro-forma invoices: `/schools/pending/invoice.pdf` (school) and `/groups/<id>/invoice.pdf`
-  (group). Platform school list shows each school's fee and the expected annual income.
+* Subscription: KES 5,000 per term or KES 12,000 per year per school; VAT (16%)
+  included and shown separately. Pro-forma invoices: `/schools/pending/invoice.pdf?plan=term|year`
+  Platform school list shows each school's fee and the expected annual income.
 * The resource library is now called **ElimuSuite Repository** everywhere (no "KCSE Revision"); existing settings are
   renamed by migration `resources.0007`.
 
@@ -63,3 +63,12 @@ python manage.py migrate
 python manage.py seed_v42_demo     # optional demo data
 ```
 14 new permissions are added to the standard roles automatically (migration `groups.0002_role_permissions`).
+
+## Automatic end-of-year promotion
+* New page **Students → Promotion → Automatic end-of-year promotion** (`/students/promote/auto/`, permission *Promote students*).
+* The school chooses its **senior-most class**: Grade 6, Grade 9 or Grade 12 (only levels the school offers are listed; blank means the highest offered).
+* A preview lists every class, where it moves to and how many active learners are affected. Nothing changes until the administrator ticks the confirmation box and presses **Promote all classes**.
+* Every class moves up one grade (or follows an active class progression rule). The senior-most class does not move up: its learners are placed in **Class of <year>** (e.g. Grade 6 of 2026 becomes "Class of 2026") and marked **Completed**.
+* Only active learners move; completed, transferred and inactive learners and classes above the senior-most class are untouched. Learners keep their stream (a same-named stream is created in the new class when it is missing).
+* The whole run is one all-or-nothing transaction, is saved in each learner's promotion history and audit log, and the form cannot be submitted twice.
+* Database: migration `school/0025_final_grade_and_alumni` adds `SchoolProfile.final_grade` (blank by default) and an *Alumni* class type. Both are additive; existing data is not changed.

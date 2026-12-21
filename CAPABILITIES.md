@@ -9,13 +9,11 @@ browser and as an Android app (WebView), and is written in Python / Django with 
 
 * A public **landing page** at the site address explains the system and prices and lets a school register for the free trial.
 
-* **Single school: KES 25,000 per year, VAT (15%) included** — KES 21,739.13 + VAT KES 3,260.87.
-* **Group of schools (2 or more): KES 18,000 per school per year, VAT included** — KES 15,652.17 + VAT KES 2,347.83 per
-  school. The group pays for every school in it (e.g. 5 schools = KES 90,000).
-* Shown on registration, on the "awaiting payment" page (with a pro-forma invoice PDF), on the group dashboard (group
-  invoice PDF) and in the platform owner's school list (fee per school and expected annual income). Prices and the VAT
-  rate are settings (`PLATFORM_ANNUAL_PRICE`, `PLATFORM_GROUP_PRICE_PER_SCHOOL`, `PLATFORM_VAT_RATE`).
-* Note: Kenya's standard VAT rate is currently 16%; confirm the rate with your accountant before invoicing. Official tax
+* **Termly: KES 5,000 per term, VAT (16%) included** — KES 4,310.34 + VAT KES 689.66.
+* **Yearly: KES 12,000 per year, VAT included** — KES 10,344.83 + VAT KES 1,655.17 (KES 3,000 less than three terms). The price is the same for every school.
+* Shown on registration, on the "awaiting payment" page (with a pro-forma invoice PDF for either plan) and in the platform owner's school list (fee per school and expected annual income). Prices and the VAT
+  rate are settings (`PLATFORM_TERM_PRICE`, `PLATFORM_ANNUAL_PRICE`, `PLATFORM_VAT_RATE`).
+* Note: the VAT rate is 16%, Kenya's standard rate; change `PLATFORM_VAT_RATE` if the rate changes. Official tax
   invoices must come from KRA eTIMS — ElimuSuite issues pro-forma invoices only.
 
 ## 1. Platform and access
@@ -36,7 +34,7 @@ browser and as an Android app (WebView), and is written in Python / Django with 
 
 * Classes registered as grade + name (e.g. Grade 7 Yellow); CBC levels PP1 – Grade 12; school categories decide which
   grades exist.
-* Learner records with photo, guardians, status, automatic admission numbers, Excel import, promotion between classes,
+* Learner records with photo, guardians, status, automatic admission numbers, Excel import, promotion between classes (manual, or automatic for the whole school),
   admission register, printable admission forms.
 * **Public admission form** → applications → enrolment.
 * Parents/guardians (many per learner), staff directory, **teacher registration by school leaders** (registered teachers
