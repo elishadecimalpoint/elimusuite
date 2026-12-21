@@ -188,3 +188,16 @@ if ('serviceWorker' in navigator && !/ElimuSuiteApp/.test(navigator.userAgent)) 
   window.addEventListener('offline', pendingNote);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { flush(); }); else flush();
 })();
+
+/* Sidebar sections: remember which dropdowns the person opened; the section holding the current page is opened by the server. */
+(function () {
+  var KEY = 'es-nav-open', saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  document.querySelectorAll('details.es-sec').forEach(function (d) {
+    var k = d.getAttribute('data-key');
+    if (!d.hasAttribute('open') && saved[k]) d.open = true;
+    d.addEventListener('toggle', function () { saved[k] = d.open; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} });
+  });
+  var a = document.querySelector('.es-sidebar a.active');
+  if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' });
+})();

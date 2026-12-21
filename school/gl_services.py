@@ -28,7 +28,21 @@ def account_for_cash(method):
         return account('5600', 'Bursaries and fee waivers', 'EXPENSE')
     return account('1010', 'Bank current account', 'ASSET')
 
-def expense_account(category):
+VEHICLE_COST_ACCOUNTS = {
+    'FUEL': ('5510', 'Vehicle fuel and oil'),
+    'REPAIR': ('5520', 'Vehicle repairs and maintenance'),
+    'SERVICE': ('5520', 'Vehicle repairs and maintenance'),
+    'TYRES': ('5520', 'Vehicle repairs and maintenance'),
+    'INSURANCE': ('5530', 'Vehicle insurance, licences and permits'),
+    'LICENCE': ('5530', 'Vehicle insurance, licences and permits'),
+    'PARKING': ('5500', 'Transport expenses'),
+    'OTHER': ('5500', 'Transport expenses'),
+}
+
+def expense_account(category, vehicle_cost_type=''):
+    if vehicle_cost_type in VEHICLE_COST_ACCOUNTS:
+        code, name = VEHICLE_COST_ACCOUNTS[vehicle_cost_type]
+        return account(code, name, 'EXPENSE')
     value = (category or '').lower()
     if any(x in value for x in ('salar', 'staff', 'wage', 'payroll', 'nssf', 'nhif', 'shif', 'paye')): code, name = '5000', 'Staff costs and salaries'
     elif any(x in value for x in ('teach', 'book', 'stationery', 'learning', 'exam')): code, name = '5100', 'Teaching and learning materials'
@@ -93,7 +107,7 @@ def reverse_payment(payment, user=None):
     return entry
 
 def post_expense(expense, user=None):
-    exp = expense_account(expense.category)
+    exp = expense_account(expense.category, getattr(expense, 'vehicle_cost_type', '') or '')
     method = getattr(expense, 'payment_method', 'BANK') or 'BANK'
     cash = account_for_cash(method)
     return _post('EXPENSE', f'EXP-{expense.pk}', expense.date, f'Expense: {expense.category} — {expense.description}', [(exp, expense.amount, D, expense.description), (cash, D, expense.amount, f'Paid by {expense.get_payment_method_display() if hasattr(expense, "get_payment_method_display") else method}')], user)
@@ -133,3 +147,13 @@ def post_cashbook_adjustment(adjustment, user=None):
         counterpart=account('5600','Administration expenses','EXPENSE')
         lines=[(counterpart,adjustment.amount,D,adjustment.description),(cash,D,adjustment.amount,'Cashbook adjustment outflow')]
     return _post('CASHBOOK_ADJUSTMENT',f'ADJ-{adjustment.pk}',adjustment.date, f'Cashbook adjustment: {adjustment.description}', lines, user)
+
+
+def post_vehicle_income(income, user=None):
+    """Dr cash / M-Pesa / bank, Cr Vehicle hire and transport income (exchange revenue)."""
+    cash = account_for_cash(income.payment_method)
+    revenue = account('4150', 'Vehicle hire and transport income', 'INCOME')
+    return _post('VEHICLE_INCOME', f'VI-{income.pk}', income.date,
+                 f'Vehicle income {income.vehicle.registration}: {income.description}',
+                 [(cash, income.amount, D, f'{income.get_payment_method_display()} received'),
+                  (revenue, D, income.amount, f'{income.get_income_type_display()} — {income.vehicle.registration}')], user)

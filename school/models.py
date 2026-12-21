@@ -79,14 +79,31 @@ class SchoolProfile(TimeStamped):
     motto = models.CharField(max_length=255, blank=True)
     currency = models.CharField(max_length=10, default='KES')
     county = models.CharField(max_length=60, blank=True)
-    knec_code = models.CharField('KNEC code', max_length=20, blank=True)
+    knec_code = models.CharField('KNEC centre code', max_length=20, blank=True)
+    OWNERSHIP_CHOICES = [('PUBLIC', 'Public'), ('PRIVATE', 'Private')]
+    ownership = models.CharField('The school is', max_length=8, choices=OWNERSHIP_CHOICES, default='PRIVATE')
+    registered_name = models.CharField('Registered name', max_length=180, blank=True, help_text='As on the registration certificate, if it differs from the school name.')
+    moe_registration_number = models.CharField('MoE registration number', max_length=40, blank=True, help_text='Ministry of Education registration number, e.g. MOE/NKR/P/0456.')
+    kra_pin = models.CharField("School's KRA PIN", max_length=15, blank=True, help_text='Optional. Goes on ElimuSuite invoices to the school and on tax documents.')
+    REGISTRANT_ROLES = [('OWNER', 'Owner or director'), ('PRINCIPAL', 'Principal / head teacher'), ('DEPUTY', 'Deputy principal'), ('BURSAR', 'Bursar / accountant'),
+                        ('ADMIN', 'School administrator'), ('ICT', 'ICT officer'), ('OTHER', 'Other')]
+    registrant_role = models.CharField('Your role', max_length=10, choices=REGISTRANT_ROLES, blank=True)
+    registrant_job_title = models.CharField('Job title', max_length=100, blank=True)
     head_teacher_name = models.CharField(max_length=120, blank=True)
     logo = models.ImageField(upload_to='school_logos/', blank=True)
     library_fine_per_day = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('0.00'),
                                                help_text='Suggested library fine per overdue day (0 = no automatic fine).')
-    offers_primary = models.BooleanField('Primary school (PP1 – Grade 6)', default=True)
+    offers_early = models.BooleanField('Pre-primary (Baby Class – PP2)', default=True)
+    offers_primary = models.BooleanField('Primary school (Grade 1 – Grade 6)', default=True)
     offers_junior = models.BooleanField('Junior school (Grade 7 – Grade 9)', default=True)
     offers_senior = models.BooleanField('Senior school (Grade 10 – Grade 12)', default=False)
+    offers_tertiary = models.BooleanField('Tertiary: TVET / college / TVC (Year 1 – Year 4)', default=False)
+    final_grade = models.CharField('Senior-most class', max_length=20, blank=True, choices=[('Grade 6', 'Grade 6 (end of primary school)'), ('Grade 9', 'Grade 9 (end of junior school)'), ('Grade 12', 'Grade 12 (end of senior school)')],
+                                   help_text='The last class of the school. In automatic promotion its learners become "Class of <year>" instead of moving up. Blank means the highest class the school offers.')
+    TERTIARY_TYPES = [('TVET', 'TVET institution'), ('COLLEGE', 'College'), ('TVC', 'Technical and Vocational College (TVC)'), ('OTHER', 'Other')]
+    tertiary_type = models.CharField('Type of tertiary institution', max_length=8, choices=TERTIARY_TYPES, blank=True)
+    tertiary_type_other = models.CharField('Other (please say)', max_length=80, blank=True)
+    tertiary_semesters = models.PositiveSmallIntegerField('Semesters in a year', choices=[(2, 'Two semesters a year'), (3, 'Three semesters a year')], default=2)
     STATUS_CHOICES = [('PENDING', 'Awaiting approval'), ('ACTIVE', 'Active'), ('SUSPENDED', 'Suspended')]
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='ACTIVE', db_index=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_school_profiles')
@@ -128,6 +145,16 @@ class SchoolProfile(TimeStamped):
         return allowed_grades(self)
 
     @property
+    def period_name(self):
+        """'Semester' for a tertiary-only institution, otherwise 'Term'."""
+        return 'Semester' if self.offers_tertiary and not (self.offers_early or self.offers_primary or self.offers_junior or self.offers_senior) else 'Term'
+
+    def tertiary_label(self):
+        if not self.offers_tertiary:
+            return ''
+        return self.tertiary_type_other if self.tertiary_type == 'OTHER' and self.tertiary_type_other else self.get_tertiary_type_display() or 'Tertiary'
+
+    @property
     def category_labels(self):
         from .cbc import CATEGORY_CHOICES
         cats = set(self.categories)
@@ -135,9 +162,10 @@ class SchoolProfile(TimeStamped):
 
     def save(self, *args, **kwargs):
         if self._state.adding and self.school_type == 'SENIOR' and not self.offers_senior:
-            self.offers_primary, self.offers_junior, self.offers_senior = False, False, True
+            self.offers_early, self.offers_primary, self.offers_junior, self.offers_senior = False, False, False, True
         # keep the legacy type in step with the categories offered
-        self.school_type = 'SENIOR' if (self.offers_senior and not self.offers_primary and not self.offers_junior) else 'COMPREHENSIVE'
+        only_senior = self.offers_senior and not (self.offers_early or self.offers_primary or self.offers_junior or self.offers_tertiary)
+        self.school_type = 'SENIOR' if only_senior else 'COMPREHENSIVE'
         super().save(*args, **kwargs)
 
 
@@ -196,7 +224,7 @@ class Term(TenantModel):
 
 class ClassLevel(TenantModel):
     name = models.CharField(max_length=60, unique=False)
-    level_type = models.CharField(max_length=30, choices=[('PP','Pre-primary'),('PRIMARY','Primary'),('JUNIOR','Junior school'),('SENIOR','Senior school'),('OTHER','Other')], default='SENIOR')
+    level_type = models.CharField(max_length=30, choices=[('PP','Pre-primary'),('PRIMARY','Primary'),('JUNIOR','Junior school'),('SENIOR','Senior school'),('TERTIARY','Tertiary'),('OTHER','Other'),('ALUMNI','Alumni (Class of year)')], default='SENIOR')
     class Meta:
         constraints = [models.UniqueConstraint(fields=['school', 'name'], name='uq_class_school_name')]
 
@@ -343,6 +371,14 @@ class Expense(TenantModel):
     payment_method = models.CharField(max_length=10, choices=PAYMENT_METHOD, default='BANK',
                                       help_text='Which account the money left from; drives the ledger posting.')
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    # Vehicle running costs: set when the expense is fuel, a repair, a service, tyres, insurance etc. for one of the school's vehicles.
+    VEHICLE_COST = [('FUEL', 'Fuel'), ('REPAIR', 'Repair'), ('SERVICE', 'Service / maintenance'), ('TYRES', 'Tyres and batteries'),
+                    ('INSURANCE', 'Insurance'), ('LICENCE', 'Licence, inspection and permits'), ('PARKING', 'Parking, tolls and fines'), ('OTHER', 'Other vehicle cost')]
+    vehicle = models.ForeignKey('school.Vehicle', on_delete=models.SET_NULL, null=True, blank=True, related_name='cost_entries')
+    vehicle_cost_type = models.CharField(max_length=10, choices=VEHICLE_COST, blank=True)
+    litres = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.01'))])
+    odometer_km = models.PositiveIntegerField('Odometer reading (km)', null=True, blank=True)
+    supplier_name = models.CharField('Supplier / garage / station', max_length=120, blank=True)
     def __str__(self): return f'{self.date} {self.category}: {self.amount}'
 
 class CashbookAdjustment(TenantModel):
@@ -957,6 +993,16 @@ class Vehicle(TenantModel):
     insurance_expiry = models.DateField(null=True, blank=True)
     inspection_expiry = models.DateField('NTSA inspection expiry', null=True, blank=True)
     active = models.BooleanField(default=True)
+    TYPE_CHOICES = [('BUS', 'Bus / matatu'), ('VAN', 'Van / minibus'), ('PICKUP', 'Pick-up'), ('TRUCK', 'Lorry / truck'), ('CAR', 'Car / SUV'),
+                    ('TRACTOR', 'Tractor'), ('MOTORBIKE', 'Motorbike'), ('OTHER', 'Other')]
+    FUEL_CHOICES = [('DIESEL', 'Diesel'), ('PETROL', 'Petrol'), ('ELECTRIC', 'Electric'), ('HYBRID', 'Hybrid'), ('OTHER', 'Other')]
+    vehicle_type = models.CharField(max_length=10, choices=TYPE_CHOICES, default='BUS')
+    fuel_type = models.CharField(max_length=10, choices=FUEL_CHOICES, default='DIESEL')
+    odometer_km = models.PositiveIntegerField('Current odometer (km)', null=True, blank=True)
+    earns_income = models.BooleanField('Earns income (hire, goods carried, charter)', default=False,
+                                       help_text='Tick for a vehicle that also carries goods or is hired out, so payments received can be recorded against it.')
+    used_for_learners = models.BooleanField('Carries learners (school transport)', default=True)
+    notes = models.CharField(max_length=255, blank=True)
 
     class Meta:
         ordering = ['registration']
@@ -968,6 +1014,29 @@ class Vehicle(TenantModel):
     def expiring(self, within_days=30):
         soon = timezone.localdate() + timezone.timedelta(days=within_days)
         return [label for label, d in (('Insurance', self.insurance_expiry), ('Inspection', self.inspection_expiry), ('Driver licence', self.driver_licence_expiry)) if d and d <= soon]
+
+
+class VehicleIncome(TenantModel):
+    """Money received for work done by a vehicle that earns income (goods carried, hire, charter, extra trips)."""
+    INCOME_TYPE = [('GOODS', 'Goods carried'), ('HIRE', 'Vehicle hire'), ('CHARTER', 'Charter / trip for another school or group'),
+                   ('LEARNERS', 'Transport charges (non-fee paying)'), ('OTHER', 'Other vehicle income')]
+    METHOD = [('CASH', 'Cash'), ('MPESA', 'M-Pesa'), ('BANK', 'Bank'), ('CHEQUE', 'Cheque')]
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name='income_entries')
+    date = models.DateField(default=timezone.localdate)
+    income_type = models.CharField(max_length=10, choices=INCOME_TYPE, default='GOODS')
+    customer = models.CharField('Paid by (customer)', max_length=140, blank=True)
+    description = models.CharField(max_length=240, help_text='E.g. carried 40 bags of maize from Bomet to the school store.')
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    payment_method = models.CharField(max_length=8, choices=METHOD, default='MPESA')
+    reference = models.CharField(max_length=100, blank=True, help_text='M-Pesa code, cheque or receipt number.')
+    distance_km = models.PositiveIntegerField('Distance (km)', null=True, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='vehicle_income_records')
+
+    class Meta:
+        ordering = ['-date', '-pk']
+
+    def __str__(self):
+        return f'{self.date} {self.vehicle.registration}: {self.amount}'
 
 
 class TransportRoute(TenantModel):

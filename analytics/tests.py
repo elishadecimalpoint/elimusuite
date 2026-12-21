@@ -333,7 +333,7 @@ class ComponentAndCBCTests(AnalyticsBase):
 class SchoolStructureTests(AnalyticsBase):
     def test_categories_drive_grades_and_class_registration(self):
         from school.cbc import allowed_grades
-        self.school.offers_primary, self.school.offers_junior, self.school.offers_senior = False, True, True
+        self.school.offers_early, self.school.offers_primary, self.school.offers_junior, self.school.offers_senior = False, False, True, True
         self.school.save()
         self.assertEqual(allowed_grades(self.school), ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'])
         self.assertEqual(self.school.school_type, 'COMPREHENSIVE')
@@ -344,20 +344,20 @@ class SchoolStructureTests(AnalyticsBase):
             g11 = ClassLevel.objects.get(name='Grade 11')
             self.assertEqual(g11.level_type, 'SENIOR')
             self.assertEqual(sorted(g11.streams.values_list('name', flat=True)), ['Blue', 'Yellow'])
-        self.client.post(reverse('stream_management'), {'grade': 'PP1', 'names': 'Rose'})  # primary not offered
+        self.client.post(reverse('stream_management'), {'grade': 'PP1', 'names': 'Rose'})  # pre-primary not offered
         with self.ctx():
             self.assertFalse(ClassLevel.objects.filter(name='PP1').exists())
         self.assertContains(self.client.get(reverse('stream_management')), 'Grade 11 Yellow')
 
     def test_registration_with_categories(self):
         from school.models import SchoolProfile
-        r = self.client.post(reverse('school_register'), {'school_name': 'Mulot Girls', 'categories': ['JUNIOR', 'SENIOR'], 'username': 'mulotadmin',
+        r = self.client.post(reverse('school_register'), {'school_name': 'Mulot Girls', 'kra_pin': 'P051234567Z', 'registrant_role': 'OWNER', 'ownership': 'PRIVATE', 'categories': ['JUNIOR', 'SENIOR'], 'username': 'mulotadmin',
                                                           'admin_name': 'Mulot Admin', 'admin_email': 'admin@mulot.example', 'password1': 'V3ry-strong-pass!',
                                                           'password2': 'V3ry-strong-pass!'})
         self.assertEqual(r.status_code, 200)
         s = SchoolProfile.objects.get(name='Mulot Girls')
         self.assertEqual((s.offers_primary, s.offers_junior, s.offers_senior), (False, True, True))
-        r = self.client.post(reverse('school_register'), {'school_name': 'No Category', 'username': 'nc', 'admin_name': 'N C', 'admin_email': 'nc@x.example',
+        r = self.client.post(reverse('school_register'), {'school_name': 'No Category', 'kra_pin': 'P051234567Z', 'registrant_role': 'OWNER', 'ownership': 'PRIVATE', 'username': 'nc', 'admin_name': 'N C', 'admin_email': 'nc@x.example',
                                                           'password1': 'V3ry-strong-pass!', 'password2': 'V3ry-strong-pass!'})
         self.assertFalse(SchoolProfile.objects.filter(name='No Category').exists())
 

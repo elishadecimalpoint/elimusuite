@@ -1,51 +1,47 @@
 {% extends 'school/base.html' %}
+{% load elimu_nav %}
 {% block title %}Dashboard | ElimuSuite{% endblock %}
 {% block topbar_title %}Dashboard{% endblock %}
 {% block breadcrumb %}School overview{% endblock %}
 {% block content %}
-<section class="dashboard-heading">
-  <div>
-    <h1>Good morning, {{ user.first_name|default:user.get_username }}.</h1>
-    <p>Here is what is happening at {{ school_identity.name|default:'your school' }} today, {{ today|date:'j M Y' }}.</p>
-  </div>
-  <div class="dashboard-actions">
-    <a href="{% url 'modules' %}" class="btn btn-outline-success">▦ All modules</a>
-    <a href="{% url 'student_create' %}" class="btn btn-primary">＋ Register student</a>
+<section class="dash-hero">
+  <h1>{{ greeting }}, {{ user.first_name|default:user.get_username }}!</h1>
+  <p>Here is what is happening at {{ school_identity.name|default:'your school' }} today, {{ today|date:'l, j F Y' }}.</p>
+  <div class="d-flex gap-2 justify-content-center flex-wrap">
+    <a href="{% url 'student_create' %}" class="btn btn-light">＋ Register learner</a>
+    {% if user_permissions.can_attendance_manage %}<a href="{% url 'attendance_register' %}" class="btn btn-ghost">Take attendance</a>{% endif %}
+    <a href="{% url 'modules' %}" class="btn btn-ghost">▦ All modules</a>
   </div>
 </section>
 
-<div class="row g-3">
-  <div class="col-xl-8">
-    <div class="row g-3 mb-3">
-      <div class="col-12 col-sm-4">
-        <a class="metric-card-link" href="{% url 'student_list' %}">
-          <div class="metric-card">
-            <div class="d-flex justify-content-between align-items-start"><span class="reference-stat-label">Students</span><span class="reference-stat-icon">♙</span></div>
-            <div class="reference-stat-number">{{ student_count|default:0 }}</div>
-            <div class="metric-foot">{{ total_students|default:0 }} student records in total</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-12 col-sm-4">
-        <a class="metric-card-link" href="{% url 'staff_list' %}">
-          <div class="metric-card">
-            <div class="d-flex justify-content-between align-items-start"><span class="reference-stat-label">Teachers & staff</span><span class="reference-stat-icon">♟</span></div>
-            <div class="reference-stat-number">{{ staff_count|default:0 }}</div>
-            <div class="metric-foot">Active staff records</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-12 col-sm-4">
-        <a class="metric-card-link" href="{% url 'assessment_home' %}">
-          <div class="metric-card">
-            <div class="d-flex justify-content-between align-items-start"><span class="reference-stat-label">Examinations</span><span class="reference-stat-icon">▧</span></div>
-            <div class="reference-stat-number">{{ exam_count|default:0 }}</div>
-            <div class="metric-foot">Exams configured in ElimuSuite</div>
-          </div>
-        </a>
-      </div>
-    </div>
+<div class="dash-grid kpi">
+  <a class="dash-tile vivid vv-0" href="{% url 'student_list' %}"><span class="ico"><svg class="es-ico"><use href="#i-learners"/></svg></span><div class="lbl">Learners</div><div class="num">{{ student_count|default:0 }}</div><div class="foot">{{ total_students|default:0 }} records in total</div></a>
+  <a class="dash-tile vivid vv-1" href="{% url 'staff_list' %}"><span class="ico"><svg class="es-ico"><use href="#i-staff"/></svg></span><div class="lbl">Teachers &amp; staff</div><div class="num">{{ staff_count|default:0 }}</div><div class="foot">Active staff</div></a>
+  <a class="dash-tile vivid vv-2" href="{% url 'attendance_register' %}"><span class="ico"><svg class="es-ico"><use href="#i-user-check"/></svg></span><div class="lbl">Present today</div><div class="num">{{ present_today|default:0 }}</div><div class="foot">{% if attendance_rate is not None %}{{ attendance_rate }}% of those marked{% else %}No register taken yet{% endif %}</div></a>
+  <a class="dash-tile vivid vv-4" href="{% url 'attendance_register' %}"><span class="ico"><svg class="es-ico"><use href="#i-alert"/></svg></span><div class="lbl">Absent today</div><div class="num">{{ absent_today|default:0 }}</div><div class="foot">From today's register</div></a>
+  <a class="dash-tile vivid vv-3" href="{% url 'assessment_home' %}"><span class="ico"><svg class="es-ico"><use href="#i-clipboard-check"/></svg></span><div class="lbl">Examinations</div><div class="num">{{ exam_count|default:0 }}</div><div class="foot">Configured exams</div></a>
+  {% if can_view_finance %}<a class="dash-tile vivid vv-5" href="{% url 'finance_dashboard' %}"><span class="ico"><svg class="es-ico"><use href="#i-coins"/></svg></span><div class="lbl">Fee balance</div><div class="num" style="font-size:22px;white-space:nowrap">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:"0g" }}</div><div class="foot">Charged less received</div></a>{% endif %}
+</div>
 
+{% if class_stats %}
+<h2 class="dash-title">Learners by class<small>Active learners in every class. Tap a class to open its list.</small></h2>
+<div class="dash-grid">
+  {% for c in class_stats %}<a class="dash-tile pal-{{ c.palette }}" href="{% url 'student_list' %}?class={{ c.pk }}"><span class="ico"><svg class="es-ico"><use href="#i-learners"/></svg></span><div class="lbl">{{ c.name }}</div><div class="num">{{ c.student_total }}</div><div class="foot">{{ c.stream_total }} stream{{ c.stream_total|pluralize }}</div></a>{% endfor %}
+</div>
+{% endif %}
+
+{% nav_sections as sections %}
+{% if sections %}
+<h2 class="dash-title">Sections<small>Open a section to jump straight to any page in it.</small></h2>
+<div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+  {% for sec in sections %}<div class="dash-sec es-tone-{{ sec.tone }}"><span class="es-chip"><svg class="es-ico"><use href="#i-{{ sec.icon }}"/></svg></span><h3>{{ sec.title }}</h3><p>{{ sec.blurb }}</p>
+    <div class="dropdown"><button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Open · {{ sec.count }}</button>
+      <ul class="dropdown-menu">{% for e in sec.entries %}{% if e.heading %}<li><h6 class="dropdown-header">{{ e.heading }}</h6></li>{% else %}<li><a class="dropdown-item" href="{{ e.url }}">{{ e.label }}</a></li>{% endif %}{% endfor %}</ul></div></div>{% endfor %}
+</div>
+{% endif %}
+
+<div class="row g-3 mt-2">
+  <div class="col-xl-8">
     <section class="panel mb-3">
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div><h2 class="reference-panel-title mb-1">Student flow</h2><div class="muted small">New admissions recorded over the last seven days</div></div>
@@ -92,9 +88,9 @@
     <section class="panel mb-3">
       <div class="d-flex justify-content-between align-items-start gap-2 mb-2"><h2 class="reference-panel-title mb-0">Fees & finance</h2><span class="reference-stat-icon">▤</span></div>
       <div class="muted small">Recorded fee balance</div>
-      <div class="reference-stat-number">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:0 }}</div>
-      <div class="info-row"><span>Total charges</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_charges|floatformat:0 }}</strong></div>
-      <div class="info-row"><span>Total payments</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_payments|floatformat:0 }}</strong></div>
+      <div class="reference-stat-number">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:"0g" }}</div>
+      <div class="info-row"><span>Total charges</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_charges|floatformat:"0g" }}</strong></div>
+      <div class="info-row"><span>Total payments</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_payments|floatformat:"0g" }}</strong></div>
       <a href="{% url 'finance_dashboard' %}" class="btn btn-primary mt-3">Open finance →</a>
     </section>
     {% endif %}

@@ -66,8 +66,10 @@
       <div class="es-card-head"><h2>Remarks</h2><p>Attendance this term: {{ ctx.attendance.present }} of {{ ctx.attendance.total }} days ({{ ctx.attendance.percentage }}%).</p></div>
       <div class="es-card-body">
         <label class="form-label">Class teacher's remark</label>
+        {% include 'teaching/_comment_picker.html' with card=card kind='CLASS_TEACHER' target='class_teacher_remark' %}
         <textarea class="form-control mb-3" name="class_teacher_remark" rows="3" maxlength="2000">{{ card.class_teacher_remark }}</textarea>
         <label class="form-label">Head teacher's remark {% if not can_publish %}<span class="muted">(principal / administrator only)</span>{% endif %}</label>
+        {% if can_publish %}{% include 'teaching/_comment_picker.html' with card=card kind='HEAD_TEACHER' target='head_teacher_remark' %}{% endif %}
         <textarea class="form-control" name="head_teacher_remark" rows="3" maxlength="2000" {% if not can_publish %}readonly{% endif %}>{{ card.head_teacher_remark }}</textarea>
       </div>
     </div>

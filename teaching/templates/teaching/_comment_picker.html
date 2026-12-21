@@ -1,0 +1,18 @@
+{# Comment bank picker for a report-card remark. Usage: {% include 'teaching/_comment_picker.html' with card=card kind='CLASS_TEACHER' target='class_teacher_remark' %} #}
+{% if user_permissions.can_reportcards_view %}
+<div class="d-flex gap-2 align-items-center mb-2 no-print es-cb" data-card="{{ card.pk }}" data-kind="{{ kind }}" data-target="{{ target }}">
+  <select class="form-select form-select-sm es-cb-band" style="max-width:150px" aria-label="Performance"><option value="">Any performance</option><option value="EE">EE</option><option value="ME">ME</option><option value="AE">AE</option><option value="BE">BE</option></select>
+  <select class="form-select form-select-sm es-cb-list" aria-label="Comment bank"><option value="">Pick from the comment bank…</option></select>
+</div>
+<script>
+(function(){
+  var box=document.currentScript.previousElementSibling; if(!box||!box.classList.contains('es-cb'))return;
+  var list=box.querySelector('.es-cb-list'),band=box.querySelector('.es-cb-band'),data=null;
+  function fill(){list.innerHTML='<option value="">Pick from the comment bank…</option>';(data||[]).forEach(function(c){if(band.value&&c.band!==band.value&&c.band!=='ANY')return;var o=document.createElement('option');o.value=c.text;o.textContent=c.text.length>90?c.text.slice(0,90)+'…':c.text;list.appendChild(o)})}
+  function load(){fetch("{% url 'comment_bank_suggest' %}?card="+box.dataset.card+"&kind="+box.dataset.kind,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){data=j.comments;fill()})}
+  band.addEventListener('change',fill);
+  list.addEventListener('focus',function(){if(data===null)load()},{once:true});
+  list.addEventListener('change',function(){if(!list.value)return;var t=document.querySelector('[name="'+box.dataset.target+'"]');if(t&&!t.readOnly){t.value=list.value}});
+})();
+</script>
+{% endif %}

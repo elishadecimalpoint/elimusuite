@@ -37,6 +37,7 @@ urlpatterns = [
     path('students/import/', views.student_import, name='student_import'),
     path('students/import/template.xlsx', views.student_import_template, name='student_import_template'),
     path('students/promote/', views.student_promotion, name='student_promotion'),
+    path('students/promote/auto/', views.student_auto_promotion, name='student_auto_promotion'),
     path('students/admission-register/', views.admission_register, name='admission_register'),
     path('guardians/', views.guardian_list, name='guardian_list'),
     path('guardians/new/', views.guardian_create, name='guardian_create'),
@@ -194,6 +195,11 @@ urlpatterns = [
     path('', include('portfolio.urls')),
     path('', include('safeguard.urls')),
     path('', include('mobileapi.urls')),
+    path('', include('fleet.urls')),
+    path('', include('families.urls')),
+    path('', include('teaching.urls')),
+    path('', include('finplus.urls')),
+    path('', include('governance.urls')),
 ]
 
 
@@ -206,7 +212,7 @@ _URL_PERMISSIONS = {
     'student_print_admission': 'students.view', 'admission_register': 'students.view',
     'student_create': 'students.register', 'student_edit': 'students.edit',
     'student_delete': 'students.delete', 'student_import': 'students.import',
-    'student_import_template': 'students.import', 'student_promotion': 'students.promote',
+    'student_import_template': 'students.import', 'student_promotion': 'students.promote', 'student_auto_promotion': 'students.promote',
     'guardian_list': 'guardians.view', 'guardian_detail': 'guardians.view',
     'guardian_create': 'guardians.manage', 'guardian_edit': 'guardians.manage',
     'stream_options': 'academic.view', 'stream_management': 'academic.manage',

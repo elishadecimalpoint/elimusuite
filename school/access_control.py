@@ -92,6 +92,18 @@ PERMISSIONS = [
     ('portfolio.view', 'View CBC learner portfolios'),
     ('portfolio.manage', 'Add evidence to CBC learner portfolios'),
     ('backup.manage', 'Make and download school backups (contains personal data)'),
+    ('vehicles.view', 'View school vehicles, their running costs and income'),
+    ('vehicles.manage', 'Record vehicle fuel, repairs and other costs, and vehicle income'),
+    ('badges.view', 'View learner badges and awards'),
+    ('badges.manage', 'Create and award learner badges'),
+    ('families.view', 'View parent meetings, surveys and consent forms'),
+    ('families.manage', 'Run parent meetings, surveys and consent forms'),
+    ('appraisals.view', 'View staff appraisals (own, or all for leaders)'),
+    ('appraisals.manage', 'Set up appraisal cycles and review staff appraisals'),
+    ('learning.view', 'View packaged lessons, learning tools and AI tutor chats'),
+    ('learning.manage', 'Create packaged lessons and review AI tutor chats'),
+    ('dataprotection.manage', 'Handle data-protection requests (access, correction, deletion)'),
+    ('auditlog.view', 'View the school activity log'),
 ]
 PERMISSION_MAP = dict(PERMISSIONS)
 SENSITIVE_GRANTS = {
@@ -183,6 +195,20 @@ GATE_PORTFOLIO_PERMS = {
     'teacher': ['gate.view', 'portfolio.view', 'portfolio.manage'],
     'examination-officer': ['portfolio.view'],
 }
+PLUS_PERMS = {
+    'school-admin': ['vehicles.view', 'vehicles.manage', 'badges.view', 'badges.manage', 'families.view', 'families.manage', 'appraisals.view',
+                     'appraisals.manage', 'learning.view', 'learning.manage', 'dataprotection.manage', 'auditlog.view'],
+    'principal': ['vehicles.view', 'badges.view', 'families.view', 'families.manage', 'appraisals.view', 'appraisals.manage', 'learning.view',
+                  'dataprotection.manage', 'auditlog.view'],
+    'bursar': ['vehicles.view', 'vehicles.manage'],
+    'deputy-principal': ['vehicles.view', 'badges.view', 'badges.manage', 'families.view', 'families.manage', 'appraisals.view', 'appraisals.manage',
+                         'learning.view', 'learning.manage'],
+    'dos': ['badges.view', 'badges.manage', 'families.view', 'learning.view', 'learning.manage', 'appraisals.view'],
+    'teacher': ['badges.view', 'badges.manage', 'families.view', 'learning.view', 'learning.manage', 'appraisals.view'],
+    'examination-officer': ['learning.view', 'appraisals.view'],
+}
+for _code, _extra in PLUS_PERMS.items():
+    NEW_ROLE_PERMS.setdefault(_code, []).extend(p for p in _extra if p not in NEW_ROLE_PERMS.get(_code, []))
 for _code, _extra in GATE_PORTFOLIO_PERMS.items():
     NEW_ROLE_PERMS.setdefault(_code, []).extend(_extra)
 for _code, _extra in NEW_ROLE_PERMS.items():

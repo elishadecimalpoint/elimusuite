@@ -302,20 +302,8 @@ class ClassLevelForm(BootstrapModelForm):
 
     def save(self, commit=True):
         obj = super().save(commit=False)
-        name = (obj.name or '').strip()
-        if name in {'PP1', 'PP2', 'PP3'}:
-            obj.level_type = 'PP'
-        elif name.startswith('Grade '):
-            try:
-                grade_number = int(name.split(' ', 1)[1])
-            except (ValueError, IndexError):
-                grade_number = 0
-            if 1 <= grade_number <= 6:
-                obj.level_type = 'PRIMARY'
-            elif 7 <= grade_number <= 9:
-                obj.level_type = 'JUNIOR'
-            elif 10 <= grade_number <= 12:
-                obj.level_type = 'SENIOR'
+        from .cbc import level_type_for
+        obj.level_type = level_type_for((obj.name or '').strip()) if level_type_for((obj.name or '').strip()) != 'OTHER' else obj.level_type
         if commit:
             obj.save()
             self.save_m2m()

@@ -34,8 +34,8 @@ def people_search(request):
 class SchoolDetailsForm(forms.ModelForm):
     class Meta:
         model = SchoolProfile
-        fields = ['name', 'motto', 'logo', 'phone', 'email', 'address', 'county', 'knec_code', 'head_teacher_name', 'currency',
-                  'offers_primary', 'offers_junior', 'offers_senior']
+        fields = ['name', 'registered_name', 'ownership', 'moe_registration_number', 'knec_code', 'kra_pin', 'motto', 'logo', 'phone', 'email', 'address', 'county', 'head_teacher_name', 'currency',
+                  'offers_early', 'offers_primary', 'offers_junior', 'offers_senior', 'offers_tertiary', 'tertiary_type', 'tertiary_type_other', 'tertiary_semesters']
         widgets = {'address': forms.Textarea(attrs={'rows': 2})}
 
     def __init__(self, *args, **kwargs):
@@ -43,14 +43,27 @@ class SchoolDetailsForm(forms.ModelForm):
         for f in self.fields.values():
             if isinstance(f.widget, forms.CheckboxInput):
                 f.widget.attrs.setdefault('class', 'form-check-input')
+            elif isinstance(f.widget, forms.Select):
+                f.widget.attrs.setdefault('class', 'form-select')
             else:
                 f.widget.attrs.setdefault('class', 'form-control')
 
     def clean(self):
         data = super().clean()
-        if not any(data.get(k) for k in ('offers_primary', 'offers_junior', 'offers_senior')):
-            raise forms.ValidationError('The school must offer at least one category: Primary, Junior or Senior school.')
+        if not any(data.get(k) for k in ('offers_early', 'offers_primary', 'offers_junior', 'offers_senior', 'offers_tertiary')):
+            raise forms.ValidationError('The school must offer at least one level: pre-primary, primary, junior, senior or tertiary.')
+        if data.get('offers_tertiary'):
+            if not data.get('tertiary_type'):
+                self.add_error('tertiary_type', 'Say what kind of tertiary institution this is.')
+            elif data.get('tertiary_type') == 'OTHER' and not (data.get('tertiary_type_other') or '').strip():
+                self.add_error('tertiary_type_other', 'Please say what kind of institution it is.')
+        else:
+            data['tertiary_type'], data['tertiary_type_other'] = '', ''
         return data
+
+    def clean_kra_pin(self):
+        from .access_forms import clean_kra_pin
+        return clean_kra_pin(self.cleaned_data.get('kra_pin'))
 
     def clean_logo(self):
         logo = self.cleaned_data.get('logo')

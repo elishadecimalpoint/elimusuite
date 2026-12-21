@@ -9,13 +9,11 @@ browser and as an Android app (WebView), and is written in Python / Django with 
 
 * A public **landing page** at the site address explains the system and prices and lets a school register for the free trial.
 
-* **Single school: KES 25,000 per year, VAT (15%) included** — KES 21,739.13 + VAT KES 3,260.87.
-* **Group of schools (2 or more): KES 18,000 per school per year, VAT included** — KES 15,652.17 + VAT KES 2,347.83 per
-  school. The group pays for every school in it (e.g. 5 schools = KES 90,000).
-* Shown on registration, on the "awaiting payment" page (with a pro-forma invoice PDF), on the group dashboard (group
-  invoice PDF) and in the platform owner's school list (fee per school and expected annual income). Prices and the VAT
-  rate are settings (`PLATFORM_ANNUAL_PRICE`, `PLATFORM_GROUP_PRICE_PER_SCHOOL`, `PLATFORM_VAT_RATE`).
-* Note: Kenya's standard VAT rate is currently 16%; confirm the rate with your accountant before invoicing. Official tax
+* **Termly: KES 5,000 per term, VAT (16%) included** — KES 4,310.34 + VAT KES 689.66.
+* **Yearly: KES 12,000 per year, VAT included** — KES 10,344.83 + VAT KES 1,655.17 (KES 3,000 less than three terms). The price is the same for every school.
+* Shown on registration, on the "awaiting payment" page (with a pro-forma invoice PDF for either plan) and in the platform owner's school list (fee per school and expected annual income). Prices and the VAT
+  rate are settings (`PLATFORM_TERM_PRICE`, `PLATFORM_ANNUAL_PRICE`, `PLATFORM_VAT_RATE`).
+* Note: the VAT rate is 16%, Kenya's standard rate; change `PLATFORM_VAT_RATE` if the rate changes. Official tax
   invoices must come from KRA eTIMS — ElimuSuite issues pro-forma invoices only.
 
 ## 1. Platform and access
@@ -36,7 +34,7 @@ browser and as an Android app (WebView), and is written in Python / Django with 
 
 * Classes registered as grade + name (e.g. Grade 7 Yellow); CBC levels PP1 – Grade 12; school categories decide which
   grades exist.
-* Learner records with photo, guardians, status, automatic admission numbers, Excel import, promotion between classes,
+* Learner records with photo, guardians, status, automatic admission numbers, Excel import, promotion between classes (manual, or automatic for the whole school),
   admission register, printable admission forms.
 * **Public admission form** → applications → enrolment.
 * Parents/guardians (many per learner), staff directory, **teacher registration by school leaders** (registered teachers
@@ -243,3 +241,21 @@ accounting + aSc-style timetable + payroll + resource library + AI questions), b
 * Built-in resource library with M-Pesa memberships (a second income stream).
 * Self-service free trial and approval flow for selling to many schools.
 * You own the code: no per-learner licence fee to a vendor, and you can change anything.
+
+## Added in this release
+
+**Expenditure: Vehicles** (`/finance/vehicles/`)
+- Fuel, repairs, servicing, tyres, insurance and licences are recorded against a vehicle as expenditure and posted to the ledger (accounts 5510 fuel, 5520 repairs and maintenance, 5530 insurance and licences).
+- Fuel entries take litres and odometer, giving km per litre and fuel cost per km. The odometer cannot go backwards.
+- A vehicle can be ticked "Earns income" (optional). Payments for goods carried, hire or charter are recorded against it and posted to account 4150, Vehicle hire and transport income.
+- Per-vehicle cost, income and net, expiry alerts (insurance, NTSA inspection, driver licence), CSV exports. Permissions: `vehicles.view`, `vehicles.manage`.
+
+**School setup:** MoE registration number, KNEC centre code, KRA PIN (optional, format-checked), registered name, public/private, and the registrant's role and job title.
+
+**Families:** parent–teacher meetings (slot generation, parent booking, SMS reminders), surveys (anonymous option, results summary, CSV), consent forms (typed signature, reminders, CSV).
+
+**Teaching:** lesson-by-lesson attendance with a "skipped while at school" report, syllabus coverage by strand and sub-strand, comment bank (picker on report cards), badges, packaged lessons, learning tools (times tables, fractions, unit converter, timers) and an AI tutor with a safeguarding flag and offline fallback.
+
+**Finance:** overdue fees ageing, fee payment plans, funds (restricted and general, transfers), leases (IPSAS 13: operating, and finance leases with present value and interest/principal schedule). Doubtful fees is linked in the menu.
+
+**Staff and governance:** appraisal cycles (self-assessment, appraiser rating, targets, staff response), data-protection requests (identity check, learner data export), and a filterable activity log with CSV export.

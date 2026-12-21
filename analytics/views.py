@@ -451,13 +451,20 @@ def planner(request):
     years = AcademicYear.objects.order_by('-start_date')
     year = years.filter(pk=request.GET.get('year') or request.POST.get('year') or 0).first() or years.filter(is_current=True).first() or years.first()
     action = request.POST.get('action')
+    profile = getattr(request, 'current_school', None)
+    n_sem = (profile.tertiary_semesters if profile and profile.offers_tertiary else 0)
+    has_terms = not profile or not profile.offers_tertiary or any((profile.offers_early, profile.offers_primary, profile.offers_junior, profile.offers_senior))
     if request.method == 'POST' and action == 'new_year':
         name = (request.POST.get('name') or '').strip()
-        dates = [parse_date(request.POST.get(k) or '') for k in ('t1s', 't1e', 't2s', 't2e', 't3s', 't3e')]
-        if not name or not all(dates):
-            messages.error(request, 'Give the year a name and the start and end date of all three terms.')
-        elif any(dates[i] >= dates[i + 1] for i in range(5)):
+        term_dates = [parse_date(request.POST.get(k) or '') for k in ('t1s', 't1e', 't2s', 't2e', 't3s', 't3e')] if has_terms else []
+        sem_dates = [parse_date(request.POST.get(f's{i}{k}') or '') for i in range(1, n_sem + 1) for k in ('s', 'e')] if n_sem else []
+        everything = term_dates + sem_dates
+        if not name or not everything or not all(everything):
+            messages.error(request, 'Give the year a name and the start and end date of every ' + ('term' if has_terms and not n_sem else 'semester' if n_sem and not has_terms else 'term and semester') + '.')
+        elif any(term_dates[i] >= term_dates[i + 1] for i in range(len(term_dates) - 1)):
             messages.error(request, 'Term dates must follow each other: Term 1, then Term 2, then Term 3.')
+        elif any(sem_dates[i] >= sem_dates[i + 1] for i in range(len(sem_dates) - 1)):
+            messages.error(request, 'Semester dates must follow each other: Semester 1, then Semester 2' + (', then Semester 3.' if n_sem == 3 else '.'))
         elif AcademicYear.objects.filter(name__iexact=name).exists():
             messages.error(request, f'An academic year called {name} already exists.')
         else:
@@ -465,13 +472,27 @@ def planner(request):
                 current = bool(request.POST.get('current'))
                 if current:
                     AcademicYear.objects.update(is_current=False)
-                y = AcademicYear.objects.create(name=name, start_date=dates[0], end_date=dates[5], is_current=current)
-                for i in range(3):
-                    Term.objects.create(academic_year=y, name=f'Term {i + 1}', start_date=dates[i * 2], end_date=dates[i * 2 + 1])
-            messages.success(request, f'{name} created with Term 1, Term 2 and Term 3.')
+                y = AcademicYear.objects.create(name=name, start_date=min(everything), end_date=max(everything), is_current=current)
+                for i in range(len(term_dates) // 2):
+                    Term.objects.create(academic_year=y, name=f'Term {i + 1}', start_date=term_dates[i * 2], end_date=term_dates[i * 2 + 1])
+                for i in range(n_sem):
+                    Term.objects.create(academic_year=y, name=f'Semester {i + 1}', start_date=sem_dates[i * 2], end_date=sem_dates[i * 2 + 1])
+            made = ([ 'Term 1, Term 2 and Term 3'] if term_dates else []) + ([', '.join(f'Semester {i + 1}' for i in range(n_sem))] if n_sem else [])
+            messages.success(request, f'{name} created with ' + ' and '.join(made) + '.')
             return redirect(f'{request.path}?year={y.pk}')
+    if request.method == 'POST' and action == 'add_semester' and year and n_sem:
+        n = Term.objects.filter(academic_year=year, name__startswith='Semester').count() + 1
+        s_, e_ = parse_date(request.POST.get('start') or ''), parse_date(request.POST.get('end') or '')
+        if n > n_sem:
+            messages.error(request, f'This year already has {n_sem} semesters.')
+        elif not s_ or not e_ or e_ <= s_:
+            messages.error(request, 'Enter valid start and end dates.')
+        else:
+            Term.objects.create(academic_year=year, name=f'Semester {n}', start_date=s_, end_date=e_)
+            messages.success(request, f'Semester {n} added.')
+        return redirect(f'{request.path}?year={year.pk}')
     if request.method == 'POST' and action == 'add_term' and year:
-        n = Term.objects.filter(academic_year=year).count() + 1
+        n = Term.objects.filter(academic_year=year, name__startswith='Term').count() + 1
         s, e = parse_date(request.POST.get('start') or ''), parse_date(request.POST.get('end') or '')
         if n > 3:
             messages.error(request, 'This year already has three terms.')
@@ -510,12 +531,18 @@ def planner(request):
     grid = []
     for t in terms:
         rows = []
+        is_sem = t.name.startswith('Semester')
         for lv in levels:
+            if (lv.level_type == 'TERTIARY') != is_sem:
+                continue
             rows.append({'level': lv, 'cells': [{'series': code, 'label': label, 'exam': index.get((t.pk, lv.pk, code))} for code, label in PLAN_SERIES]})
         others = [ex for ex in exams if ex.term_id == t.pk and ex.series not in dict(PLAN_SERIES)]
         grid.append({'term': t, 'rows': rows, 'others': others, 'dates': {code: _default_date(t, code) for code, _ in PLAN_SERIES}})
     return render(request, 'analytics/planner.html', {'years': years, 'year': year, 'grid': grid, 'series': PLAN_SERIES, 'levels': levels,
-                                                      'missing_terms': max(0, 3 - len(terms)), 'next_term': len(terms) + 1})
+                                                      'missing_terms': max(0, 3 - sum(1 for t in terms if t.name.startswith('Term'))) if has_terms and year else 0,
+                                                      'next_term': sum(1 for t in terms if t.name.startswith('Term')) + 1, 'has_terms': has_terms, 'n_sem': n_sem, 'sem_range': list(range(1, n_sem + 1)),
+                                                      'missing_semesters': max(0, n_sem - sum(1 for t in terms if t.name.startswith('Semester'))) if year else 0,
+                                                      'next_semester': sum(1 for t in terms if t.name.startswith('Semester')) + 1})
 
 
 @login_required

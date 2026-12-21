@@ -12,19 +12,42 @@ User = get_user_model()
 
 
 class CategoriesMixin:
-    """School categories (Primary / Junior / Senior): choose one, two or all."""
+    """School categories (Pre-primary / Primary / Junior / Senior / Tertiary): choose any."""
 
     def clean_categories(self):
         cats = self.cleaned_data.get('categories') or []
         if not cats and self.data.get('school_type'):
-            cats = ['SENIOR'] if self.data.get('school_type') == 'SENIOR' else ['PRIMARY', 'JUNIOR']
+            cats = ['SENIOR'] if self.data.get('school_type') == 'SENIOR' else ['EARLY', 'PRIMARY', 'JUNIOR']
         if not cats:
-            raise ValidationError('Choose at least one: Primary, Junior or Senior school.')
+            raise ValidationError('Choose at least one level: pre-primary, primary, junior, senior or tertiary.')
         return cats
+
+    def clean(self):
+        data = super().clean()
+        if 'TERTIARY' in (data.get('categories') or []):
+            if not data.get('tertiary_type'):
+                self.add_error('tertiary_type', 'Say what kind of tertiary institution this is.')
+            elif data.get('tertiary_type') == 'OTHER' and not (data.get('tertiary_type_other') or '').strip():
+                self.add_error('tertiary_type_other', 'Please say what kind of institution it is.')
+        return data
+
+
+class TertiaryFieldsMixin(forms.Form):
+    tertiary_type = forms.ChoiceField(choices=[('', 'Choose…')] + SchoolProfile.TERTIARY_TYPES, required=False, label='Type of tertiary institution')
+    tertiary_type_other = forms.CharField(max_length=80, required=False, label='If other, please say')
+    tertiary_semesters = forms.TypedChoiceField(choices=[(2, 'Two semesters a year'), (3, 'Three semesters a year')], coerce=int, initial=2, required=False, label='Semesters in a year')
 
 
 def category_flags(cats):
-    return {'offers_primary': 'PRIMARY' in cats, 'offers_junior': 'JUNIOR' in cats, 'offers_senior': 'SENIOR' in cats}
+    return {'offers_early': 'EARLY' in cats, 'offers_primary': 'PRIMARY' in cats, 'offers_junior': 'JUNIOR' in cats, 'offers_senior': 'SENIOR' in cats,
+            'offers_tertiary': 'TERTIARY' in cats}
+
+
+def tertiary_settings(cd):
+    if 'TERTIARY' not in (cd.get('categories') or []):
+        return {}
+    return {'tertiary_type': cd.get('tertiary_type') or '', 'tertiary_type_other': (cd.get('tertiary_type_other') or '').strip() if cd.get('tertiary_type') == 'OTHER' else '',
+            'tertiary_semesters': cd.get('tertiary_semesters') or 2}
 
 
 
@@ -56,23 +79,44 @@ def clean_phone(value):
     return value
 
 
+import re as _re
+
+
+def clean_kra_pin(value):
+    value = (value or '').strip().upper().replace(' ', '')
+    if value and not _re.fullmatch(r'[AP]\d{7,9}[A-Z]', value):
+        raise ValidationError('Enter a valid KRA PIN: a letter A or P, the digits, then a letter (e.g. P051234567Z).')
+    return value
+
+
 SIGN_IN_PHONE_HELP = ("Receives the SMS code for two-step sign-in. Needed for office accounts (e.g. principal@school) that are "
                       "not linked to a staff record. Leave blank to use the staff record's phone.")
 
-class SchoolRegistrationForm(CategoriesMixin, forms.Form):
+class SchoolRegistrationForm(CategoriesMixin, TertiaryFieldsMixin):
+    field_order = ['school_name', 'registered_name', 'ownership', 'moe_registration_number', 'knec_code', 'kra_pin', 'categories', 'tertiary_type', 'tertiary_type_other', 'tertiary_semesters']
     school_name = forms.CharField(max_length=180, label='School name')
     categories = forms.MultipleChoiceField(choices=CATEGORY_CHOICES, widget=forms.CheckboxSelectMultiple, required=False,
-                                           label='School category', help_text='Tick one, two or all three.')
+                                           label='Levels the school offers', initial=['EARLY', 'PRIMARY', 'JUNIOR'], help_text='Tick every level you teach.')
+    registered_name = forms.CharField(max_length=180, required=False, label='Registered name', help_text='As on the registration certificate, if it differs from the school name.')
+    ownership = forms.ChoiceField(choices=SchoolProfile.OWNERSHIP_CHOICES, widget=forms.RadioSelect, initial='PRIVATE', label='The school is')
+    moe_registration_number = forms.CharField(max_length=40, required=False, label='MoE registration number (optional)')
+    knec_code = forms.CharField(max_length=20, required=False, label='KNEC centre code (optional)')
+    kra_pin = forms.CharField(max_length=15, required=False, label="School's KRA PIN (optional)")
     school_code = forms.CharField(max_length=30, required=False)
     address = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}), required=False)
     phone = forms.CharField(max_length=30, required=False)
     school_email = forms.EmailField(required=False)
+    registrant_role = forms.ChoiceField(choices=SchoolProfile.REGISTRANT_ROLES, label='Your role', initial='OWNER')
+    registrant_job_title = forms.CharField(max_length=100, required=False, label='Job title (optional)')
     payment_reference = forms.CharField(max_length=100, required=False, label='Payment reference (optional)', help_text='Not needed for the free trial. If you have already paid a subscription, enter the M-Pesa / bank reference.')
     username = forms.CharField(max_length=150, label='Administrator username')
     admin_name = forms.CharField(max_length=150, label='Administrator full name')
     admin_email = forms.EmailField(label='Administrator email')
     password1 = forms.CharField(widget=forms.PasswordInput, label='Password')
     password2 = forms.CharField(widget=forms.PasswordInput, label='Confirm password')
+
+    def clean_kra_pin(self):
+        return clean_kra_pin(self.cleaned_data.get('kra_pin'))
 
     def clean_username(self):
         username = self.cleaned_data['username'].strip()
@@ -100,10 +144,11 @@ class SchoolRegistrationForm(CategoriesMixin, forms.Form):
         return cleaned
 
 
-class PlatformSchoolForm(CategoriesMixin, forms.Form):
+class PlatformSchoolForm(CategoriesMixin, TertiaryFieldsMixin):
+    field_order = ['name', 'categories', 'tertiary_type', 'tertiary_type_other', 'tertiary_semesters']
     name = forms.CharField(max_length=180, label='School name')
     categories = forms.MultipleChoiceField(choices=CATEGORY_CHOICES, widget=forms.CheckboxSelectMultiple, required=False,
-                                           label='School category', help_text='Tick one, two or all three.')
+                                           label='Levels the school offers', initial=['EARLY', 'PRIMARY', 'JUNIOR'], help_text='Tick every level you teach.')
     code = forms.CharField(max_length=30, required=False)
     address = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}), required=False)
     phone = forms.CharField(max_length=30, required=False)
