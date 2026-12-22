@@ -73,6 +73,7 @@ python manage.py seed_v42_demo     # optional demo data
 * The whole run is one all-or-nothing transaction, is saved in each learner's promotion history and audit log, and the form cannot be submitted twice.
 * Database: migration `school/0025_final_grade_and_alumni` adds `SchoolProfile.final_grade` (blank by default) and an *Alumni* class type. Both are additive; existing data is not changed.
 
+
 ## Fresh styling after every deploy, and term set-up
 * Stylesheet and script addresses now end in `?v=<deploy version>` (the Render commit id), and the service worker cache is `elimusuite-v6`
   (network first). Devices that had saved an old copy of the design now fetch the new one on the next page load.
