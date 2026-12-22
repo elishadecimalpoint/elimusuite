@@ -118,6 +118,8 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Added to the stylesheet and script addresses so every deploy is fetched fresh, even by devices with an old saved copy.
+ASSET_VERSION = (os.environ.get('RENDER_GIT_COMMIT') or os.environ.get('ASSET_VERSION') or 'v6')[:12]
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},

@@ -1,0 +1,40 @@
+{% extends 'school/base.html' %}{% block title %}Automatic promotion | ElimuSuite{% endblock %}{% block topbar_title %}Automatic promotion{% endblock %}{% block breadcrumb %}Students / Promotion / Automatic{% endblock %}
+{% block content %}
+<div class="mb-4"><a href="{% url 'student_promotion' %}" class="small text-decoration-none">← Manual promotion</a>
+<div class="page-title mt-2">Automatic end-of-year promotion</div>
+<div class="page-subtitle">Every class moves up one grade. Learners in the senior-most class do not move up: they become <b>Class of {{ year }}</b> and are marked Completed.</div></div>
+
+<section class="panel mb-3">
+<div class="section-title mb-2">1. Senior-most class of your school</div>
+{% if options %}
+<form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="save_final"><input type="hidden" name="year" value="{{ year }}">
+<div class="col-md-6"><label class="form-label">The last class in the school</label>
+<select name="final_grade" class="form-select">{% for value, label in options %}<option value="{{ value }}" {% if value == final %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<div class="col-md-auto"><button class="btn btn-soft">Save</button></div></form>
+<div class="small muted mt-2">Choose Grade 6 for a primary school, Grade 9 for a junior school and Grade 12 for a senior school. Classes above it are left alone.</div>
+{% else %}<div class="alert alert-warning mb-0">Your school has no Grade 6, Grade 9 or Grade 12 level switched on, so there is no senior-most class to choose. Turn on a level in School details first.</div>{% endif %}
+</section>
+
+<section class="panel mb-3">
+<div class="section-title mb-2">2. Check what will happen</div>
+<form method="get" class="row g-2 align-items-end mb-3"><div class="col-auto"><label class="form-label">Name the leavers “Class of”</label><input type="number" name="year" value="{{ year }}" min="2000" max="2100" class="form-control" style="width:120px"></div><div class="col-auto"><button class="btn btn-soft">Update preview</button></div></form>
+{% if plan.rows %}
+<div class="table-responsive"><table class="table"><thead><tr><th>Class now</th><th>Moves to</th><th class="text-end">Active learners</th></tr></thead><tbody>
+{% for row in plan.rows %}<tr class="{% if row.graduating %}table-warning{% endif %}{% if not row.count %} text-muted{% endif %}"><td>{{ row.from }}</td><td>{% if row.graduating %}<b>{{ row.to }}</b> <span class="muted small">(Completed)</span>{% else %}{{ row.to }}{% endif %}</td><td class="text-end">{{ row.count }}</td></tr>{% endfor %}
+</tbody><tfoot><tr><th colspan="2">Total learners affected</th><th class="text-end">{{ plan.total }}</th></tr></tfoot></table></div>
+<div class="small muted">Only active learners move. Learners who have completed, transferred or left are not touched. Learners keep their stream. If the next class has no stream of the same name, one is created.</div>
+{% else %}<div class="alert alert-info mb-0">There are no classes to promote yet. Choose the senior-most class above and make sure learners are registered in classes.</div>{% endif %}
+</section>
+
+{% if plan.total %}
+<section class="panel mb-3" style="border:1px solid #f59e0b">
+<div class="section-title mb-2">3. Promote</div>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="run"><input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="year" value="{{ year }}">
+<div class="row g-3 mb-3"><div class="col-md-4"><label class="form-label">Effective date</label><input type="date" name="effective_date" value="{{ today|date:'Y-m-d' }}" class="form-control"></div>
+<div class="col-md-4"><label class="form-label">Academic year (optional)</label><select name="academic_year" class="form-select"><option value="">—</option>{% for y in years %}<option value="{{ y.pk }}">{{ y }}</option>{% endfor %}</select></div></div>
+<div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="confirm" value="yes" id="confirmPromo"><label class="form-check-label" for="confirmPromo">I have checked the list above. Move all {{ plan.total }} learners now{% if plan.graduating %}, and place {{ plan.graduating }} in {{ plan.alumni }}{% endif %}.</label></div>
+<button class="btn btn-primary">Promote all classes</button>
+<div class="small muted mt-2">Every move is saved in each learner's promotion history. To undo a mistake, promote those learners back on the manual promotion page. Do this once a year, after the final term.</div></form>
+</section>
+{% endif %}
+{% endblock %}

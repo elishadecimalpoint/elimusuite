@@ -273,6 +273,24 @@ class TermForm(BootstrapModelForm):
         fields = ['academic_year', 'name', 'start_date', 'end_date', 'is_current']
         widgets = {'start_date': forms.DateInput(attrs={'type': 'date'}), 'end_date': forms.DateInput(attrs={'type': 'date'})}
 
+    def __init__(self, *args, initial_year=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        years = AcademicYear.objects.order_by('-is_current', '-start_date')
+        field = self.fields['academic_year']
+        field.queryset = years
+        field.label = 'Academic year'
+        field.empty_label = None if years.exists() else '--- add an academic year first ---'
+        field.label_from_instance = lambda y: f'{y.name}  ({y.start_date:%d %b %Y} to {y.end_date:%d %b %Y})'
+        field.help_text = 'Choose the year this term belongs to. A year that is not in the list must be added first.'
+        self.fields['name'].help_text = 'For example Term 1, Term 2 or Term 3.'
+        if not self.instance.pk and not self.is_bound:
+            year = initial_year or years.filter(is_current=True).first() or years.first()
+            if year:
+                self.initial['academic_year'] = year.pk
+                used = set(Term.objects.filter(academic_year=year).values_list('name', flat=True))
+                nxt = next((f'Term {n}' for n in (1, 2, 3) if f'Term {n}' not in used), '')
+                self.initial.setdefault('name', nxt)
+
     def clean(self):
         cleaned = super().clean()
         start, end, year = cleaned.get('start_date'), cleaned.get('end_date'), cleaned.get('academic_year')

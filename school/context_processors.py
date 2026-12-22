@@ -21,4 +21,4 @@ def school_identity(request):
     wa = ''.join(ch for ch in getattr(dj, 'SUPPORT_WHATSAPP', '') if ch.isdigit())
     support = {'whatsapp': getattr(dj, 'SUPPORT_WHATSAPP', ''), 'phone': getattr(dj, 'SUPPORT_PHONE', ''),
                'wa_link': f'https://wa.me/{wa}' if wa else '', 'tel_link': 'tel:' + getattr(dj, 'SUPPORT_PHONE', '').replace(' ', '')}
-    return {"school_identity": identity, "user_permissions": flags, "school_trial": trial, "support": support}
+    return {"school_identity": identity, "user_permissions": flags, "school_trial": trial, "support": support, "asset_version": getattr(dj, 'ASSET_VERSION', 'v6')}

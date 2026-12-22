@@ -115,11 +115,11 @@ def home(request):
     """Public landing page for visitors; the dashboard for signed-in users."""
     if request.user.is_authenticated:
         return dashboard(request)
-    from .pricing import single_price, group_price, vat_rate, split
+    from .pricing import term_price, annual_price, vat_rate, split, quotes_for
     from .subscription import TRIAL_DAYS
     return render(request, 'school/landing.html', {
-        'features': LANDING_FEATURES, 'trial_days': TRIAL_DAYS, 'single_price': single_price(), 'group_price': group_price(), 'vat_rate': vat_rate(),
-        'single': split(single_price()), 'group': split(group_price())})
+        'features': LANDING_FEATURES, 'trial_days': TRIAL_DAYS, 'term_price': term_price(), 'annual_price': annual_price(), 'vat_rate': vat_rate(),
+        'term': split(term_price()), 'year': split(annual_price()), 'saving': quotes_for()['year']['saving']})
 
 
 @login_required
@@ -326,6 +326,7 @@ def modules(request):
       ('Students & Admissions','Register students, manage profiles, guardians and class placement','/students/','students.view'),
       ('Parents & Guardians','Register, search and update guardian contacts','/guardians/','guardians.view'),
       ('Student Promotion','Promote students in batches and retain placement history','/students/promote/','students.promote'),
+      ('Automatic Promotion','Move every class up a grade; the senior-most class becomes "Class of <year>"','/students/promote/auto/','students.promote'),
       ('Academic Setup','Years, terms, classes, streams and subjects','/academic/','academic.view'),
       ('Staff','Teacher and non-teaching staff records','/staff/','staff.view'),
       ('Fees & Finance','Fee structures, charges, payment allocation, receipts, statements, arrears and reconciliation','/finance/','finance.view'),
@@ -433,6 +434,54 @@ def student_promotion(request):
     history = StudentPromotion.objects.select_related('student','from_class','to_class','from_stream','to_stream','processed_by').order_by('-effective_date')[:30]
     rules = ClassProgressionRule.objects.filter(active=True).select_related('from_class','to_class').order_by('from_class__name')
     return render(request, 'school/student_promotion.html', {'form':form,'history':history,'rules':rules,'classes':ClassLevel.objects.order_by('name')})
+
+
+@staff_required
+def student_auto_promotion(request):
+    """Promote every class up one grade in one go. The senior-most class (Grade 6, 9 or 12) becomes "Class of <year>"."""
+    import secrets
+    from . import autopromote, cbc
+    from .models import AcademicYear
+    profile = get_current_school()
+    today = timezone.localdate()
+    try:
+        year = int(request.POST.get('year') or request.GET.get('year') or today.year)
+    except (TypeError, ValueError):
+        year = today.year
+    year = min(max(year, 2000), 2100)
+    options = cbc.final_grade_options(profile)
+    if request.method == 'POST' and profile is not None:
+        action = request.POST.get('action')
+        if action == 'save_final':
+            choice = (request.POST.get('final_grade') or '').strip()
+            if choice in [g for g, _ in options]:
+                profile.final_grade = choice
+                profile.save(update_fields=['final_grade', 'updated_at'])
+                messages.success(request, f'The senior-most class is now {choice}. Its learners become "Class of {year}" when you promote.')
+            else:
+                messages.error(request, 'Choose one of the classes in the list.')
+            return redirect(f"{request.path}?year={year}")
+        if action == 'run':
+            token = request.session.pop('autopromo_token', None)
+            effective = parse_date(request.POST.get('effective_date') or '') or today
+            if not token or token != request.POST.get('token'):
+                messages.error(request, 'This promotion form has expired or was already used, so nothing was changed. Check the preview and try again.')
+            elif request.POST.get('confirm') != 'yes':
+                messages.error(request, 'Tick the box to confirm. Nothing was changed.')
+            elif not cbc.final_grade_for(profile):
+                messages.error(request, 'Choose the senior-most class first.')
+            else:
+                year_obj = AcademicYear.objects.filter(pk=request.POST.get('academic_year') or 0).first()
+                result = autopromote.run(profile, year, effective, request.user, academic_year=year_obj)
+                messages.success(request, f'{result["moved"]} learner(s) moved up one class and {result["graduated"]} learner(s) placed in "{result["alumni"]}".'
+                                 + (f' {result["streams_created"]} stream(s) were created in the new classes so learners stay in their stream.' if result['streams_created'] else ''))
+            return redirect(f"{request.path}?year={year}")
+    plan = autopromote.build_plan(profile, year)
+    token = secrets.token_hex(12)
+    request.session['autopromo_token'] = token
+    return render(request, 'school/student_auto_promotion.html', {
+        'plan': plan, 'options': options, 'final': cbc.final_grade_for(profile), 'year': year, 'today': today, 'token': token,
+        'years': AcademicYear.objects.order_by('-start_date')[:6]})
 
 
 @staff_required

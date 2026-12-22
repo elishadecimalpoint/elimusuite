@@ -9,9 +9,7 @@ school's data is isolated.
 
 ## Pricing
 
-Single school **KES 25,000 per year** · school in a group of schools **KES 18,000 per school per year** — both **VAT (15%)
-included**. Change with `PLATFORM_ANNUAL_PRICE`, `PLATFORM_GROUP_PRICE_PER_SCHOOL`, `PLATFORM_VAT_RATE` (Kenya's standard
-rate is 16% — confirm before invoicing).
+Per school: **KES 5,000 per term** or **KES 12,000 per year** — both **VAT (16%) included**. Change with `PLATFORM_TERM_PRICE`, `PLATFORM_ANNUAL_PRICE`, `PLATFORM_VAT_RATE`.
 
 ## What's included
 
@@ -61,7 +59,7 @@ All changes are additive migrations; existing records and roles are kept, and ne
 ```
 python manage.py test
 ```
-197 automated tests (v4.2 adds boarding, welfare, stores, bursaries, fee reminders, A/B weeks, cover planner, loans, P9, bank files, groups, WhatsApp sharing and subject "out of"; v4.0–4.1 add timetable generator, payroll, report forms and class lists, parent messages, AI questions, trial, bank notifications and transport charges): permissions and school isolation, report cards, online exams, admissions, leave, messages, bookings,
+341 automated tests (v4.2 adds boarding, welfare, stores, bursaries, fee reminders, A/B weeks, cover planner, loans, P9, bank files, groups, WhatsApp sharing and subject "out of"; v4.0–4.1 add timetable generator, payroll, report forms and class lists, parent messages, AI questions, trial, bank notifications and transport charges): permissions and school isolation, report cards, online exams, admissions, leave, messages, bookings,
 IPSAS statements and annual report, assets, grants, impairment, budgets, closed periods, M-Pesa (fees and memberships),
 bank import, transport fares, reports centre, resource library access and payments, exam analytics (grading, ties,
 papers per class, comparisons, exports, planner, roles, written/project marks, Excel upload, categories and class registration).

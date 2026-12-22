@@ -360,6 +360,10 @@ class MobileAppEndpointTests(TestCase):
         self.assertEqual(json.loads(manifest.content)['display'], 'standalone')
         sw = self.client.get('/sw.js')
         self.assertEqual(sw['Service-Worker-Allowed'], '/')
+        body = sw.content.decode()
+        self.assertNotIn('elimusuite-v4', body)                    # the old cache, which held out-of-date stylesheets, is discarded
+        self.assertIn("cache: 'no-cache'", body)                  # static files are fetched fresh, never served only from the device
+        self.assertNotIn('hit || fetch', body)
         self.assertEqual(json.loads(self.client.get('/.well-known/assetlinks.json').content), [])
         with mock.patch.dict(os.environ, {'ANDROID_CERT_SHA256': 'AB:CD'}):
             data = json.loads(self.client.get('/.well-known/assetlinks.json').content)

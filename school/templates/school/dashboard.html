@@ -88,9 +88,9 @@
     <section class="panel mb-3">
       <div class="d-flex justify-content-between align-items-start gap-2 mb-2"><h2 class="reference-panel-title mb-0">Fees & finance</h2><span class="reference-stat-icon">▤</span></div>
       <div class="muted small">Recorded fee balance</div>
-      <div class="reference-stat-number">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:0 }}</div>
-      <div class="info-row"><span>Total charges</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_charges|floatformat:0 }}</strong></div>
-      <div class="info-row"><span>Total payments</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_payments|floatformat:0 }}</strong></div>
+      <div class="reference-stat-number">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:"0g" }}</div>
+      <div class="info-row"><span>Total charges</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_charges|floatformat:"0g" }}</strong></div>
+      <div class="info-row"><span>Total payments</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_payments|floatformat:"0g" }}</strong></div>
       <a href="{% url 'finance_dashboard' %}" class="btn btn-primary mt-3">Open finance →</a>
     </section>
     {% endif %}

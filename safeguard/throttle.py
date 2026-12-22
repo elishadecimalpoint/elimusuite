@@ -2,7 +2,7 @@
 
 Counters live in the database (RateCounter), so all server processes share them and they survive restarts.
 
-Sign-in: after 10 wrong passwords for one username (from anywhere), or 50 from one address, sign-in is refused for
+Sign-in: after 8 wrong passwords for one username (from anywhere), or 50 from one address, sign-in is refused for
 15 minutes. The per-username limit cannot be dodged by changing address; the per-address limit stops one machine
 spraying many usernames."""
 import os

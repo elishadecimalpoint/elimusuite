@@ -98,6 +98,8 @@ class SchoolProfile(TimeStamped):
     offers_junior = models.BooleanField('Junior school (Grade 7 – Grade 9)', default=True)
     offers_senior = models.BooleanField('Senior school (Grade 10 – Grade 12)', default=False)
     offers_tertiary = models.BooleanField('Tertiary: TVET / college / TVC (Year 1 – Year 4)', default=False)
+    final_grade = models.CharField('Senior-most class', max_length=20, blank=True, choices=[('Grade 6', 'Grade 6 (end of primary school)'), ('Grade 9', 'Grade 9 (end of junior school)'), ('Grade 12', 'Grade 12 (end of senior school)')],
+                                   help_text='The last class of the school. In automatic promotion its learners become "Class of <year>" instead of moving up. Blank means the highest class the school offers.')
     TERTIARY_TYPES = [('TVET', 'TVET institution'), ('COLLEGE', 'College'), ('TVC', 'Technical and Vocational College (TVC)'), ('OTHER', 'Other')]
     tertiary_type = models.CharField('Type of tertiary institution', max_length=8, choices=TERTIARY_TYPES, blank=True)
     tertiary_type_other = models.CharField('Other (please say)', max_length=80, blank=True)
@@ -222,7 +224,7 @@ class Term(TenantModel):
 
 class ClassLevel(TenantModel):
     name = models.CharField(max_length=60, unique=False)
-    level_type = models.CharField(max_length=30, choices=[('PP','Pre-primary'),('PRIMARY','Primary'),('JUNIOR','Junior school'),('SENIOR','Senior school'),('TERTIARY','Tertiary'),('OTHER','Other')], default='SENIOR')
+    level_type = models.CharField(max_length=30, choices=[('PP','Pre-primary'),('PRIMARY','Primary'),('JUNIOR','Junior school'),('SENIOR','Senior school'),('TERTIARY','Tertiary'),('OTHER','Other'),('ALUMNI','Alumni (Class of year)')], default='SENIOR')
     class Meta:
         constraints = [models.UniqueConstraint(fields=['school', 'name'], name='uq_class_school_name')]
 

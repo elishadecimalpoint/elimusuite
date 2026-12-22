@@ -79,36 +79,49 @@ class GroupManagementTests(Base):
 
 
 class PricingTests(Base):
-    def test_single_and_group_prices_include_vat(self):
+    def test_plan_prices_include_vat(self):
         from decimal import Decimal
-        from school.pricing import quote_school, quote_group, split
-        self.assertEqual(split(Decimal('25000')), (Decimal('21739.13'), Decimal('3260.87'), Decimal('25000.00')))
-        q = quote_school(self.school)
-        self.assertEqual(q['total'], Decimal('25000.00'))
-        self.assertIsNone(q['group'])
+        from school.pricing import quote_school, quotes_for, split
+        self.assertEqual(split(Decimal('5000')), (Decimal('4310.34'), Decimal('689.66'), Decimal('5000.00')))
+        self.assertEqual(split(Decimal('12000')), (Decimal('10344.83'), Decimal('1655.17'), Decimal('12000.00')))
+        self.assertEqual(quote_school(self.school, 'TERM')['total'], Decimal('5000.00'))
+        self.assertEqual(quote_school(self.school, 'YEAR')['total'], Decimal('12000.00'))
+        self.assertEqual(quote_school(self.school)['total'], Decimal('12000.00'))   # yearly is the default plan
+        self.assertEqual(quotes_for(self.school)['year']['saving'], Decimal('3000'))
+        # Belonging to a group of schools makes no difference to the price.
         g = SchoolGroup.objects.create(name='Chain')
-        g.schools.add(self.school)
-        self.assertEqual(quote_school(self.school)['total'], Decimal('25000.00'))   # a group of one gets no group rate
-        others = [SchoolProfile.objects.create(name=f'S{i}', status='ACTIVE') for i in range(2)]
-        g.schools.add(*others)
-        self.assertEqual(quote_school(self.school)['total'], Decimal('18000.00'))
-        gq = quote_group(g)
-        self.assertEqual((gq['schools'], gq['total'], gq['net'], gq['vat'], gq['saving']),
-                         (3, Decimal('54000.00'), Decimal('46956.52'), Decimal('7043.48'), Decimal('21000')))
+        g.schools.add(self.school, *[SchoolProfile.objects.create(name=f'S{i}', status='ACTIVE') for i in range(2)])
+        self.assertEqual(quote_school(self.school, 'TERM')['total'], Decimal('5000.00'))
+        self.assertEqual(quote_school(self.school, 'YEAR')['total'], Decimal('12000.00'))
 
     def test_invoices_and_price_shown(self):
+        from django.urls import NoReverseMatch
         g = SchoolGroup.objects.create(name='Chain 2')
         g.schools.add(self.school, SchoolProfile.objects.create(name='Twin', status='ACTIVE'))
         self.staff('payadmin', 'school-admin')
-        r = self.client.get(reverse('school_invoice'))
-        self.assertEqual(r['Content-Type'], 'application/pdf')
+        for plan in ('term', 'year', ''):
+            r = self.client.get(reverse('school_invoice') + (f'?plan={plan}' if plan else ''))
+            self.assertEqual(r['Content-Type'], 'application/pdf')
+            self.assertTrue(r.content.startswith(b'%PDF'))
+        self.assertIn('-T.pdf', self.client.get(reverse('school_invoice') + '?plan=term')['Content-Disposition'])
         owner = User.objects.create_superuser('own9', 'o@o.o', PW)
         self.client.force_login(owner)
-        self.assertContains(self.client.get(reverse('group_dashboard', args=[g.pk])), 'KES 36,000.00 / year')
-        self.assertEqual(self.client.get(reverse('group_invoice', args=[g.pk]))['Content-Type'], 'application/pdf')
-        self.assertContains(self.client.get(reverse('platform_school_list')), 'KES 18,000')
+        dash = self.client.get(reverse('group_dashboard', args=[g.pk]))
+        self.assertEqual(dash.status_code, 200)
+        self.assertNotContains(dash, 'Group invoice')
+        self.assertNotContains(dash, '/ year')
+        with self.assertRaises(NoReverseMatch):
+            reverse('group_invoice', args=[g.pk])
+        reg = self.client.get(reverse('platform_school_list'))
+        self.assertContains(reg, 'KES 12,000')
+        self.assertContains(reg, 'KES 5,000')
         self.client.logout()
-        self.assertContains(self.client.get(reverse('school_register')), '25,000 per school per year')
+        home = self.client.get('/')
+        self.assertContains(home, 'KES 5,000')
+        self.assertContains(home, 'KES 12,000')
+        self.assertNotContains(home, 'Groups of schools')
+        self.assertNotContains(home, '18,000')
+        self.assertNotContains(home, '25,000')
 
 
 class LandingPageTests(Base):
@@ -117,8 +130,8 @@ class LandingPageTests(Base):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Register your school')
         self.assertContains(r, reverse('school_register'))
-        self.assertContains(r, 'KES 25,000')
-        self.assertContains(r, 'KES 18,000')
+        self.assertContains(r, 'KES 5,000')
+        self.assertContains(r, 'KES 12,000')
         self.assertNotContains(r, 'KCSE')
 
     def test_signed_in_staff_still_get_dashboard(self):
