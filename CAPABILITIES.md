@@ -9,8 +9,8 @@ browser and as a native Android app (Kotlin; opens the full web system for modul
 
 * A public **landing page** at the site address explains the system and prices and lets a school register for the free trial.
 
-* **Termly: KES 6,000 per term, VAT (16%) included** — KES 5,172.41 + VAT KES 827.59.
-* **Yearly: KES 15,000 per year, VAT included** — KES 12,931.03 + VAT KES 2,068.97 (KES 3,000 less than three terms). The price is the same for every school.
+* **Termly: KES 5,000 per term, VAT (16%) included** — KES 4,310.34 + VAT KES 689.66.
+* **Yearly: KES 12,000 per year, VAT included** — KES 10,344.83 + VAT KES 1,655.17 (KES 3,000 less than three terms). The price is the same for every school.
 * Shown on registration, on the "awaiting payment" page (with a pro-forma invoice PDF for either plan) and in the platform owner's school list (fee per school and expected annual income). Prices and the VAT
   rate are settings (`PLATFORM_TERM_PRICE`, `PLATFORM_ANNUAL_PRICE`, `PLATFORM_VAT_RATE`).
 * Note: the VAT rate is 16%, Kenya's standard rate; change `PLATFORM_VAT_RATE` if the rate changes. Official tax

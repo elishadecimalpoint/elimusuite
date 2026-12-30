@@ -9,7 +9,7 @@ school's data is isolated.
 
 ## Pricing
 
-Per school: **KES 6,000 per term** or **KES 15,000 per year** — both **VAT (16%) included**. Change with `PLATFORM_TERM_PRICE`, `PLATFORM_ANNUAL_PRICE`, `PLATFORM_VAT_RATE`.
+Per school: **KES 5,000 per term** or **KES 12,000 per year** — both **VAT (16%) included**. Change with `PLATFORM_TERM_PRICE`, `PLATFORM_ANNUAL_PRICE`, `PLATFORM_VAT_RATE`.
 
 ## What's included
 

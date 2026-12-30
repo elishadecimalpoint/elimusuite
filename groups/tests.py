@@ -82,17 +82,17 @@ class PricingTests(Base):
     def test_plan_prices_include_vat(self):
         from decimal import Decimal
         from school.pricing import quote_school, quotes_for, split
-        self.assertEqual(split(Decimal('6000')), (Decimal('5172.41'), Decimal('827.59'), Decimal('6000.00')))
-        self.assertEqual(split(Decimal('15000')), (Decimal('12931.03'), Decimal('2068.97'), Decimal('15000.00')))
-        self.assertEqual(quote_school(self.school, 'TERM')['total'], Decimal('6000.00'))
-        self.assertEqual(quote_school(self.school, 'YEAR')['total'], Decimal('15000.00'))
-        self.assertEqual(quote_school(self.school)['total'], Decimal('15000.00'))   # yearly is the default plan
+        self.assertEqual(split(Decimal('5000')), (Decimal('4310.34'), Decimal('689.66'), Decimal('5000.00')))
+        self.assertEqual(split(Decimal('12000')), (Decimal('10344.83'), Decimal('1655.17'), Decimal('12000.00')))
+        self.assertEqual(quote_school(self.school, 'TERM')['total'], Decimal('5000.00'))
+        self.assertEqual(quote_school(self.school, 'YEAR')['total'], Decimal('12000.00'))
+        self.assertEqual(quote_school(self.school)['total'], Decimal('12000.00'))   # yearly is the default plan
         self.assertEqual(quotes_for(self.school)['year']['saving'], Decimal('3000'))
         # Belonging to a group of schools makes no difference to the price.
         g = SchoolGroup.objects.create(name='Chain')
         g.schools.add(self.school, *[SchoolProfile.objects.create(name=f'S{i}', status='ACTIVE') for i in range(2)])
-        self.assertEqual(quote_school(self.school, 'TERM')['total'], Decimal('6000.00'))
-        self.assertEqual(quote_school(self.school, 'YEAR')['total'], Decimal('15000.00'))
+        self.assertEqual(quote_school(self.school, 'TERM')['total'], Decimal('5000.00'))
+        self.assertEqual(quote_school(self.school, 'YEAR')['total'], Decimal('12000.00'))
 
     def test_invoices_and_price_shown(self):
         from django.urls import NoReverseMatch
@@ -113,12 +113,12 @@ class PricingTests(Base):
         with self.assertRaises(NoReverseMatch):
             reverse('group_invoice', args=[g.pk])
         reg = self.client.get(reverse('platform_school_list'))
-        self.assertContains(reg, 'KES 15,000')
-        self.assertContains(reg, 'KES 6,000')
+        self.assertContains(reg, 'KES 12,000')
+        self.assertContains(reg, 'KES 5,000')
         self.client.logout()
         home = self.client.get('/')
-        self.assertContains(home, 'KES 6,000')
-        self.assertContains(home, 'KES 15,000')
+        self.assertContains(home, 'KES 5,000')
+        self.assertContains(home, 'KES 12,000')
         self.assertNotContains(home, 'Groups of schools')
         self.assertNotContains(home, '18,000')
         self.assertNotContains(home, '25,000')
@@ -130,8 +130,8 @@ class LandingPageTests(Base):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Register your school')
         self.assertContains(r, reverse('school_register'))
-        self.assertContains(r, 'KES 6,000')
-        self.assertContains(r, 'KES 15,000')
+        self.assertContains(r, 'KES 5,000')
+        self.assertContains(r, 'KES 12,000')
         self.assertNotContains(r, 'KCSE')
 
     def test_signed_in_staff_still_get_dashboard(self):
