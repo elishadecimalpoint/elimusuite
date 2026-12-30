@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.db.models import Q
+from .usernames import clean_email_username, LABEL as USERNAME_LABEL
 from .models import SchoolProfile, SchoolRole, SchoolMembership, Student, Guardian
 from .access_control import PERMISSIONS, SENSITIVE_GRANTS
 from .cbc import CATEGORY_CHOICES
@@ -109,7 +110,7 @@ class SchoolRegistrationForm(CategoriesMixin, TertiaryFieldsMixin):
     registrant_role = forms.ChoiceField(choices=SchoolProfile.REGISTRANT_ROLES, label='Your role', initial='OWNER')
     registrant_job_title = forms.CharField(max_length=100, required=False, label='Job title (optional)')
     payment_reference = forms.CharField(max_length=100, required=False, label='Payment reference (optional)', help_text='Not needed for the free trial. If you have already paid a subscription, enter the M-Pesa / bank reference.')
-    username = forms.CharField(max_length=150, label='Administrator username')
+    username = forms.CharField(max_length=150, label='Administrator ' + USERNAME_LABEL.lower(), widget=forms.EmailInput)
     admin_name = forms.CharField(max_length=150, label='Administrator full name')
     admin_email = forms.EmailField(label='Administrator email')
     password1 = forms.CharField(widget=forms.PasswordInput, label='Password')
@@ -119,8 +120,8 @@ class SchoolRegistrationForm(CategoriesMixin, TertiaryFieldsMixin):
         return clean_kra_pin(self.cleaned_data.get('kra_pin'))
 
     def clean_username(self):
-        username = self.cleaned_data['username'].strip()
-        if User.objects.filter(username__iexact=username).exists():
+        username = clean_email_username(self.cleaned_data['username'])
+        if User.objects.filter(Q(username__iexact=username) | Q(email__iexact=username)).exists():
             raise ValidationError('This username is already in use. Choose another username.')
         return username
 
@@ -274,7 +275,7 @@ class MembershipAssignmentForm(forms.Form):
 
 class SchoolUserCreateForm(forms.Form):
     """Create a login and assign school-scoped roles in one controlled action."""
-    username = forms.CharField(max_length=150, widget=forms.TextInput(attrs={'class': 'form-control'}))
+    username = forms.CharField(max_length=150, label=USERNAME_LABEL, widget=forms.EmailInput(attrs={'class': 'form-control'}))
     first_name = forms.CharField(max_length=150, widget=forms.TextInput(attrs={'class': 'form-control'}))
     last_name = forms.CharField(max_length=150, required=False, widget=forms.TextInput(attrs={'class': 'form-control'}))
     email = forms.EmailField(required=False, widget=forms.EmailInput(attrs={'class': 'form-control'}))
@@ -333,8 +334,8 @@ class SchoolUserCreateForm(forms.Form):
                 field.widget.attrs['class'] = (existing + ' form-control').strip()
 
     def clean_username(self):
-        username = self.cleaned_data['username'].strip()
-        if User.objects.filter(username__iexact=username).exists():
+        username = clean_email_username(self.cleaned_data['username'])
+        if User.objects.filter(Q(username__iexact=username) | Q(email__iexact=username)).exists():
             raise ValidationError('This username already exists.')
         return username
 
@@ -401,7 +402,7 @@ class SchoolUserCreateForm(forms.Form):
         from .access_control import STAFF_ROLE_CODES
         with transaction.atomic():
             user = User.objects.create_user(
-                username=cd['username'], email=cd.get('email', ''),
+                username=cd['username'], email=cd.get('email') or cd['username'],
                 password=cd['password1'], first_name=cd['first_name'].strip(),
                 last_name=cd.get('last_name', '').strip(),
                 is_staff=any(role.code in STAFF_ROLE_CODES for role in cd['roles']),

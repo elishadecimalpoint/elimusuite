@@ -154,7 +154,7 @@ def issue(user, phone, purpose='sign-in'):
     token = set_current_school_id(school_id or -1)
     try:
         what = 'confirm this payment' if purpose == 'transaction' else 'sign in'
-        send_sms(recipient=phone, message=f'ElimuSuite code to {what}: {code}. It expires in {CODE_MINUTES} minutes. Never share this code with anyone.')
+        send_sms(recipient=phone, message=f'esedu code to {what}: {code}. It expires in {CODE_MINUTES} minutes. Never share this code with anyone.')
     finally:
         reset_current_school_id(token)
     return code

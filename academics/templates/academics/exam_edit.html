@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}{% if exam %}{{ exam.title }}{% else %}New online exam{% endif %} · ElimuSuite{% endblock %}
+{% block title %}{% if exam %}{{ exam.title }}{% else %}New online exam{% endif %} · esedu{% endblock %}
 {% block topbar_title %}Online exams{% endblock %}
 {% block content %}
 <form method="post" id="examForm" action="{% if exam %}{% url 'exam_edit' exam.pk %}{% else %}{% url 'exam_create' %}{% endif %}">{% csrf_token %}

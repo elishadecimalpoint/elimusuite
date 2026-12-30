@@ -50,7 +50,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Links to the ElimuSuite site (e.g. from SMS or WhatsApp) can open in the app. -->
+            <!-- Links to the esedu site (e.g. from SMS or WhatsApp) can open in the app. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

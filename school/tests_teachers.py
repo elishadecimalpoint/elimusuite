@@ -25,10 +25,10 @@ class FreeTeacherAccessTests(Base):
     def test_principal_and_dos_register_teachers_who_get_free_resources(self):
         for role in ('principal', 'dos', 'examination-officer', 'deputy-principal'):
             self.staff(f'lead-{role}', role)
-            r = self.client.post(reverse('register_teacher'), {'full_name': f'Jane {role}', 'username': f'jane-{role}', 'email': '', 'phone': '',
+            r = self.client.post(reverse('register_teacher'), {'full_name': f'Jane {role}', 'username': f'jane-{role}@school.example', 'email': '', 'phone': '',
                                                               'staff_number': f'TSC-{role}', 'department': 'Sciences', 'password': 'Elimu-pass-123'})
             self.assertEqual(r.status_code, 200, role)
-            t = User.objects.get(username=f'jane-{role}')
+            t = User.objects.get(username=f'jane-{role}@school.example')
             self.assertTrue(SchoolMembership.objects.filter(user=t, school=self.school).exists())
             self.assertTrue(access_summary(t)['member'])
 

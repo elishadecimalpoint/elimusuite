@@ -18,6 +18,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from fintech.mpesa import MpesaError, normalise_phone
+from school.usernames import clean_email_username, LABEL as USERNAME_LABEL
 from .access import access_summary, visible_collections, can_download, can_manage_school_resources
 from .models import (Collection, ResourceFile, MembershipPlan, Membership, MembershipPayment, LibrarySettings, DownloadLog,
                      TYPES, TYPE_INFO, TYPE_CHOICES, LEVEL_GROUPS, LEVEL_LABEL, LEVELS, TERMS)
@@ -169,7 +170,7 @@ class JoinForm(forms.Form):
     plan = forms.ModelChoiceField(queryset=MembershipPlan.objects.filter(active=True), widget=forms.RadioSelect, empty_label=None)
     phone = forms.CharField(label='M-Pesa phone number', max_length=15, widget=forms.TextInput(attrs={'placeholder': '0712 345 678', 'inputmode': 'tel'}))
     full_name = forms.CharField(max_length=120, required=False)
-    username = forms.CharField(max_length=40, required=False, help_text='Letters, numbers and @ . + - _ only.')
+    username = forms.CharField(max_length=150, required=False, label=USERNAME_LABEL, widget=forms.EmailInput)
     email = forms.EmailField(required=False)
     password = forms.CharField(widget=forms.PasswordInput, required=False)
 
@@ -191,7 +192,8 @@ class JoinForm(forms.Form):
 
     def clean_username(self):
         u = (self.cleaned_data.get('username') or '').strip()
-        if u and User.objects.filter(username__iexact=u).exists():
+        u = clean_email_username(u) if u else ''
+        if u and User.objects.filter(Q(username__iexact=u) | Q(email__iexact=u)).exists():
             raise forms.ValidationError('That username is taken. If it is yours, log in first and then renew.')
         return u
 
@@ -207,14 +209,14 @@ class JoinForm(forms.Form):
 
 class FreeJoinForm(forms.Form):
     full_name = forms.CharField(max_length=120)
-    username = forms.CharField(max_length=40, help_text='Letters, numbers and @ . + - _ only.')
+    username = forms.CharField(max_length=150, label=USERNAME_LABEL, widget=forms.EmailInput)
     phone = forms.CharField(label='Phone number (optional)', max_length=15, required=False, widget=forms.TextInput(attrs={'inputmode': 'tel'}))
     email = forms.EmailField(required=False)
     password = forms.CharField(widget=forms.PasswordInput)
 
     def clean_username(self):
-        u = self.cleaned_data['username'].strip()
-        if User.objects.filter(username__iexact=u).exists():
+        u = clean_email_username(self.cleaned_data['username'])
+        if User.objects.filter(Q(username__iexact=u) | Q(email__iexact=u)).exists():
             raise forms.ValidationError('That username is taken. If it is yours, log in instead.')
         return u
 
@@ -240,7 +242,7 @@ def join(request):
         if request.method == 'POST' and form.is_valid():
             cd = form.cleaned_data
             first, _, last = cd['full_name'].partition(' ')
-            user = User.objects.create_user(cd['username'], email=cd.get('email') or '', password=cd['password'], first_name=first[:30], last_name=last[:150])
+            user = User.objects.create_user(cd['username'], email=cd.get('email') or cd['username'], password=cd['password'], first_name=first[:30], last_name=last[:150])
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             messages.success(request, 'Welcome! Your free account is ready: you can download every resource.')
             return redirect(nxt)
@@ -255,7 +257,7 @@ def join(request):
         user = request.user
         if not user.is_authenticated:
             first, _, last = form.cleaned_data['full_name'].partition(' ')
-            user = User.objects.create_user(form.cleaned_data['username'], email=form.cleaned_data.get('email') or '',
+            user = User.objects.create_user(form.cleaned_data['username'], email=form.cleaned_data.get('email') or form.cleaned_data['username'],
                                             password=form.cleaned_data['password'], first_name=first[:30], last_name=last[:150])
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         cfg = LibrarySettings.load()

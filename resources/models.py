@@ -229,7 +229,7 @@ class LibrarySettings(TimeStamped):
     """Platform-wide settings: branding, support contacts and the platform's own M-Pesa till / paybill."""
     ENV = [('sandbox', 'Sandbox (testing)'), ('production', 'Production (live)')]
     TYPE = [('PAYBILL', 'Paybill'), ('TILL', 'Buy Goods (Till)')]
-    library_name = models.CharField(max_length=80, default='ElimuSuite Repository')
+    library_name = models.CharField(max_length=80, default='esedu Repository')
     tagline = models.CharField(max_length=120, default='CBC · CBE learning resources')
     whatsapp = models.CharField('WhatsApp number', max_length=20, blank=True, help_text='e.g. 0722 000 000')
     support_email = models.EmailField(blank=True)

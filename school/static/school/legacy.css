@@ -5,7 +5,7 @@
 @media(max-width:767.98px){.topbar-search{display:none}.main{padding:17px 13px 25px}.page-title{font-size:23px}.metric-number{font-size:25px}.panel{padding:15px}.welcome-banner{padding:23px 19px;border-radius:16px}.welcome-title{font-size:27px}.login-page{padding:12px}.login-layout{grid-template-columns:1fr;border-radius:20px}.login-brand-panel{min-height:0;padding:27px 24px}.login-brand-panel h1{font-size:29px;margin-top:25px}.login-brand-panel .login-feature{display:none}.login-form-panel{padding:27px 24px}.topbar{padding:10px 12px}.breadcrumb-mini{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 
-/* Zeraki-inspired ElimuSuite workspace: green navigation, school header and one shared content pane. */
+/* Zeraki-inspired esedu workspace: green navigation, school header and one shared content pane. */
 :root{--ss-navy:#143457;--ss-navy-2:#1b4562;--ss-blue:#2f9d43;--ss-blue-2:#61bd6b;--ss-cyan:#d9f4de;--ss-blue-soft:#e8f6e9;--ss-bg:#f3f3f3;--ss-ink:#173451;--ss-muted:#718196;--ss-line:#e0e4e8;--ss-green:#35a84a;--ss-shadow:0 2px 9px rgba(26,50,70,.07)}
 body{background:#f3f3f3;color:#173451;font-size:14px}
 a{color:#238d39}

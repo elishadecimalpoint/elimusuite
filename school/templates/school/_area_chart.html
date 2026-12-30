@@ -1,0 +1,5 @@
+<svg class="dx-svg" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="{{ label }}">
+{% for s in chart.series %}<path d="{{ s.area }}" fill="{{ s.color }}" opacity=".18"/><path d="{{ s.line }}" fill="none" stroke="{{ s.color }}" stroke-width="3"/>{% for p in s.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="3.5" fill="{{ s.color }}"><title>{{ p.title }}</title></circle>{% endfor %}{% endfor %}
+{% for t in chart.ticks %}<text x="{{ t.x }}" y="{{ chart.label_y }}" text-anchor="{{ t.anchor }}">{{ t.text }}</text>{% endfor %}
+</svg>
+<div class="mt-2">{% for s in chart.series %}<span class="dx-key"><span class="dx-dot" style="background:{{ s.color }}"></span>{{ s.name }}</span>{% endfor %}</div>

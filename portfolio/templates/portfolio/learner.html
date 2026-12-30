@@ -1,4 +1,4 @@
-{% extends 'school/base.html' %}{% block title %}Portfolio — {{ student.full_name }} | ElimuSuite{% endblock %}{% block topbar_title %}CBC portfolio{% endblock %}{% block breadcrumb %}Portfolios / {{ student.full_name }}{% endblock %}
+{% extends 'school/base.html' %}{% block title %}Portfolio — {{ student.full_name }} | esedu{% endblock %}{% block topbar_title %}CBC portfolio{% endblock %}{% block breadcrumb %}Portfolios / {{ student.full_name }}{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3"><div><h1 class="page-title">{{ student.full_name }}</h1>
 <p class="page-subtitle">{{ student.admission_number }} · {{ student.class_level }} {{ student.stream|default:'' }} · {{ count }} portfolio item{{ count|pluralize }}</p></div>

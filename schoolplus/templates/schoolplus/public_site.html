@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ school.name }}</title><meta name="description" content="{{ site.headline|default:school.name }}">
+<style>
+:root{--g:#0f766e;--g2:#10b981;--ink:#0f172a;--mut:#64748b;--bg:#f6f7f9}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+.hero{background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;padding:48px 20px;{% if site.hero_image %}background:linear-gradient(rgba(15,118,110,.82),rgba(16,185,129,.78)),url("{{ site.hero_image.url }}") center/cover;{% endif %}}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}.hero h1{margin:0 0 6px;font-size:34px}.hero p{margin:4px 0;font-size:18px;opacity:.95}
+.btn{display:inline-block;background:#fff;color:var(--g);padding:11px 20px;border-radius:999px;font-weight:700;text-decoration:none;margin-top:16px}
+section{background:#fff;border-radius:16px;padding:22px;margin:18px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}h2{margin:0 0 8px;color:var(--g);font-size:20px}.post{border-top:1px solid #e2e8f0;padding:12px 0}.post small{color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:22px}pre{white-space:pre-wrap;font-family:inherit;margin:0}
+</style></head><body>
+<div class="hero"><div class="wrap">{% if school.logo %}<img src="{{ school.logo.url }}" alt="" style="height:64px;background:#fff;border-radius:12px;padding:6px;margin-bottom:10px">{% endif %}
+<h1>{{ school.name }}</h1>{% if school.motto %}<p><i>{{ school.motto }}</i></p>{% endif %}{% if site.headline %}<p>{{ site.headline }}</p>{% endif %}
+{% if apply_url %}<a class="btn" href="{{ apply_url }}">Apply for admission</a>{% endif %}</div></div>
+<div class="wrap">
+{% if site.about %}<section><h2>About us</h2><pre>{{ site.about }}</pre></section>{% endif %}
+{% if site.mission %}<section><h2>Mission and vision</h2><pre>{{ site.mission }}</pre></section>{% endif %}
+{% if site.programmes %}<section><h2>Classes and programmes</h2><pre>{{ site.programmes }}</pre></section>{% endif %}
+{% if site.facilities %}<section><h2>Facilities and activities</h2><pre>{{ site.facilities }}</pre></section>{% endif %}
+{% if posts %}<section><h2>News</h2>{% for p in posts %}<div class="post"><b>{{ p.title }}</b> <small>{{ p.date|date:"j M Y" }}</small><pre>{{ p.body }}</pre></div>{% endfor %}</section>{% endif %}
+<section><h2>Contact us</h2><p>{% if school.address %}{{ school.address|linebreaksbr }}<br>{% endif %}{% if school.phone %}Phone: <a href="tel:{{ school.phone }}">{{ school.phone }}</a><br>{% endif %}{% if school.email %}Email: <a href="mailto:{{ school.email }}">{{ school.email }}</a><br>{% endif %}{{ site.contact_note }}</p></section>
+</div><footer>© {% now "Y" %} {{ school.name }} · Powered by esedu</footer></body></html>

@@ -23,7 +23,7 @@ class ApiException(val status: Int, message: String, val code: String = "", val 
     val needsReverify: Boolean get() = status == 401 && code == "reverify"
 }
 
-/** Talks to the ElimuSuite server's /api/v1 endpoints with the signed-in token. */
+/** Talks to the esedu server's /api/v1 endpoints with the signed-in token. */
 class Api(private val session: Session) {
     val json = Json { ignoreUnknownKeys = true; isLenient = true; explicitNulls = false; coerceInputValues = true; encodeDefaults = true }
     val base: String = BuildConfig.BASE_URL.trimEnd('/')

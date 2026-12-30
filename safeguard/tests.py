@@ -36,7 +36,7 @@ class TwoStepTests(Base):
         return u
 
     def last_code(self):
-        sms = SMSMessage.all_objects.filter(message__startswith='ElimuSuite code').latest('id')
+        sms = SMSMessage.all_objects.filter(message__startswith='esedu code').latest('id')
         return re.search(r'(\d{6})', sms.message).group(1)
 
     @mock.patch.dict(os.environ, AT)

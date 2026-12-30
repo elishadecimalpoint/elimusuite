@@ -11,9 +11,16 @@ FEE_ITEM = 'Transport'
 TRIPS = {'TWO_WAY': 2, 'MORNING': 1, 'EVENING': 1}
 
 
+def half_term_days(term):
+    """Calendar days of the optional half-term, first and last day included."""
+    if not (term.half_term_start and term.half_term_end):
+        return 0
+    return max((term.half_term_end - term.half_term_start).days + 1, 0)
+
+
 def term_days(term):
-    """Days from the term dates, less one day (e.g. 6 Jan → 4 Apr = 89)."""
-    return max((term.end_date - term.start_date).days, 0)
+    """Days from the term dates, less one day (e.g. 6 Jan → 4 Apr = 89), less any half-term."""
+    return max((term.end_date - term.start_date).days - half_term_days(term), 0)
 
 
 def term_charge(route, term, trip_type='TWO_WAY'):

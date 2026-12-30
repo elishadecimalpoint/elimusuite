@@ -1,7 +1,7 @@
 """Bank payment notifications (IPN) for KCB Buni, Equity Jenga, Co-op Bank Connect and other banks with callback APIs.
 
 Every bank sends a slightly different JSON body. `normalise` reads the fields we need using each bank's known field
-names first, then common aliases, so a school can point any bank's IPN at its ElimuSuite URL. The bank's own
+names first, then common aliases, so a school can point any bank's IPN at its esedu URL. The bank's own
 documentation and the school's contract decide the exact payload; check one real notification in the log after go-live.
 """
 import hashlib
@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from school.funds import split_reference
 from school.models import AuditEvent
 from .models import BankTransaction
 from .mpesa import match_student, current_term
@@ -136,7 +137,10 @@ def receipt(txn, student, user=None):
         txn.save(update_fields=['student', 'note', 'updated_at'])
         return None
     bank = txn.channel.get_bank_display() if txn.channel else 'Bank'
-    payment = Payment.objects.create(student=student, term=term, receipt_number=make_receipt_number(), amount=txn.amount,
+    fund = txn.channel.purpose if txn.channel else 'FEES'
+    if fund == 'FEES':
+        fund = split_reference(student_ref(txn.bill_ref, txn.channel.account_number if txn.channel else ''))[0]
+    payment = Payment.objects.create(student=student, term=term, fund=fund, receipt_number=make_receipt_number(), amount=txn.amount,
                                      payment_date=timezone.localtime(txn.trans_time).date(), method='BANK', reference=txn.reference,
                                      received_by=user, notes=f'{bank} payment from {txn.payer_name or txn.payer_phone or "payer"}'.strip())
     post_payment(payment, user)

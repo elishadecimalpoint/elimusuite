@@ -1,4 +1,4 @@
-"""Per-school backups: a ZIP holding every record of one school as JSON (for a full restore by ElimuSuite support)
+"""Per-school backups: a ZIP holding every record of one school as JSON (for a full restore by esedu support)
 plus plain CSV lists the school can open in Excel. Uploaded files (photos, portfolio evidence) are not included."""
 import csv
 import hashlib
@@ -50,7 +50,7 @@ def build(school):
     """Returns (zip bytes, number of records)."""
     buf = io.BytesIO()
     total = 0
-    manifest = {'school': school.name, 'school_id': school.pk, 'made_at': timezone.now().isoformat(), 'app': 'ElimuSuite', 'tables': {}}
+    manifest = {'school': school.name, 'school_id': school.pk, 'made_at': timezone.now().isoformat(), 'app': 'esedu', 'tables': {}}
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('data/school_profile.json', serializers.serialize('json', [school]))
         z.writestr('data/roles.json', serializers.serialize('json', SchoolRole.objects.filter(school=school)))
@@ -70,8 +70,8 @@ def build(school):
         _readable(z, school)
         manifest['records'] = total
         z.writestr('manifest.json', json.dumps(manifest, indent=1))
-        z.writestr('README.txt', 'ElimuSuite backup of ' + school.name + '\n\nlists/ — learners, parents, staff and fee balances as CSV (open in Excel).\n'
-                   'data/ — every record as JSON, used by ElimuSuite support to restore the school.\nUploaded photos and documents are not included.\n'
+        z.writestr('README.txt', 'esedu backup of ' + school.name + '\n\nlists/ — learners, parents, staff and fee balances as CSV (open in Excel).\n'
+                   'data/ — every record as JSON, used by esedu support to restore the school.\nUploaded photos and documents are not included.\n'
                    'Keep this file private: it contains personal information about learners and parents.\n')
     return buf.getvalue(), total
 

@@ -105,7 +105,7 @@ fun LoginScreen(onSignedIn: () -> Unit) {
         Spacer(Modifier.height(40.dp))
         Image(painterResource(R.drawable.logo), null, Modifier.size(76.dp))
         Spacer(Modifier.height(16.dp))
-        Text("ElimuSuite", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("esedu", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text(if (challenge == null) "Sign in with your school account" else "Enter the code sent by SMS to ${challenge?.phoneHint ?: "your phone"}",
              color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(28.dp))

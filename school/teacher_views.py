@@ -12,7 +12,10 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import redirect, render
 
+from django.db.models import Q
+
 from .access_control import permission_required
+from .usernames import clean_email_username, LABEL as USERNAME_LABEL
 from .models import SchoolMembership, SchoolRole, StaffMember, AuditEvent
 
 User = get_user_model()
@@ -20,7 +23,7 @@ User = get_user_model()
 
 class TeacherForm(forms.Form):
     full_name = forms.CharField(max_length=150, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Mercy Atieno'}))
-    username = forms.CharField(max_length=40, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. matieno'}))
+    username = forms.CharField(max_length=150, label=USERNAME_LABEL, widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'e.g. mercy@school.ac.ke'}))
     email = forms.EmailField(required=False, widget=forms.EmailInput(attrs={'class': 'form-control'}))
     phone = forms.CharField(max_length=30, required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '07xx xxx xxx'}))
     staff_number = forms.CharField(label='TSC / staff number', max_length=40, widget=forms.TextInput(attrs={'class': 'form-control'}))
@@ -29,8 +32,8 @@ class TeacherForm(forms.Form):
                                help_text='Leave blank to generate one. Give it to the teacher; they can change it after logging in.')
 
     def clean_username(self):
-        u = self.cleaned_data['username'].strip()
-        if User.objects.filter(username__iexact=u).exists():
+        u = clean_email_username(self.cleaned_data['username'])
+        if User.objects.filter(Q(username__iexact=u) | Q(email__iexact=u)).exists():
             raise ValidationError('That username is already taken.')
         return u
 
@@ -57,12 +60,12 @@ def register_teacher(request):
             password = cd['password'] or f'Elimu-{secrets.token_hex(3)}'
             first, _, last = cd['full_name'].strip().partition(' ')
             with transaction.atomic():
-                user = User.objects.create_user(cd['username'], email=cd['email'] or '', password=password, first_name=first[:150],
+                user = User.objects.create_user(cd['username'], email=cd['email'] or cd['username'], password=password, first_name=first[:150],
                                                 last_name=last[:150], is_staff=True)
                 membership = SchoolMembership.objects.create(school=school, user=user, is_active=True, invited_by=request.user)
                 membership.roles.add(SchoolRole.objects.get(school=school, code='teacher'))
                 StaffMember.objects.create(full_name=cd['full_name'].strip(), staff_number=cd['staff_number'].strip(), role='Teacher',
-                                           department=cd['department'], phone=cd['phone'], email=cd['email'] or '', user=user)
+                                           department=cd['department'], phone=cd['phone'], email=user.email, user=user)
                 AuditEvent.objects.create(user=request.user, action='CREATE', model_name='Teacher', object_reference=user.username,
                                           details=f'Teacher registered by {request.user.username}', ip_address=request.META.get('REMOTE_ADDR'))
             created = {'name': cd['full_name'], 'username': user.username, 'password': password}

@@ -24,7 +24,7 @@ ACCOUNTS = [
 
 
 class Command(BaseCommand):
-    help = 'Create a starter chart of accounts for each selected ElimuSuite school.'
+    help = 'Create a starter chart of accounts for each selected esedu school.'
 
     def add_arguments(self, parser):
         parser.add_argument('--school-id', type=int, help='Limit this operation to one school profile ID.')

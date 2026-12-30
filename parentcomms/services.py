@@ -4,6 +4,8 @@ from decimal import Decimal
 from django.db.models import Sum
 from django.utils import timezone
 
+from fintech.models import MpesaConfig
+from school.funds import account, fees_balance
 from school.models import Student, FeeCharge, Payment, SchoolMembership, StaffMember
 
 LEADER_ROLES = {'principal': 'Principal', 'deputy-principal': 'Deputy Principal', 'dos': 'Director of Studies',
@@ -26,9 +28,8 @@ def students_for(n):
 
 
 def fee_balance(student):
-    charged = FeeCharge.objects.filter(student=student).aggregate(t=Sum('amount'))['t'] or Decimal('0')
-    paid = Payment.objects.filter(student=student, status='ACTIVE').aggregate(t=Sum('amount'))['t'] or Decimal('0')
-    return charged - paid
+    """Main school fees only; transport is billed and reported separately."""
+    return fees_balance(student)
 
 
 def _results_line(student, analysis):
@@ -46,12 +47,22 @@ def _results_line(student, analysis):
 
 
 def _fees_line(student, n, paybill):
-    bal = fee_balance(student)
+    acc = account(student)
+    bal = acc['fees']['balance']
+    bus, cfg = '', None
+    for key, label, prefix in (('transport', 'Transport', 'T-'), ('others', 'Others', 'O-')):
+        due = acc[key]['balance']
+        if due > 0:
+            cfg = cfg or MpesaConfig.objects.first()
+            own = getattr(cfg, f'{key}_shortcode', '') if cfg else ''
+            shortcode = own or paybill
+            ref = student.admission_number if own and own != cfg.shortcode else f'{prefix}{student.admission_number}'
+            bus += f' {label} (paid separately): KES {due:,.0f}' + (f', Paybill {shortcode}, account {ref}.' if shortcode else '.')
     if bal <= 0:
-        return f'{student.first_name} ({student.admission_number}) has no fee balance{" (credit KES " + format(-bal, ",.0f") + ")" if bal < 0 else ""}. Thank you.'
+        return f'{student.first_name} ({student.admission_number}) has no fee balance{" (credit KES " + format(-bal, ",.0f") + ")" if bal < 0 else ""}. Thank you.' + bus
     pay = f' Pay via M-Pesa Paybill {paybill}, account {student.admission_number}.' if paybill else ''
     note = f' {n.fees_note}' if n.fees_note else ''
-    return f'Fee balance for {student.first_name} ({student.admission_number}): KES {bal:,.0f} as at {timezone.localdate():%d/%m/%Y}.{note}{pay}'
+    return f'Fee balance for {student.first_name} ({student.admission_number}): KES {bal:,.0f} as at {timezone.localdate():%d/%m/%Y}.{note}{pay}{bus}'
 
 
 def info_line(n):

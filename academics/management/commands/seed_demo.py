@@ -36,7 +36,7 @@ SUBJECTS_BY_LEVEL = {
 
 
 class Command(BaseCommand):
-    help = 'Create demo data for trying ElimuSuite (not for live schools).'
+    help = 'Create demo data for trying esedu (not for live schools).'
 
     def add_arguments(self, parser):
         parser.add_argument('--password', default='DemoPass!2026')

@@ -270,8 +270,28 @@ class AcademicYearForm(BootstrapModelForm):
 class TermForm(BootstrapModelForm):
     class Meta:
         model = Term
-        fields = ['academic_year', 'name', 'start_date', 'end_date', 'is_current']
-        widgets = {'start_date': forms.DateInput(attrs={'type': 'date'}), 'end_date': forms.DateInput(attrs={'type': 'date'})}
+        fields = ['academic_year', 'name', 'start_date', 'end_date', 'half_term_start', 'half_term_end', 'is_current']
+        widgets = {f: forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d') for f in ('start_date', 'end_date', 'half_term_start', 'half_term_end')}
+        labels = {'half_term_start': 'Half-term starts (optional)', 'half_term_end': 'Half-term ends (optional)'}
+        help_texts = {'half_term_end': 'Half-term days, first and last included, are not charged for transport. Leave both blank if there is none.'}
+
+    def __init__(self, *args, initial_year=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        years = AcademicYear.objects.order_by('-is_current', '-start_date')
+        field = self.fields['academic_year']
+        field.queryset = years
+        field.label = 'Academic year'
+        field.empty_label = None if years.exists() else '--- add an academic year first ---'
+        field.label_from_instance = lambda y: f'{y.name}  ({y.start_date:%d %b %Y} to {y.end_date:%d %b %Y})'
+        field.help_text = 'Choose the year this term belongs to. A year that is not in the list must be added first.'
+        self.fields['name'].help_text = 'For example Term 1, Term 2 or Term 3.'
+        if not self.instance.pk and not self.is_bound:
+            year = initial_year or years.filter(is_current=True).first() or years.first()
+            if year:
+                self.initial['academic_year'] = year.pk
+                used = set(Term.objects.filter(academic_year=year).values_list('name', flat=True))
+                nxt = next((f'Term {n}' for n in (1, 2, 3) if f'Term {n}' not in used), '')
+                self.initial.setdefault('name', nxt)
 
     def clean(self):
         cleaned = super().clean()
@@ -280,6 +300,13 @@ class TermForm(BootstrapModelForm):
             self.add_error('end_date', 'The end date must be on or after the start date.')
         if year and start and end and (start < year.start_date or end > year.end_date):
             self.add_error('start_date', 'Term dates must fall within the selected academic year.')
+        h1, h2 = cleaned.get('half_term_start'), cleaned.get('half_term_end')
+        if bool(h1) != bool(h2):
+            self.add_error('half_term_end' if h1 else 'half_term_start', 'Enter both half-term dates, or leave both blank.')
+        elif h1 and h2 < h1:
+            self.add_error('half_term_end', 'Half-term cannot end before it starts.')
+        elif h1 and start and end and (h1 < start or h2 > end):
+            self.add_error('half_term_start', 'Half-term must fall within the term.')
         return cleaned
 
 

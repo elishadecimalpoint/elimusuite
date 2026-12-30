@@ -1,28 +1,39 @@
 {% extends 'school/base.html' %}
 {% load elimu_nav %}
-{% block title %}Dashboard | ElimuSuite{% endblock %}
+{% block title %}Dashboard | esedu{% endblock %}
 {% block topbar_title %}Dashboard{% endblock %}
 {% block breadcrumb %}School overview{% endblock %}
 {% block content %}
+{% include "school/_dash_style.html" %}
 <section class="dash-hero">
-  <h1>{{ greeting }}, {{ user.first_name|default:user.get_username }}!</h1>
+  <h1>{{ greeting }}, {{ user.first_name|default:user.get_username }} 👋</h1>
   <p>Here is what is happening at {{ school_identity.name|default:'your school' }} today, {{ today|date:'l, j F Y' }}.</p>
   <div class="d-flex gap-2 justify-content-center flex-wrap">
     <a href="{% url 'student_create' %}" class="btn btn-light">＋ Register learner</a>
     {% if user_permissions.can_attendance_manage %}<a href="{% url 'attendance_register' %}" class="btn btn-ghost">Take attendance</a>{% endif %}
-    <a href="{% url 'modules' %}" class="btn btn-ghost">▦ All modules</a>
   </div>
 </section>
 
-<div class="dash-grid kpi">
-  <a class="dash-tile vivid vv-0" href="{% url 'student_list' %}"><span class="ico"><svg class="es-ico"><use href="#i-learners"/></svg></span><div class="lbl">Learners</div><div class="num">{{ student_count|default:0 }}</div><div class="foot">{{ total_students|default:0 }} records in total</div></a>
-  <a class="dash-tile vivid vv-1" href="{% url 'staff_list' %}"><span class="ico"><svg class="es-ico"><use href="#i-staff"/></svg></span><div class="lbl">Teachers &amp; staff</div><div class="num">{{ staff_count|default:0 }}</div><div class="foot">Active staff</div></a>
-  <a class="dash-tile vivid vv-2" href="{% url 'attendance_register' %}"><span class="ico"><svg class="es-ico"><use href="#i-user-check"/></svg></span><div class="lbl">Present today</div><div class="num">{{ present_today|default:0 }}</div><div class="foot">{% if attendance_rate is not None %}{{ attendance_rate }}% of those marked{% else %}No register taken yet{% endif %}</div></a>
-  <a class="dash-tile vivid vv-4" href="{% url 'attendance_register' %}"><span class="ico"><svg class="es-ico"><use href="#i-alert"/></svg></span><div class="lbl">Absent today</div><div class="num">{{ absent_today|default:0 }}</div><div class="foot">From today's register</div></a>
-  <a class="dash-tile vivid vv-3" href="{% url 'assessment_home' %}"><span class="ico"><svg class="es-ico"><use href="#i-clipboard-check"/></svg></span><div class="lbl">Examinations</div><div class="num">{{ exam_count|default:0 }}</div><div class="foot">Configured exams</div></a>
-  {% if can_view_finance %}<a class="dash-tile vivid vv-5" href="{% url 'finance_dashboard' %}"><span class="ico"><svg class="es-ico"><use href="#i-coins"/></svg></span><div class="lbl">Fee balance</div><div class="num" style="font-size:22px;white-space:nowrap">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:"0g" }}</div><div class="foot">Charged less received</div></a>{% endif %}
+  <div class="dx-stats mb-3">
+   <a class="dx-stat dx-1" href="{% url 'student_list' %}"><span class="i">🎓</span><span class="n">{{ student_count|default:0 }}</span><span class="l">Learners</span><span class="f">{{ total_students|default:0 }} records in total</span></a>
+   <a class="dx-stat dx-2" href="{% url 'staff_list' %}"><span class="i">🧑‍🏫</span><span class="n">{{ staff_count|default:0 }}</span><span class="l">Teachers &amp; staff</span><span class="f">Active staff</span></a>
+   <a class="dx-stat dx-5" href="{% url 'attendance_register' %}"><span class="i">✅</span><span class="n">{{ present_today|default:0 }}</span><span class="l">Present today</span><span class="f">{% if attendance_rate is not None %}{{ attendance_rate }}% of those marked · {{ absent_today }} absent{% else %}No register taken yet{% endif %}</span></a>
+   <a class="dx-stat dx-3" href="{% url 'assessment_home' %}"><span class="i">📝</span><span class="n">{{ exam_count|default:0 }}</span><span class="l">Examinations</span><span class="f">Configured exams</span></a>
+   {% if can_view_finance %}<a class="dx-stat dx-4" href="{% url 'finance_dashboard' %}"><span class="i">💰</span><span class="n">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:"0g" }}</span><span class="l">Fee balance</span><span class="f">Charged less received</span></a>{% endif %}
+  </div>
+<div class="dx-grid">
+ <div class="dx-main">
+  <section class="dx-card"><h2>Attendance over the last 14 days</h2><div class="muted small mb-2">Days on which a register was taken</div>{% if attendance_marked %}{% include "school/_area_chart.html" with chart=attendance_chart label="Attendance over the last 14 days" %}{% else %}<p class="muted small mb-0">The chart appears once registers are taken.</p>{% endif %}</section>
+  <section class="dx-card"><h2>Learners by gender</h2>{% include "school/_donut.html" with donut=gender_donut label="Learners by gender" empty="No active learners yet." %}</section>
+ </div>
+ <aside class="dx-side">
+  <section class="dx-card"><h2>{{ calendar.title }}</h2><table class="dx-cal"><thead><tr><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th></tr></thead><tbody>{% for week in calendar.weeks %}<tr>{% for d in week %}<td><span class="{% if not d.in %}out {% endif %}{% if d.today %}now{% elif d.busy %}busy{% endif %}">{{ d.n }}</span></td>{% endfor %}</tr>{% endfor %}</tbody></table></section>
+  <section class="dx-card"><h2>Upcoming events</h2>{% for e in upcoming_events %}<div class="dx-item"><b>{{ e.title }}</b><small>{{ e.start_date|date:"j M Y" }} · {{ e.get_kind_display }}</small></div>{% empty %}<p class="muted small">No upcoming events.</p>{% endfor %}<a class="small fw-bold" href="{% url 'calendar_home' %}">Open calendar →</a></section>
+  <section class="dx-card"><h2>Notice board</h2>{% for item in recent_announcements %}<div class="dx-item"><b>{{ item.title }}</b><small>{{ item.publish_from|date:'j M Y' }} · {{ item.get_audience_display }}</small><div class="small">{{ item.message|truncatechars:90 }}</div></div>{% empty %}<p class="muted small">No current announcements.</p>{% endfor %}<a class="small fw-bold" href="{% url 'announcement_list' %}">View announcements →</a></section>
+ </aside>
 </div>
 
+{% if registers_missing %}<div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-3" style="border-radius:14px"><b>{{ registers_missing|length }} stream{{ registers_missing|length|pluralize }} {{ registers_missing|length|pluralize:"has,have" }} not taken today's register.</b> <span class="text-muted small">{{ registers_missing|join:", " }}</span> <a class="ms-auto btn btn-sm btn-soft" href="{% url 'attendance_register' %}">Take register</a></div>{% endif %}
 {% if class_stats %}
 <h2 class="dash-title">Learners by class<small>Active learners in every class. Tap a class to open its list.</small></h2>
 <div class="dash-grid">
@@ -40,6 +51,8 @@
 </div>
 {% endif %}
 
+{% if perf %}<h2 class="dash-title">Performance<small>{{ perf.term }}{% if perf.previous %}, compared with {{ perf.previous }}{% endif %}</small></h2>
+<div class="an-kpis mb-3">{% for c in perf.cards %}<div class="es-card an-kpi"><div class="l">{{ c.label }}</div><div class="n">{{ c.value }}</div><div class="small" style="color:{% if c.tone == 'ok' %}#15803d{% elif c.tone == 'bad' %}#dc2626{% else %}#6b7280{% endif %}">{{ c.sub }}</div></div>{% endfor %}</div>{% endif %}
 <div class="row g-3 mt-2">
   <div class="col-xl-8">
     <section class="panel mb-3">
@@ -88,9 +101,9 @@
     <section class="panel mb-3">
       <div class="d-flex justify-content-between align-items-start gap-2 mb-2"><h2 class="reference-panel-title mb-0">Fees & finance</h2><span class="reference-stat-icon">▤</span></div>
       <div class="muted small">Recorded fee balance</div>
-      <div class="reference-stat-number">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:0 }}</div>
-      <div class="info-row"><span>Total charges</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_charges|floatformat:0 }}</strong></div>
-      <div class="info-row"><span>Total payments</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_payments|floatformat:0 }}</strong></div>
+      <div class="reference-stat-number">{{ school_identity.currency|default:'KES' }} {{ fee_balance|floatformat:"0g" }}</div>
+      <div class="info-row"><span>Total charges</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_charges|floatformat:"0g" }}</strong></div>
+      <div class="info-row"><span>Total payments</span><strong>{{ school_identity.currency|default:'KES' }} {{ total_payments|floatformat:"0g" }}</strong></div>
       <a href="{% url 'finance_dashboard' %}" class="btn btn-primary mt-3">Open finance →</a>
     </section>
     {% endif %}
@@ -111,15 +124,6 @@
       <a href="{% url 'attendance_register' %}" class="small fw-bold text-decoration-none d-inline-block mt-2">Open attendance register →</a>
     </section>
 
-    <section class="panel">
-      <div class="d-flex justify-content-between align-items-start gap-2 mb-1"><h2 class="reference-panel-title mb-0">School announcements</h2><span class="reference-stat-icon">✉</span></div>
-      {% for item in recent_announcements %}
-        <div class="announcement-item"><div class="announcement-title">{{ item.title }}</div><div class="announcement-date">{{ item.publish_from|date:'j M Y, H:i' }} · {{ item.get_audience_display }}</div><div class="muted small mt-1">{{ item.message|truncatechars:95 }}</div></div>
-      {% empty %}
-        <p class="muted small mt-3 mb-0">No current announcements.</p>
-      {% endfor %}
-      <a href="{% url 'announcement_list' %}" class="small fw-bold text-decoration-none d-inline-block mt-3">View announcements →</a>
-    </section>
   </aside>
 </div>
 {% endblock %}

@@ -104,7 +104,7 @@ LANDING_FEATURES = [
     ('📦', 'Stores & bursaries', 'Stock control with reorder alerts; bursaries and sponsor statements.'),
     ('🧾', 'Accounts (IPSAS)', 'Cashbook, journals, budgets, fixed assets and IPSAS-format annual reports.'),
     ('🚌', 'Transport', 'Routes and charges added straight to the fee balance; vehicles and riders.'),
-    ('📚', 'ElimuSuite Repository', 'Exams, notes, schemes of work and curriculum designs, free for members.'),
+    ('📚', 'esedu Repository', 'Exams, notes, schemes of work and curriculum designs, free for members.'),
     ('🚪', 'Gate attendance', 'Learner ID cards with QR codes; scan in and out at the gate, SMS to parents, absence alerts.'),
     ('🖼️', 'CBC portfolios', 'Photos and documents of learners\' projects with competency levels; parents see them in the portal.'),
     ('🔐', 'Security & backups', 'Two-step sign-in by SMS code for principals and bursars; nightly backups the school can download.'),
@@ -115,11 +115,11 @@ def home(request):
     """Public landing page for visitors; the dashboard for signed-in users."""
     if request.user.is_authenticated:
         return dashboard(request)
-    from .pricing import single_price, group_price, vat_rate, split
+    from .pricing import term_price, annual_price, vat_rate, split, quotes_for
     from .subscription import TRIAL_DAYS
     return render(request, 'school/landing.html', {
-        'features': LANDING_FEATURES, 'trial_days': TRIAL_DAYS, 'single_price': single_price(), 'group_price': group_price(), 'vat_rate': vat_rate(),
-        'single': split(single_price()), 'group': split(group_price())})
+        'features': LANDING_FEATURES, 'trial_days': TRIAL_DAYS, 'term_price': term_price(), 'annual_price': annual_price(), 'vat_rate': vat_rate(),
+        'term': split(term_price()), 'year': split(annual_price()), 'saving': quotes_for()['year']['saving']})
 
 
 @login_required
@@ -189,6 +189,34 @@ def dashboard(request):
         'greeting': 'Good morning' if timezone.localtime().hour < 12 else 'Good afternoon' if timezone.localtime().hour < 17 else 'Good evening',
         'attendance_rate': round(100 * (attendance_summary['present'] or 0) / attendance_summary['total']) if attendance_summary['total'] else None,
     }
+    try:
+        from schoolplus import kpis
+        context['perf'] = kpis.performance(with_finance=can_view_finance)
+        context['registers_missing'] = kpis.registers_missing() if request_has_permission(request, 'attendance.view') else []
+    except Exception:    # the dashboard must always open, even if a figure cannot be worked out
+        import logging
+        logging.getLogger(__name__).exception('dashboard performance panel failed')
+        context['perf'], context['registers_missing'] = None, []
+    from community.models import SchoolEvent
+    from .dashboard_widgets import area_chart, days_back, donut, month_grid
+    days = days_back(today)
+    marks = {(r['date'], r['status']): r['n'] for r in AttendanceRecord.objects.filter(date__range=(days[0], today)).values('date', 'status').annotate(n=Count('id'))}
+    marked_days = {d for d, _ in marks}
+    days = [d for d in days if d in marked_days] or days
+    context['attendance_chart'] = area_chart([d.strftime('%d %b') for d in days], [
+        ('Present', [marks.get((d, 'PRESENT'), 0) + marks.get((d, 'LATE'), 0) for d in days]), ('Absent', [marks.get((d, 'ABSENT'), 0) for d in days])])
+    context['attendance_marked'] = bool(marks)
+    genders = dict(Student.objects.filter(status='ACTIVE').values_list('gender').annotate(n=Count('id')))
+    choices = dict(Student._meta.get_field('gender').choices or [])
+    context['gender_donut'] = donut([(choices.get(k) or 'Not set', n) for k, n in sorted(genders.items(), key=lambda x: str(x[0]))])
+    first = today.replace(day=1)
+    events = list(SchoolEvent.objects.filter(Q(start_date__gte=first) | Q(end_date__gte=first)).order_by('start_date')[:60])
+    busy = set()
+    for e in events:
+        for n in range(min(((e.end_date or e.start_date) - e.start_date).days + 1, 62)):
+            busy.add(e.start_date + timedelta(days=n))
+    context['calendar'] = month_grid(today, busy)
+    context['upcoming_events'] = [e for e in events if (e.end_date or e.start_date) >= today][:4]
     return render(request, 'school/dashboard.html', context)
 
 @staff_required
@@ -268,9 +296,12 @@ def student_detail(request, pk):
     from .access_control import request_has_permission
     can_view_finance = request_has_permission(request, 'finance.view')
     if can_view_finance:
-        charges = student.fee_charges.aggregate(total=Sum('amount'))['total'] or 0
-        payments = student.payments.filter(status='ACTIVE').aggregate(total=Sum('amount'))['total'] or 0
+        from .funds import account
+        acc = account(student)
+        charges, payments, transport_balance = acc['fees']['charged'], acc['fees']['paid'], acc['transport']['balance']
+        others_balance = acc['others']['balance']
     else:
+        transport_balance = others_balance = 0
         # Financial figures are not calculated or sent to non-finance staff roles.
         charges, payments = 0, 0
     attendance = student.attendance_records.order_by('-date')[:8]
@@ -281,7 +312,7 @@ def student_detail(request, pk):
     loans = student.library_loans.select_related('copy__book').order_by('-issued_at')[:8]
     return render(request, 'school/student_detail.html', {
         'student': student, 'charges': charges, 'payments': payments,
-        'balance': charges - payments, 'can_view_finance': can_view_finance,
+        'balance': charges - payments, 'transport_balance': transport_balance, 'others_balance': others_balance, 'can_view_finance': can_view_finance,
         'attendance': attendance, 'loans': loans, 't_assign': t_assign, 't_term': t_term, 't_charge': t_charge,
         't_due': tsv.term_charge(t_assign.route, t_term, t_assign.trip_type) if (t_assign and t_term) else None,
         'promotion_history': student.promotion_history.select_related('from_class','from_stream','to_class','to_stream').order_by('-effective_date')[:10],
@@ -326,6 +357,7 @@ def modules(request):
       ('Students & Admissions','Register students, manage profiles, guardians and class placement','/students/','students.view'),
       ('Parents & Guardians','Register, search and update guardian contacts','/guardians/','guardians.view'),
       ('Student Promotion','Promote students in batches and retain placement history','/students/promote/','students.promote'),
+      ('Automatic Promotion','Move every class up a grade; the senior-most class becomes "Class of <year>"','/students/promote/auto/','students.promote'),
       ('Academic Setup','Years, terms, classes, streams and subjects','/academic/','academic.view'),
       ('Staff','Teacher and non-teaching staff records','/staff/','staff.view'),
       ('Fees & Finance','Fee structures, charges, payment allocation, receipts, statements, arrears and reconciliation','/finance/','finance.view'),
@@ -436,6 +468,54 @@ def student_promotion(request):
 
 
 @staff_required
+def student_auto_promotion(request):
+    """Promote every class up one grade in one go. The senior-most class (Grade 6, 9 or 12) becomes "Class of <year>"."""
+    import secrets
+    from . import autopromote, cbc
+    from .models import AcademicYear
+    profile = get_current_school()
+    today = timezone.localdate()
+    try:
+        year = int(request.POST.get('year') or request.GET.get('year') or today.year)
+    except (TypeError, ValueError):
+        year = today.year
+    year = min(max(year, 2000), 2100)
+    options = cbc.final_grade_options(profile)
+    if request.method == 'POST' and profile is not None:
+        action = request.POST.get('action')
+        if action == 'save_final':
+            choice = (request.POST.get('final_grade') or '').strip()
+            if choice in [g for g, _ in options]:
+                profile.final_grade = choice
+                profile.save(update_fields=['final_grade', 'updated_at'])
+                messages.success(request, f'The senior-most class is now {choice}. Its learners become "Class of {year}" when you promote.')
+            else:
+                messages.error(request, 'Choose one of the classes in the list.')
+            return redirect(f"{request.path}?year={year}")
+        if action == 'run':
+            token = request.session.pop('autopromo_token', None)
+            effective = parse_date(request.POST.get('effective_date') or '') or today
+            if not token or token != request.POST.get('token'):
+                messages.error(request, 'This promotion form has expired or was already used, so nothing was changed. Check the preview and try again.')
+            elif request.POST.get('confirm') != 'yes':
+                messages.error(request, 'Tick the box to confirm. Nothing was changed.')
+            elif not cbc.final_grade_for(profile):
+                messages.error(request, 'Choose the senior-most class first.')
+            else:
+                year_obj = AcademicYear.objects.filter(pk=request.POST.get('academic_year') or 0).first()
+                result = autopromote.run(profile, year, effective, request.user, academic_year=year_obj)
+                messages.success(request, f'{result["moved"]} learner(s) moved up one class and {result["graduated"]} learner(s) placed in "{result["alumni"]}".'
+                                 + (f' {result["streams_created"]} stream(s) were created in the new classes so learners stay in their stream.' if result['streams_created'] else ''))
+            return redirect(f"{request.path}?year={year}")
+    plan = autopromote.build_plan(profile, year)
+    token = secrets.token_hex(12)
+    request.session['autopromo_token'] = token
+    return render(request, 'school/student_auto_promotion.html', {
+        'plan': plan, 'options': options, 'final': cbc.final_grade_for(profile), 'year': year, 'today': today, 'token': token,
+        'years': AcademicYear.objects.order_by('-start_date')[:6]})
+
+
+@staff_required
 def admission_register(request):
     """Formal, filterable admission register with print and CSV export."""
     students = Student.objects.select_related('class_level','stream').prefetch_related('guardians').order_by('admission_date','admission_number')
@@ -542,7 +622,7 @@ def student_import_template(request):
     for level in levels:
         guide.append([level.name, ', '.join(s.name for s in level.streams.order_by('name')) or '(no streams)'])
     if not levels:
-        guide.append(['No classes set up yet. Add classes/grades in ElimuSuite before importing learners.'])
+        guide.append(['No classes set up yet. Add classes/grades in esedu before importing learners.'])
     guide.append([])
     guide.append(['Example row: 2026/001 | Amina | | Kiptoo | 2014-05-14 | F | Grade 7 | A | 2026-01-12 | ACTIVE | Jane Kiptoo | Mother | 0712345678 | | Bomet'])
     guide.column_dimensions['A'].width = 26; guide.column_dimensions['B'].width = 26; guide.column_dimensions['C'].width = 80

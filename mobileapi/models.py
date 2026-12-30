@@ -1,4 +1,4 @@
-"""Sign-in tokens for the ElimuSuite Android app, and replay protection for offline submissions."""
+"""Sign-in tokens for the esedu Android app, and replay protection for offline submissions."""
 from django.conf import settings
 from django.db import models
 

@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from school.subscription import TRIAL_DAYS
+from school.usernames import stored_username
 from . import throttle, twofactor
 
 PENDING = 'es_2fa_pending'
@@ -20,6 +21,14 @@ MAX_SENDS = 4
 class TwoStepLoginView(LoginView):
     template_name = 'school/login.html'
     extra_context = {'trial_days': TRIAL_DAYS}
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if 'data' in kwargs:
+            data = kwargs['data'].copy()
+            data['username'] = stored_username(data.get('username', ''))
+            kwargs['data'] = data
+        return kwargs
 
     def post(self, request, *args, **kwargs):
         username = request.POST.get('username', '')

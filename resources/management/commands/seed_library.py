@@ -22,7 +22,7 @@ def demo_pdf(title, subject):
     c.drawString(60, 780, title[:70])
     c.setFont('Helvetica', 12)
     c.drawString(60, 755, subject)
-    c.drawString(60, 720, 'Demo file created by ElimuSuite seed_library. Replace with your real resource.')
+    c.drawString(60, 720, 'Demo file created by esedu seed_library. Replace with your real resource.')
     for i in range(1, 9):
         c.drawString(60, 690 - i * 26, f'{i}. Sample question {i} ......................................................... ({i + 1} marks)')
     c.showPage()
@@ -41,7 +41,7 @@ class Command(BaseCommand):
             self.stdout.write('Library already has shared collections; nothing done.')
             return
         cfg = LibrarySettings.load()
-        cfg.library_name, cfg.tagline, cfg.whatsapp = 'ElimuSuite Repository', 'CBC · CBE learning resources', '+254728907096'
+        cfg.library_name, cfg.tagline, cfg.whatsapp = 'esedu Repository', 'CBC · CBE learning resources', '+254728907096'
         cfg.save()
         y = opts['year']
         spec = []

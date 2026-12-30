@@ -68,7 +68,7 @@ def _header_footer(school, a, landscape_mode=False):
         canvas.setFont('Helvetica', 7.5)
         canvas.setFillColor(MUTED)
         canvas.drawRightString(w - 12 * mm, h - 9 * mm, _title(a))
-        canvas.drawString(12 * mm, 7 * mm, 'ElimuSuite exam analysis')
+        canvas.drawString(12 * mm, 7 * mm, 'esedu exam analysis')
         canvas.drawRightString(w - 12 * mm, 7 * mm, f'Page {doc.page}')
         canvas.restoreState()
     return draw

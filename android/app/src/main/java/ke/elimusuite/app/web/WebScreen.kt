@@ -50,7 +50,7 @@ private val baseUri: Uri = Uri.parse(BuildConfig.BASE_URL)
 private fun own(uri: Uri) = uri.scheme == baseUri.scheme && uri.host.equals(baseUri.host, ignoreCase = true)
 
 /**
- * The full ElimuSuite web system inside the app, already signed in: the app's token is exchanged for a web session
+ * The full esedu web system inside the app, already signed in: the app's token is exchanged for a web session
  * (`/api/v1/auth/web-session`). Uploads, downloads, phone/WhatsApp links and the scanner bridge work as in a native app.
  */
 @SuppressLint("SetJavaScriptEnabled")
@@ -184,7 +184,7 @@ private fun download(context: Context, url: String, ua: String?, cd: String?, mi
         if (mime != null) setMimeType(mime)
         setTitle(name)
         setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "ElimuSuite/$name")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "esedu/$name")
         else setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, name)
     }
     try {

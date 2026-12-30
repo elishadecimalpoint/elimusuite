@@ -112,7 +112,7 @@ fun ReverifyScreen() {
             }) { Text(if (busy) "Checking…" else "Continue") }
             TextButton(enabled = !busy, onClick = { send() }) { Text("Send a new code") }
             TextButton(onClick = { scope.launch { Elimu.signOut() } }) { Text("Sign out", color = Bad) }
-            Text("Never share this code. ElimuSuite staff will never ask for it.", fontSize = 12.sp,
+            Text("Never share this code. esedu staff will never ask for it.", fontSize = 12.sp,
                  color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
         }
     }
@@ -152,7 +152,7 @@ object AppLock {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onUnlocked()
         })
         prompt.authenticate(BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock ElimuSuite")
+            .setTitle("Unlock esedu")
             .setSubtitle("Use your fingerprint, face or phone PIN")
             .setAllowedAuthenticators(KINDS)
             .build())
@@ -167,7 +167,7 @@ fun LockedScreen(onUnlock: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Image(painterResource(R.drawable.logo), null, Modifier.size(76.dp))
             Spacer(Modifier.height(16.dp))
-            Text("ElimuSuite is locked", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("esedu is locked", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text("Unlock with your fingerprint, face or phone PIN.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             Spacer(Modifier.height(24.dp))
             Button(onClick = onUnlock, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Unlock") }

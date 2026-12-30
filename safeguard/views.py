@@ -115,7 +115,7 @@ def backup_list(request):
             f'{backups.keep_count()} are kept) and ready to download.</div>' +
             post_button(reverse('backup_list'), 'Back up now', csrf, cls='btn btn-primary w-100', fields={'make': '1'}) + '</div>'
             '<div class="es-card es-card-body small"><div class="fw-semibold mb-1">What is inside</div><ul class="ps-3 mb-0"><li><b>lists/</b> learners, parents, '
-            'staff and fee balances as CSV for Excel.</li><li><b>data/</b> every record (JSON) so ElimuSuite support can restore the school.</li>'
+            'staff and fee balances as CSV for Excel.</li><li><b>data/</b> every record (JSON) so esedu support can restore the school.</li>'
             '<li>Photos and uploaded documents are not included.</li></ul><div class="mt-2 text-danger">Keep downloads private — they contain learners\' and parents\' personal data.</div></div>')
     return page(request, kicker='Security', title='Backups', nav=NAV, active='backup_list',
                 intro='A backup of the whole school is made automatically every night. Download one regularly and keep it somewhere safe (for example a flash disk in the office safe).',

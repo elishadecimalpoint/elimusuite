@@ -176,66 +176,8 @@ def cards_page(request):
 
 
 def _cards_pdf(students, school):
-    from reportlab.graphics import renderPDF
-    from reportlab.graphics.barcode import code128, qr
-    from reportlab.graphics.shapes import Drawing
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.units import mm
-    from reportlab.lib.utils import ImageReader
-    from reportlab.pdfgen import canvas
-    buf = BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4)
-    c.setTitle('Learner ID cards')
-    W, H = A4
-    cw, ch = 85.6 * mm, 54 * mm
-    cols, rows = 2, 5
-    mx = (W - cols * cw) / 3
-    my = (H - rows * ch) / 6
-    sname = (school.name if school else 'School')[:46]
-    for i, s in enumerate(students):
-        if i and i % (cols * rows) == 0:
-            c.showPage()
-        k = i % (cols * rows)
-        x = mx + (k % cols) * (cw + mx)
-        y = H - (k // cols + 1) * (ch + my)
-        c.setStrokeColorRGB(.75, .78, .85)
-        c.roundRect(x, y, cw, ch, 3 * mm, stroke=1, fill=0)
-        c.setFillColorRGB(.11, .31, .85)
-        c.roundRect(x, y + ch - 11 * mm, cw, 11 * mm, 3 * mm, stroke=0, fill=1)
-        c.rect(x, y + ch - 11 * mm, cw, 4 * mm, stroke=0, fill=1)
-        c.setFillColorRGB(1, 1, 1)
-        c.setFont('Helvetica-Bold', 8.5)
-        c.drawString(x + 3 * mm, y + ch - 5.5 * mm, sname)
-        c.setFont('Helvetica', 6.5)
-        c.drawString(x + 3 * mm, y + ch - 9 * mm, 'LEARNER IDENTITY CARD')
-        c.setFillColorRGB(0, 0, 0)
-        text_x = x + 3 * mm
-        if s.photo:
-            try:
-                with s.photo.open('rb') as fh:
-                    c.drawImage(ImageReader(BytesIO(fh.read())), x + 3 * mm, y + 17 * mm, 20 * mm, 24 * mm, preserveAspectRatio=True, mask='auto')
-                text_x = x + 25 * mm
-            except Exception:
-                pass
-        c.setFont('Helvetica-Bold', 9)
-        c.drawString(text_x, y + ch - 17 * mm, s.full_name[:28])
-        c.setFont('Helvetica', 7.5)
-        c.drawString(text_x, y + ch - 21.5 * mm, f'Adm. No: {s.admission_number}')
-        c.drawString(text_x, y + ch - 25.5 * mm, f'Class: {s.class_level} {s.stream.name if s.stream else ""}'[:34])
-        q = qr.QrCodeWidget(s.admission_number)
-        b = q.getBounds()
-        size = 22 * mm
-        d = Drawing(size, size, transform=[size / (b[2] - b[0]), 0, 0, size / (b[3] - b[1]), 0, 0])
-        d.add(q)
-        renderPDF.draw(d, c, x + cw - size - 2 * mm, y + 15 * mm)
-        bc = code128.Code128(s.admission_number, barHeight=8 * mm, barWidth=0.32 * mm, humanReadable=False)
-        bc.drawOn(c, x + 3 * mm, y + 4 * mm)
-        c.setFont('Helvetica', 5.5)
-        c.drawString(x + 3 * mm, y + 13.5 * mm, 'If found, please return to the school.')
-    if not students:
-        c.drawString(40, H - 60, 'No learners matched.')
-    c.save()
-    return buf.getvalue()
+    from schoolplus import idcards
+    return idcards.build_pdf(students, school, both_sides=False)
 
 
 @permission_required('gate.view')

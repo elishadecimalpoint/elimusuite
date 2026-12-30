@@ -60,7 +60,7 @@ class ClassRegistrationTests(AnalyticsBase):
 class TertiaryRegistrationTests(AnalyticsBase):
     def post(self, **kw):
         d = {'school_name': 'Sot Technical Institute', 'ownership': 'PUBLIC', 'categories': ['TERTIARY'], 'tertiary_type': 'TVET', 'tertiary_semesters': '3', 'registrant_role': 'PRINCIPAL',
-             'username': 'sotadmin', 'admin_name': 'Sot Admin', 'admin_email': 'sot@example.com', 'password1': PW, 'password2': PW}
+             'username': 'sotadmin@example.com', 'admin_name': 'Sot Admin', 'admin_email': 'sot@example.com', 'password1': PW, 'password2': PW}
         d.update(kw)
         return self.client.post(reverse('school_register'), d)
 

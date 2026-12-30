@@ -5,3 +5,5 @@ class SchoolConfig(AppConfig):
 
     def ready(self):
         from . import signals  # noqa: F401
+        from . import tenant_forms
+        tenant_forms.install()

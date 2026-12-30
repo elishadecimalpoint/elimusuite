@@ -11,7 +11,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import org.json.JSONObject
 import ke.elimusuite.app.BuildConfig
 
-/** `window.ElimuApp` for ElimuSuite web pages opened inside the app: isApp(), version(), scan(callback), share(text). */
+/** `window.ElimuApp` for esedu web pages opened inside the app: isApp(), version(), scan(callback), share(text). */
 class AppBridge(private val activity: Activity, private val web: WebView) {
     private val callbackName = Regex("^[A-Za-z_][A-Za-z0-9_]{0,40}$")
     private val host = Uri.parse(BuildConfig.BASE_URL).host

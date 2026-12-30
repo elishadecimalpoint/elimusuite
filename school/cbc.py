@@ -65,3 +65,23 @@ def semesters_per_year(profile):
 
 def sort_key(name):
     return GRADE_ORDER.get(name, 99), name
+
+
+# --- Senior-most class and automatic promotion -------------------------------------------------------------
+FINAL_GRADE_CHOICES = [('Grade 6', 'Grade 6 (end of primary school)'), ('Grade 9', 'Grade 9 (end of junior school)'), ('Grade 12', 'Grade 12 (end of senior school)')]
+_FINAL_NEEDS = {'Grade 6': 'PRIMARY', 'Grade 9': 'JUNIOR', 'Grade 12': 'SENIOR'}
+
+
+def final_grade_options(profile):
+    """The senior-most classes this school may choose from: only those whose level it offers."""
+    cats = set(categories_for(profile))
+    return [(g, label) for g, label in FINAL_GRADE_CHOICES if _FINAL_NEEDS[g] in cats]
+
+
+def final_grade_for(profile):
+    """The school's senior-most class: the one it chose, else the highest of Grade 6 / 9 / 12 it offers (None if it offers none)."""
+    valid = [g for g, _ in final_grade_options(profile)]
+    chosen = getattr(profile, 'final_grade', '') or ''
+    if chosen in valid:
+        return chosen
+    return valid[-1] if valid else None

@@ -148,7 +148,7 @@ def offline_reply(student, text):
     if hits:
         out += 'This looks related to your ' + str(student.class_level) + ' work on:\n' + '\n'.join(f'• {h}' for h in hits) + '\n\n'
     out += ('1. Find this topic in your notes or textbook and read it once slowly.\n2. Write the main idea in one sentence in your own words.\n'
-            '3. Try two examples without looking at the answer, then check.\n4. Write down what is still unclear and ask your subject teacher; you can also check the ElimuSuite Repository for past papers.')
+            '3. Try two examples without looking at the answer, then check.\n4. Write down what is still unclear and ask your subject teacher; you can also check the esedu Repository for past papers.')
     return out
 
 

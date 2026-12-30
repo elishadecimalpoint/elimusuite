@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}Report forms · ElimuSuite{% endblock %}{% block topbar_title %}Report forms{% endblock %}
+{% block title %}Report forms · esedu{% endblock %}{% block topbar_title %}Report forms{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Report forms</h1><p class="muted mb-0">Print report forms for one learner, a stream or a whole class as a single PDF, ready to print or send.</p></div><a class="btn btn-soft" href="{% url 'report_card_list' %}">Report cards</a></div>
 <form method="post" target="_blank" class="es-card" style="max-width:820px">{% csrf_token %}<div class="es-card-body d-grid gap-3">

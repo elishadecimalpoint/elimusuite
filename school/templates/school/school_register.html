@@ -1,30 +1,39 @@
 {% extends 'school/base.html' %}
-{% block title %}Register a School | ElimuSuite{% endblock %}
+{% load static %}
+{% block title %}Register a School | esedu{% endblock %}
 {% block public_content %}
-<div class="login-page"><section class="login-layout" aria-label="Register your school">
-  <div class="login-brand-panel">
-    <div><div class="brand-row p-0"><span class="brand-mark">E</span><span class="brand">ElimuSuite</span></div><div class="brand-sub" style="margin-left:49px">ONE CONNECTED SCHOOL WORKSPACE</div></div>
-    <div class="my-4"><div class="welcome-kicker mb-3">FREE {{ trial_days }}-DAY TRIAL</div><h1>Run your real school on ElimuSuite — free for {{ trial_days }} days.</h1><p class="mt-3">This is not a demo. Register and you get every module unlocked straight away: learners, fees and M-Pesa, exams and analytics, timetable, payroll, transport, report cards and messages to parents. Everything you enter is your school's real data and stays when you subscribe.</p><div class="welcome-feature">No payment now. After the trial the school is paused until your subscription is confirmed — nothing is deleted. Your data is isolated from other schools.</div><div class="welcome-feature mt-2"><b>After the trial:</b> {{ price_text }}</div></div>
-    <div class="login-feature"><a class="link-light" href="{% url 'login' %}">Already registered? Sign in</a></div>
-  </div>
-  <div class="login-form-panel"><span class="tag mb-3">START FREE TRIAL</span><h2 class="login-card-title mb-2">Start your school's free trial</h2><p class="muted mb-4">Fields marked as required must be completed.</p>
+{% include "school/_auth_style.html" %}
+<div class="auth" aria-label="Register your school">
+  <section class="auth-hero">
+    <div class="d-flex flex-column align-items-start"><div class="auth-logo">🎓 esedu</div><div class="auth-badge">🏫 Free {{ trial_days }}-day trial</div></div>
+    <div>
+    <div class="auth-tiles">
+      <div class="auth-tile t-blue"><b>🎒 Learners</b><span>Admissions and records</span></div>
+      <div class="auth-tile t-green"><b>💰 Fees</b><span>M-Pesa, bank and cash</span></div>
+      <div class="auth-tile t-orange"><b>📗 Academics</b><span>Exams and report cards</span></div>
+      <div class="auth-tile t-purple"><b>🚌 Transport</b><span>Routes and charges</span></div>
+    </div></div>
+  </section>
+  <div class="auth-card"><span class="tag mb-3">START FREE TRIAL</span><h2 class="auth-title">Start your school's free trial</h2><p class="muted mb-4">Fields marked as required must be completed.</p>
+    <div class="alert alert-info small">Every module is unlocked for {{ trial_days }} days with your school's real data. No payment now. After the trial the school is paused until your subscription is confirmed; nothing is deleted. Your data is isolated from other schools.<br><b>After the trial:</b> {{ price_text }}</div>
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
     <form method="post" novalidate>{% csrf_token %}
-      <h3 class="h6 fw-bold mt-1">School details</h3>
+      <h3 class="auth-section">School details</h3>
       {% for field in form %}{% if field.name in 'school_name registered_name ownership moe_registration_number knec_code kra_pin categories tertiary_type tertiary_type_other tertiary_semesters school_code address phone school_email' %}
         <div class="mb-3"{% if field.name|slice:':8' == 'tertiary' %} data-tert{% endif %}><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
       {% endif %}{% endfor %}
       <script>(function(){var box=document.querySelector('input[name=categories][value=TERTIARY]');if(!box)return;var f=document.querySelectorAll('[data-tert]');function t(){f.forEach(function(e){e.style.display=box.checked?'':'none'})}box.addEventListener('change',t);t()})();</script>
-      <h3 class="h6 fw-bold mt-4">You</h3><p class="small muted">Who is setting up the school.</p>
+      <h3 class="auth-section">You</h3><p class="small muted">Who is setting up the school.</p>
       {% for field in form %}{% if field.name in 'registrant_role registrant_job_title' %}
         <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
       {% endif %}{% endfor %}
-      <h3 class="h6 fw-bold mt-4">First administrator</h3>
+      <h3 class="auth-section">First administrator</h3>
       {% for field in form %}{% if field.name in 'username admin_name admin_email password1 password2' %}
         <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
       {% endif %}{% endfor %}
-      <button class="btn btn-primary w-100 py-3" type="submit">Submit school registration →</button>
+      <button class="auth-btn" type="submit">Submit school registration →</button>
     </form>
+    <p class="text-center mt-3 mb-0"><a href="{% url 'login' %}">Already registered? Sign in</a></p>
   </div>
-</section></div>
+</div>
 {% endblock %}

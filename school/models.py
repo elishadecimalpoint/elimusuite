@@ -84,7 +84,7 @@ class SchoolProfile(TimeStamped):
     ownership = models.CharField('The school is', max_length=8, choices=OWNERSHIP_CHOICES, default='PRIVATE')
     registered_name = models.CharField('Registered name', max_length=180, blank=True, help_text='As on the registration certificate, if it differs from the school name.')
     moe_registration_number = models.CharField('MoE registration number', max_length=40, blank=True, help_text='Ministry of Education registration number, e.g. MOE/NKR/P/0456.')
-    kra_pin = models.CharField("School's KRA PIN", max_length=15, blank=True, help_text='Optional. Goes on ElimuSuite invoices to the school and on tax documents.')
+    kra_pin = models.CharField("School's KRA PIN", max_length=15, blank=True, help_text='Optional. Goes on esedu invoices to the school and on tax documents.')
     REGISTRANT_ROLES = [('OWNER', 'Owner or director'), ('PRINCIPAL', 'Principal / head teacher'), ('DEPUTY', 'Deputy principal'), ('BURSAR', 'Bursar / accountant'),
                         ('ADMIN', 'School administrator'), ('ICT', 'ICT officer'), ('OTHER', 'Other')]
     registrant_role = models.CharField('Your role', max_length=10, choices=REGISTRANT_ROLES, blank=True)
@@ -98,6 +98,8 @@ class SchoolProfile(TimeStamped):
     offers_junior = models.BooleanField('Junior school (Grade 7 – Grade 9)', default=True)
     offers_senior = models.BooleanField('Senior school (Grade 10 – Grade 12)', default=False)
     offers_tertiary = models.BooleanField('Tertiary: TVET / college / TVC (Year 1 – Year 4)', default=False)
+    final_grade = models.CharField('Senior-most class', max_length=20, blank=True, choices=[('Grade 6', 'Grade 6 (end of primary school)'), ('Grade 9', 'Grade 9 (end of junior school)'), ('Grade 12', 'Grade 12 (end of senior school)')],
+                                   help_text='The last class of the school. In automatic promotion its learners become "Class of <year>" instead of moving up. Blank means the highest class the school offers.')
     TERTIARY_TYPES = [('TVET', 'TVET institution'), ('COLLEGE', 'College'), ('TVC', 'Technical and Vocational College (TVC)'), ('OTHER', 'Other')]
     tertiary_type = models.CharField('Type of tertiary institution', max_length=8, choices=TERTIARY_TYPES, blank=True)
     tertiary_type_other = models.CharField('Other (please say)', max_length=80, blank=True)
@@ -216,13 +218,15 @@ class Term(TenantModel):
     name = models.CharField(max_length=30)
     start_date = models.DateField()
     end_date = models.DateField()
+    half_term_start = models.DateField(null=True, blank=True)
+    half_term_end = models.DateField(null=True, blank=True)
     is_current = models.BooleanField(default=False)
     class Meta: unique_together = [('academic_year','name')]
     def __str__(self): return f'{self.academic_year} - {self.name}'
 
 class ClassLevel(TenantModel):
     name = models.CharField(max_length=60, unique=False)
-    level_type = models.CharField(max_length=30, choices=[('PP','Pre-primary'),('PRIMARY','Primary'),('JUNIOR','Junior school'),('SENIOR','Senior school'),('TERTIARY','Tertiary'),('OTHER','Other')], default='SENIOR')
+    level_type = models.CharField(max_length=30, choices=[('PP','Pre-primary'),('PRIMARY','Primary'),('JUNIOR','Junior school'),('SENIOR','Senior school'),('TERTIARY','Tertiary'),('OTHER','Other'),('ALUMNI','Alumni (Class of year)')], default='SENIOR')
     class Meta:
         constraints = [models.UniqueConstraint(fields=['school', 'name'], name='uq_class_school_name')]
 
@@ -336,6 +340,7 @@ class FeeCharge(TenantModel):
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     due_date = models.DateField(null=True, blank=True)
     notes = models.CharField(max_length=255, blank=True)
+    structure = models.ForeignKey('FeeStructure', on_delete=models.SET_NULL, null=True, blank=True, related_name='charges')
     def __str__(self): return f'{self.student} - {self.fee_item}: {self.amount}'
 
 class Payment(TenantModel):
@@ -343,6 +348,7 @@ class Payment(TenantModel):
     METHOD = [('CASH','Cash'),('MPESA','M-Pesa'),('BANK','Bank'),('CHEQUE','Cheque'),('OTHER','Other'),('BURSARY','Bursary / fee waiver'),('SPONSOR','Sponsor remittance')]
     student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='payments')
     term = models.ForeignKey(Term, on_delete=models.PROTECT)
+    fund = models.CharField('Paying for', max_length=10, choices=[('FEES', 'School fees'), ('TRANSPORT', 'Transport'), ('OTHERS', 'Others')], default='FEES')
     receipt_number = models.CharField(max_length=60, unique=False)
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     payment_date = models.DateField(default=timezone.localdate)
@@ -664,6 +670,7 @@ class FeeStructureLine(TenantModel):
     fee_item = models.ForeignKey(FeeItem, on_delete=models.PROTECT, related_name='structure_lines')
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     due_date = models.DateField(null=True, blank=True)
+    optional = models.BooleanField('Optional (charge selected learners only)', default=False)
 
     class Meta:
         ordering = ['fee_item__name']
@@ -704,6 +711,10 @@ class PaymentAllocation(TenantModel):
                 raise ValidationError(
                     'A payment can only be allocated to a charge belonging to the same student.'
                 )
+
+            from .funds import fund_of_item
+            if self.pk is None and self.payment.fund != fund_of_item(self.charge.fee_item.name):
+                raise ValidationError('School fees, transport and Others money each pay their own charges only.')
 
             if self.payment.term_id != self.charge.term_id:
                 raise ValidationError(
@@ -1282,3 +1293,18 @@ class TransportFare(TenantModel):
     def __str__(self):
         return f'{self.route.code} {self.stop.name if self.stop_id else "(whole route)"} {self.get_trip_type_display()}: {self.amount}'
 
+
+
+class FeeStructureDeletion(TenantModel):
+    """The record kept when a fee structure is deleted: a PDF of the affected learners as they stood at that moment."""
+    name = models.CharField(max_length=140)
+    scope = models.CharField(max_length=200)
+    learners = models.PositiveIntegerField(default=0)
+    deleted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    pdf = models.BinaryField()
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name

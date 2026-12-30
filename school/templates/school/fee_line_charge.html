@@ -1,0 +1,7 @@
+{% extends 'school/base.html' %}{% block title %}Optional charge | esedu{% endblock %}{% block topbar_title %}Optional charge{% endblock %}{% block content %}
+<a class="small" href="{% url 'fee_structure_detail' structure.pk %}">← {{ structure.name }}</a>
+<div class="page-title mt-2">{{ line.fee_item.name }} — KSh {{ line.amount|floatformat:2 }}</div><div class="page-subtitle mb-3">Tick the learners to bill. Learners already billed for this item this term cannot be ticked.</div>
+<form method="post" class="panel">{% csrf_token %}
+<label class="fw-bold mb-2"><input type="checkbox" onclick="this.form.querySelectorAll('[name=learner]:not(:disabled)').forEach(c=>c.checked=this.checked)"> Select all</label>
+{% for s, billed in rows %}<label class="d-block py-1"><input type="checkbox" name="learner" value="{{ s.pk }}" {% if billed %}disabled checked{% endif %}> {{ s.full_name }} · {{ s.admission_number }}{% if s.stream %} · {{ s.stream.name }}{% endif %}{% if billed %} <span class="muted small">(billed)</span>{% endif %}</label>{% empty %}<p class="muted">No active learners in this class.</p>{% endfor %}
+<button class="btn btn-primary mt-2">Add charge</button></form>{% endblock %}

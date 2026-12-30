@@ -23,16 +23,18 @@ class ChannelForm(forms.ModelForm):
 
     class Meta:
         model = BankChannel
-        fields = ['bank', 'account_name', 'account_number', 'branch', 'paybill', 'parent_instructions', 'show_to_parents', 'api_enabled',
+        fields = ['bank', 'account_name', 'account_number', 'branch', 'purpose', 'paybill', 'parent_instructions', 'show_to_parents', 'api_enabled',
                   'environment', 'merchant_code', 'auto_receipt', 'active']
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
+        self.fields['purpose'].required = False
         for f in self.fields.values():
             f.widget.attrs['class'] = 'form-check-input' if isinstance(f.widget, forms.CheckboxInput) else ('form-select' if isinstance(f.widget, forms.Select) else 'form-control')
 
     def save(self, commit=True):
         obj = super().save(commit=False)
+        obj.purpose = self.cleaned_data.get('purpose') or 'FEES'
         for f in ('consumer_key', 'consumer_secret', 'api_key', 'ipn_secret'):
             obj.set_secret(f, self.cleaned_data.get(f))
         if commit:

@@ -103,6 +103,10 @@ class MpesaConfig(TenantModel):
     environment = models.CharField(max_length=12, choices=ENV, default='sandbox')
     shortcode = models.CharField(max_length=12, help_text='Paybill or till number')
     shortcode_type = models.CharField(max_length=8, choices=TYPE, default='PAYBILL')
+    transport_shortcode = models.CharField('Transport paybill / till', max_length=12, blank=True,
+                                           help_text='Leave blank if transport uses the same paybill: parents then enter T- before the admission number.')
+    others_shortcode = models.CharField('Others paybill / till', max_length=12, blank=True,
+                                        help_text='Leave blank if Others uses the same paybill: parents then enter O- before the admission number.')
     store_number = models.CharField(max_length=12, blank=True, help_text='Till only: the store / head-office number used for STK push')
     consumer_key_enc = models.TextField(blank=True)
     consumer_secret_enc = models.TextField(blank=True)
@@ -334,6 +338,7 @@ class BankChannel(TenantModel):
     branch = models.CharField(max_length=80, blank=True)
     paybill = models.CharField('Bank paybill (M-Pesa to bank)', max_length=12, blank=True, help_text="The bank's own M-Pesa paybill, if parents can pay from M-Pesa into this account.")
     parent_instructions = models.CharField(max_length=200, blank=True, help_text='e.g. "Use account 0123456789#ADMISSION NO". Leave blank for the default.')
+    purpose = models.CharField('Account is for', max_length=10, choices=[('FEES', 'School fees'), ('TRANSPORT', 'Transport'), ('OTHERS', 'Others')], default='FEES')
     show_to_parents = models.BooleanField(default=True)
     api_enabled = models.BooleanField('Receive instant payment notifications from the bank (IPN)', default=False)
     environment = models.CharField(max_length=12, choices=ENV, default='sandbox')

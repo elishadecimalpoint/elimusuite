@@ -151,7 +151,7 @@ class MembershipPaymentTests(LibraryBase):
     @mock.patch('resources.payments.access_token', return_value='tok')
     @mock.patch('resources.payments._http', return_value={'ResponseCode': '0', 'CheckoutRequestID': 'ws_CO_1', 'MerchantRequestID': 'm1', 'CustomerMessage': 'Success'})
     def test_signup_pay_callback_activates_and_recovery_works(self, http, tok):
-        r = self.client.post(reverse('resource_join'), {'plan': self.plan.pk, 'phone': '0712345678', 'full_name': 'Jane Teacher', 'username': 'janet',
+        r = self.client.post(reverse('resource_join'), {'plan': self.plan.pk, 'phone': '0712345678', 'full_name': 'Jane Teacher', 'username': 'janet@school.example',
                                                         'email': 'j@example.com', 'password': 'Str0ng-pass-2027'})
         self.assertEqual(r.status_code, 302)
         pay = MembershipPayment.objects.get()
@@ -171,7 +171,7 @@ class MembershipPaymentTests(LibraryBase):
         self.assertEqual(r.status_code, 302)
         r = self.client.post(reverse('resource_recover'), {'password1': 'An0ther-pass-99', 'password2': 'An0ther-pass-99'})
         self.assertEqual(r.status_code, 302)
-        self.assertTrue(User.objects.get(username='janet').check_password('An0ther-pass-99'))
+        self.assertTrue(User.objects.get(username='janet@school.example').check_password('An0ther-pass-99'))
 
     def test_failed_or_short_payment_does_not_activate(self):
         u = User.objects.create_user('payer', password=PW)
@@ -214,10 +214,10 @@ class PlatformAdminTests(LibraryBase):
         self.assertEqual(c.files.get().extension, 'LINK')
 
     def test_settings_saves_encrypted_secrets(self):
-        self.client.post(reverse('resource_members'), {'action': 'settings', 's-library_name': 'ElimuSuite Repository', 's-tagline': 'x', 's-whatsapp': '0722546300',
+        self.client.post(reverse('resource_members'), {'action': 'settings', 's-library_name': 'esedu Repository', 's-tagline': 'x', 's-whatsapp': '0722546300',
                                                        's-environment': 'sandbox', 's-shortcode': '600000', 's-shortcode_type': 'PAYBILL', 's-passkey': 'secret-pass'})
         cfg = LibrarySettings.load()
-        self.assertEqual(cfg.library_name, 'ElimuSuite Repository')
+        self.assertEqual(cfg.library_name, 'esedu Repository')
         self.assertNotIn('secret-pass', cfg.passkey_enc)
         self.assertEqual(cfg.get_secret('passkey'), 'secret-pass')
         self.assertEqual(cfg.whatsapp_link, 'https://wa.me/254722546300')

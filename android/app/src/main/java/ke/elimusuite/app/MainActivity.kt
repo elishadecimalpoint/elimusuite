@@ -13,13 +13,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.ChecklistRtl
+import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -32,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -89,7 +97,7 @@ class MainActivity : FragmentActivity() {
         deepLink.value = linkPath(intent)
     }
 
-    /** An ElimuSuite link (e.g. from SMS) opens that page of the full system inside the app. */
+    /** An esedu link (e.g. from SMS) opens that page of the full system inside the app. */
     private fun linkPath(intent: Intent?): String? {
         val uri: Uri = intent?.data ?: return null
         val base = Uri.parse(BuildConfig.BASE_URL)
@@ -114,7 +122,7 @@ fun AppRoot(deepLink: String?, consumed: () -> Unit) {
         composable("login") { LoginScreen { nav.navigate("tabs") { popUpTo(0) { inclusive = true } } } }
         composable("tabs") { Tabs(nav) }
         composable("web?path={path}", arguments = listOf(navArgument("path") { defaultValue = "/" })) { e ->
-            Screen("ElimuSuite", back) { pad -> WebScreen(e.arguments?.getString("path") ?: "/", Modifier.padding(pad)) { back() } }
+            Screen("esedu", back) { pad -> WebScreen(e.arguments?.getString("path") ?: "/", Modifier.padding(pad)) { back() } }
         }
         composable("timetable") { TimetableScreen("My timetable", "timetable/me", back) }
         composable("classes") { ClassesScreen(back) { id, name -> go("attendance/$id?name=" + Uri.encode(name)) } }
@@ -153,24 +161,62 @@ fun AppRoot(deepLink: String?, consumed: () -> Unit) {
     }
 }
 
+/** One button of the bottom bar: it either switches to a tab of the home screen (`tab`) or opens a screen (`route`). */
+private data class BarItem(val label: String, val icon: ImageVector, val tab: Int? = null, val route: String? = null)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Tabs(nav: NavHostController) {
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(0) }   // 0 Home, 1 Notices, 2 All modules, 3 Profile
     val me by Elimu.me.collectAsState()
-    val titles = listOf(me?.school?.name ?: "ElimuSuite", "Notices", "All modules", "Account")
+    val f = me?.features
+    val titles = listOf("Dashboard", "Messages", "All modules", "Profile")
+    // Which shortcuts appear depends on what the signed-in person may do, so every role gets a bar that works for them.
+    val bar = buildList<BarItem> {
+        add(BarItem("Home", Icons.Filled.Home, tab = 0))
+        if (f?.learners == true) add(BarItem("Students", Icons.Filled.Groups, route = "learners"))
+        else if (f?.family == true) add(BarItem(if (me?.kind == "learner") "My school" else "Children", Icons.Filled.FamilyRestroom, route = "children"))
+        if (f?.attendance == true) add(BarItem("Classes", Icons.Filled.ChecklistRtl, route = "classes"))
+        add(BarItem("Notices", Icons.Filled.Notifications, tab = 1))
+        add(BarItem("Profile", Icons.Filled.AccountCircle, tab = 3))
+    }
     Scaffold(
-        topBar = { if (tab != 2) TopAppBar(title = { Text(titles[tab]) }) },
+        topBar = {
+            when (tab) {
+                0 -> TopAppBar(
+                    title = { Text(titles[0], fontWeight = FontWeight.SemiBold) },
+                    navigationIcon = { IconButton(onClick = { tab = 2 }) { Icon(Icons.Filled.Menu, "All modules") } },
+                    actions = { IconButton(onClick = { tab = 1 }) { Icon(Icons.Filled.Notifications, "Notices") } },
+                )
+                2 -> {}
+                else -> TopAppBar(title = { Text(titles[tab], fontWeight = FontWeight.SemiBold) })
+            }
+        },
         bottomBar = {
-            NavigationBar {
-                listOf(Icons.Filled.Home to "Home", Icons.Filled.Notifications to "Notices", Icons.Filled.Apps to "All modules", Icons.Filled.AccountCircle to "Account")
-                    .forEachIndexed { i, (icon, label) -> NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) }, label = { Text(label) }) }
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                bar.forEach { item ->
+                    NavigationBarItem(
+                        selected = item.tab == tab,
+                        onClick = {
+                            val t = item.tab
+                            val r = item.route
+                            if (t != null) tab = t else if (r != null) nav.navigate(r)
+                        },
+                        icon = { Icon(item.icon, item.label) },
+                        label = { Text(item.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                    )
+                }
             }
         },
     ) { pad ->
         when (tab) {
             0 -> HomeScreen(pad) { route -> if (route == "web") tab = 2 else nav.navigate(route) }
-            1 -> NoticesScreen(pad)
+            1 -> MessagesScreen(pad)
             2 -> WebScreen("/", Modifier.padding(pad)) { tab = 0 }
             else -> AccountScreen(pad) { }
         }

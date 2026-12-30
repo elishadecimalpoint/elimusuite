@@ -10,6 +10,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from school.access_control import ROLE_SPECS
 from school.models import Announcement, Guardian, Student, StaffMember
+from school.usernames import stored_username
 from .auth import api, body, issue_token, schools_for, ApiError, token_from
 
 CHALLENGE_SALT = 'elimusuite.api.2fa'
@@ -31,7 +32,7 @@ def login(request):
     from safeguard import throttle
     if throttle.locked(request, username):
         raise ApiError(throttle.MESSAGE, 429)
-    user = authenticate(request, username=username, password=password)
+    user = authenticate(request, username=stored_username(username), password=password)
     if user is None or not user.is_active:
         throttle.failed(request, username)
         raise ApiError('Wrong username or password.', 401)

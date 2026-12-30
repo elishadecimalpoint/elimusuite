@@ -1,4 +1,4 @@
-"""Role-based permissions for ElimuSuite.
+"""Role-based permissions for esedu.
 
 Permission checks are enforced in the view layer, not merely by hiding links.
 """
@@ -36,6 +36,8 @@ PERMISSIONS = [
     ('sms.manage', 'Send SMS messages'),
     ('finance.view', 'View finance module'),
     ('finance.manage', 'Manage finance transactions'),
+    ('fees.create', 'Create fee structures'),
+    ('fees.modify', 'Modify and delete fee structures'),
     ('transport.view', 'View transport billing'),
     ('transport.manage', 'Manage routes, assignments and transport bills'),
     ('portal.view', 'View student/guardian portal'),
@@ -104,12 +106,25 @@ PERMISSIONS = [
     ('learning.manage', 'Create packaged lessons and review AI tutor chats'),
     ('dataprotection.manage', 'Handle data-protection requests (access, correction, deletion)'),
     ('auditlog.view', 'View the school activity log'),
+    ('learnerplus.view', 'View the full learner profile: UPI number, documents and comments'),
+    ('learnerplus.manage', 'Edit extra learner details, upload documents and post comments'),
+    ('leaving.manage', 'Process learners leaving: clearance and leaving certificates'),
+    ('optionals.manage', 'Enrol learners in optional subjects'),
+    ('staffattendance.manage', 'Take and view the staff attendance register'),
+    ('visitors.manage', 'Sign visitors in and out'),
+    ('website.manage', 'Edit the school website'),
+    ('automations.manage', 'Create and run automations (automatic SMS messages)'),
+    ('elearning.view', 'View live classes and learning materials'),
+    ('elearning.manage', 'Schedule live classes and post learning materials'),
+    ('homework.manage', 'Set homework, mark submissions and give feedback'),
+    ('targets.manage', 'Set exam target scores per subject and stream'),
+    ('approvals.view', 'Use the approvals inbox'),
 ]
 PERMISSION_MAP = dict(PERMISSIONS)
 SENSITIVE_GRANTS = {
     'students.register', 'students.delete', 'staff.manage', 'staff.delete',
     'exams.create', 'exams.edit', 'users.manage', 'school.settings',
-    'finance.view', 'finance.manage', 'reportcards.publish', 'budgets.manage', 'mpesa.manage', 'leave.approve',
+    'finance.view', 'finance.manage', 'fees.create', 'fees.modify', 'reportcards.publish', 'budgets.manage', 'mpesa.manage', 'leave.approve', 'leaving.manage', 'automations.manage', 'website.manage',
     'payroll.view', 'payroll.manage', 'payroll.approve', 'parents.message',
     'health.view', 'health.manage', 'bursaries.manage', 'feereminders.manage', 'backup.manage',
 }
@@ -207,11 +222,37 @@ PLUS_PERMS = {
     'teacher': ['badges.view', 'badges.manage', 'families.view', 'learning.view', 'learning.manage', 'appraisals.view'],
     'examination-officer': ['learning.view', 'appraisals.view'],
 }
+PLUS2_PERMS = {
+    'school-admin': ['learnerplus.view', 'learnerplus.manage', 'leaving.manage', 'optionals.manage', 'staffattendance.manage', 'visitors.manage',
+                     'website.manage', 'automations.manage', 'elearning.view', 'elearning.manage'],
+    'principal': ['learnerplus.view', 'leaving.manage', 'elearning.view'],
+    'deputy-principal': ['learnerplus.view', 'learnerplus.manage', 'leaving.manage', 'optionals.manage', 'staffattendance.manage', 'visitors.manage',
+                         'elearning.view', 'elearning.manage'],
+    'dos': ['learnerplus.view', 'optionals.manage', 'elearning.view', 'elearning.manage'],
+    'teacher': ['learnerplus.view', 'elearning.view', 'elearning.manage'],
+    'examination-officer': ['learnerplus.view', 'elearning.view'],
+    'gatekeeper': ['visitors.manage'],
+}
+# homework, exam targets and the approvals inbox
+for _code, _more in {
+    'school-admin': ['homework.manage', 'targets.manage', 'approvals.view'],
+    'principal': ['approvals.view', 'targets.manage'],
+    'deputy-principal': ['homework.manage', 'targets.manage', 'approvals.view'],
+    'dos': ['homework.manage', 'targets.manage'],
+    'examination-officer': ['targets.manage'],
+    'teacher': ['homework.manage'],
+    'bursar': ['approvals.view'],
+}.items():
+    PLUS2_PERMS.setdefault(_code, []).extend(_more)
+for _code, _extra in PLUS2_PERMS.items():
+    PLUS_PERMS.setdefault(_code, []).extend(_extra)
 for _code, _extra in PLUS_PERMS.items():
     NEW_ROLE_PERMS.setdefault(_code, []).extend(p for p in _extra if p not in NEW_ROLE_PERMS.get(_code, []))
 for _code, _extra in GATE_PORTFOLIO_PERMS.items():
     NEW_ROLE_PERMS.setdefault(_code, []).extend(_extra)
 for _code, _extra in NEW_ROLE_PERMS.items():
+    ROLE_SPECS[_code][1].extend(p for p in _extra if p not in ROLE_SPECS[_code][1])
+for _code, _extra in {'school-admin': ['fees.create'], 'principal': ['fees.create'], 'bursar': ['fees.create', 'fees.modify']}.items():
     ROLE_SPECS[_code][1].extend(p for p in _extra if p not in ROLE_SPECS[_code][1])
 STAFF_ROLE_CODES = set(ROLE_SPECS) - {'student', 'guardian'}
 
@@ -261,7 +302,7 @@ def permission_required(permission_code):
                 try:
                     body = render_to_string('school/403.html', {'permission': PERMISSION_MAP.get(permission_code, permission_code)}, request=request)
                 except Exception:
-                    body = ('You do not have permission to access this ElimuSuite function. '
+                    body = ('You do not have permission to access this esedu function. '
                             'Ask your school administrator to review your assigned role.')
                 return HttpResponseForbidden(body)
             return view_func(request, *args, **kwargs)

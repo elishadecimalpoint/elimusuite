@@ -1,4 +1,4 @@
-/* ElimuSuite workspace theme (light + dark). Loaded after legacy.css and overrides it. */
+/* esedu workspace theme (light + dark). Loaded after legacy.css and overrides it. */
 :root, [data-theme="light"] {
   --es-bg: #f6f7f9; --es-panel: #ffffff; --es-panel-2: #f9fafb; --es-sidebar: #fbfbfc;
   --es-ink: #111827; --es-ink-2: #374151; --es-muted: #6b7280; --es-line: #e5e7eb; --es-line-2: #eef0f3;

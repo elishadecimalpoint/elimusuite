@@ -92,7 +92,7 @@ if ('serviceWorker' in navigator && !/ElimuSuiteApp/.test(navigator.userAgent)) 
 /* Offline-friendly entry (attendance, marks). Forms with data-offline="<name>":
    - every change is kept on this device as a draft, so a dropped connection or closed tab loses nothing;
    - pressing Save with no network puts the entry in an outbox on this device;
-   - the outbox is sent automatically (from any ElimuSuite page) as soon as the network is back. */
+   - the outbox is sent automatically (from any esedu page) as soon as the network is back. */
 (function () {
   var OUTBOX = 'es-outbox', PREFIX = 'es-draft:';
   function get(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }

@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}Lesson plan · ElimuSuite{% endblock %}{% block topbar_title %}Lesson plans{% endblock %}
+{% block title %}Lesson plan · esedu{% endblock %}{% block topbar_title %}Lesson plans{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">{% if plan %}Edit lesson plan{% else %}New lesson plan{% endif %}</h1>
 {% if plan.reviewer_comment and plan.status != 'APPROVED' %}<div class="es-callout warn mt-2 mb-0">Reviewer: {{ plan.reviewer_comment }}</div>{% endif %}</div>

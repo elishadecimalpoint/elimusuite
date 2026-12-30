@@ -1,4 +1,4 @@
-"""Per-request tenant context and fail-closed manager for ElimuSuite."""
+"""Per-request tenant context and fail-closed manager for esedu."""
 from contextvars import ContextVar
 from django.db import models
 

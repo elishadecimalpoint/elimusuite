@@ -2,7 +2,7 @@
 {% block title %}{{ heading }} · {{ lib.library_name }}{% endblock %}
 {% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → {% if rtype %}<a href="{% url 'resource_type' rtype %}">{{ type_info.name }}</a>{% else %}Browse{% endif %}{% if level %} → {{ heading }}{% endif %}</div>{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3"><div><div class="lb-kicker">{% if type_info %}{{ type_info.short }}{% else %}ElimuSuite Repository{% endif %}</div><h1 class="lb-h1">{{ heading }}</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3"><div><div class="lb-kicker">{% if type_info %}{{ type_info.short }}{% else %}esedu Repository{% endif %}</div><h1 class="lb-h1">{{ heading }}</h1>
 <p class="lb-sub mb-0">{% if type_info %}{{ type_info.blurb }} {% endif %}{{ page.paginator.count }} collection{{ page.paginator.count|pluralize }}.</p></div></div>
 <div class="row g-3"><div class="col-lg-3"><form method="get" class="lb-card lb-card-b lb-side d-grid gap-2" {% if rtype or level %}action="{% url 'resource_browse' %}"{% endif %}>
 <div><label class="form-label small fw-semibold">Search</label><input class="form-control" name="q" value="{{ q }}" placeholder="e.g. Biology paper 2"></div>

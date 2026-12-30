@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}Reports · ElimuSuite{% endblock %}{% block topbar_title %}Reports{% endblock %}
+{% block title %}Reports · esedu{% endblock %}{% block topbar_title %}Reports{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker">School</div><h1 class="es-h1">Reports</h1><p class="muted mb-0">{{ total }} reports available to your role. Each one can be filtered and downloaded as Excel, PDF or CSV.</p></div>
 {% if user_permissions.can_finance_view %}<a class="btn btn-soft" href="{% url 'ipsas_statements' %}">IPSAS financial statements</a>{% endif %}</div>

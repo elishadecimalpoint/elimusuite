@@ -10,6 +10,7 @@ from decimal import Decimal
 from django.db.models import Sum, Count, Q, Avg, Max, Min
 from django.utils import timezone
 
+from school import funds
 from school.models import (
     Student, Guardian, ClassLevel, Stream, Term, AcademicYear, Examination, Mark, Subject, GradeBand, AttendanceRecord,
     FeeCharge, Payment, PaymentAllocation, Expense, PaymentVoucher, LedgerAccount, JournalLine, StaffMember,
@@ -266,9 +267,8 @@ def fee_balances(p):
     floor = Decimal(str(p.get('min_balance') or '0.01'))
     rows, tot = [], [ZERO, ZERO, ZERO]
     for s in _students(p).filter(status='ACTIVE').prefetch_related('guardians').order_by('class_level__name', 'last_name'):
-        billed = _d(FeeCharge.objects.filter(student=s).aggregate(t=Sum('amount'))['t'])
-        paid = _d(Payment.objects.filter(student=s, status='ACTIVE').aggregate(t=Sum('amount'))['t'])
-        bal = billed - paid
+        acc = funds.account(s)['fees']
+        billed, paid, bal = _d(acc['charged']), _d(acc['paid']), _d(acc['balance'])
         if bal < floor:
             continue
         g = s.guardians.first()

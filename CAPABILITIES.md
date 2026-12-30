@@ -1,7 +1,7 @@
 # ElimuSuite v4.2 — what it can do, and its limitations
 
 ElimuSuite is a multi-school, CBC-first school management system for Kenyan schools (PP1 – Grade 12, CBC / CBE only). One installation serves many schools; each school's data is kept separate. It runs in any web
-browser and as an Android app (WebView), and is written in Python / Django with PostgreSQL.
+browser and as a native Android app (Kotlin; opens the full web system for modules it does not show natively), and is written in Python / Django with PostgreSQL.
 
 ---
 
@@ -9,13 +9,11 @@ browser and as an Android app (WebView), and is written in Python / Django with 
 
 * A public **landing page** at the site address explains the system and prices and lets a school register for the free trial.
 
-* **Single school: KES 25,000 per year, VAT (15%) included** — KES 21,739.13 + VAT KES 3,260.87.
-* **Group of schools (2 or more): KES 18,000 per school per year, VAT included** — KES 15,652.17 + VAT KES 2,347.83 per
-  school. The group pays for every school in it (e.g. 5 schools = KES 90,000).
-* Shown on registration, on the "awaiting payment" page (with a pro-forma invoice PDF), on the group dashboard (group
-  invoice PDF) and in the platform owner's school list (fee per school and expected annual income). Prices and the VAT
-  rate are settings (`PLATFORM_ANNUAL_PRICE`, `PLATFORM_GROUP_PRICE_PER_SCHOOL`, `PLATFORM_VAT_RATE`).
-* Note: Kenya's standard VAT rate is currently 16%; confirm the rate with your accountant before invoicing. Official tax
+* **Termly: KES 6,000 per term, VAT (16%) included** — KES 5,172.41 + VAT KES 827.59.
+* **Yearly: KES 15,000 per year, VAT included** — KES 12,931.03 + VAT KES 2,068.97 (KES 3,000 less than three terms). The price is the same for every school.
+* Shown on registration, on the "awaiting payment" page (with a pro-forma invoice PDF for either plan) and in the platform owner's school list (fee per school and expected annual income). Prices and the VAT
+  rate are settings (`PLATFORM_TERM_PRICE`, `PLATFORM_ANNUAL_PRICE`, `PLATFORM_VAT_RATE`).
+* Note: the VAT rate is 16%, Kenya's standard rate; change `PLATFORM_VAT_RATE` if the rate changes. Official tax
   invoices must come from KRA eTIMS — ElimuSuite issues pro-forma invoices only.
 
 ## 1. Platform and access
@@ -29,14 +27,14 @@ browser and as an Android app (WebView), and is written in Python / Django with 
   M-Pesa and banks, transport, timetable, exams, payroll.
 * **Roles ready-made:** School Administrator, Principal, Deputy Principal, Director of Studies, Examination Officer,
   Bursar, Teacher, Librarian, Student, Parent/Guardian — about 90 permissions, editable, plus extra permissions per person.
-* **Audit log** of important actions; light and dark themes; installable web app (PWA); Android app wrapper.
+* **Audit log** of important actions; light and dark themes; installable web app (PWA); native Android app.
 * **Help & support:** floating WhatsApp (+254 728 907 096) and Call buttons on every page, and a Help & support page.
 
 ## 2. Learners, classes and people
 
 * Classes registered as grade + name (e.g. Grade 7 Yellow); CBC levels PP1 – Grade 12; school categories decide which
   grades exist.
-* Learner records with photo, guardians, status, automatic admission numbers, Excel import, promotion between classes,
+* Learner records with photo, guardians, status, automatic admission numbers, Excel import, promotion between classes (manual, or automatic for the whole school),
   admission register, printable admission forms.
 * **Public admission form** → applications → enrolment.
 * Parents/guardians (many per learner), staff directory, **teacher registration by school leaders** (registered teachers
@@ -199,13 +197,13 @@ accounting + aSc-style timetable + payroll + resource library + AI questions), b
   compliance review or ODPC registration paperwork. Do these before scaling.
 
 ### Mobile and offline
-* **Android app is a web wrapper**, not a native app; there is **no iOS app**, no offline mode and no push
+* **Android app** is native for the dashboard, classes, attendance, marks, timetable, gate and library desks, fees and family screens, and opens the web system for everything else; there is **no iOS app**, only partial offline use (saved attendance, marks, scans and payments are sent later) and no push
   notifications. Several competitors have native apps for parents and teachers that work on weak connections.
 * **SMS only through Africa's Talking.** WhatsApp sharing opens WhatsApp on the sender's phone (wa.me links); there is no
   WhatsApp Business API bulk sending and no USSD for parents without smartphones.
 
 ### Integrations not built
-* **NEMIS / KEMIS export** (learner UPI, government data returns) — not built. Competitors increasingly offer this.
+* **NEMIS / KEMIS export** (government data returns) — not built. The learner's NEMIS / UPI number is now stored on the learner profile, but there is no NEMIS upload or export file.
 * **KNEC** registration / results import, **TSC** data — not built.
 * **KRA iTax** and **NSSF/SHA portal** files are produced as Excel summaries, not in the official upload formats.
 * **Bank APIs:** the IPN receivers follow the banks' notification styles but have **not been tested against live bank
@@ -214,11 +212,11 @@ accounting + aSc-style timetable + payroll + resource library + AI questions), b
   devices, smart cards or GPS bus tracking.
 
 ### Features others have that ElimuSuite lacks or has only partly
-* **Boarding:** no visitors' book, no biometric/gate-scanner integration, no meal-card or cafeteria point of sale.
+* **Boarding:** no biometric/gate-scanner integration, no meal-card or cafeteria point of sale, and no tuck shop or pocket-money till. (A visitors' book now exists.)
 * **Stores:** no kitchen menu planning or per-meal consumption costing; stock is not yet posted to the general ledger.
 * **Bursaries:** no automatic scholarship rules (e.g. % discounts for siblings); sponsor receipts post to the bank
   account even if the sponsor paid by M-Pesa or cash.
-* **Online learning (LMS):** class work and online exams exist, but no video lessons, live classes or content authoring.
+* **Online learning (LMS):** class work, online exams, live-class links (Jitsi, Zoom, Meet, Teams) and posted learning materials exist. The system does not host video, record lessons or run the video call itself; there is no course authoring or progress tracking.
 * **Timetable:** no room-capacity optimisation, at most two weeks per cycle, no card-relation rules beyond those
   listed; the cover planner does not yet track cover-duty fairness over a term; very large schools may need a longer
   generation time.
@@ -261,3 +259,46 @@ accounting + aSc-style timetable + payroll + resource library + AI questions), b
 **Finance:** overdue fees ageing, fee payment plans, funds (restricted and general, transfers), leases (IPSAS 13: operating, and finance leases with present value and interest/principal schedule). Doubtful fees is linked in the menu.
 
 **Staff and governance:** appraisal cycles (self-assessment, appraiser rating, targets, staff response), data-protection requests (identity check, learner data export), and a filterable activity log with CSV export.
+
+## Added: full learner profile, leaving, heatmap, performance panel, Ask, statutory returns, e-learning and school extras
+All of these live in the new `schoolplus` app (plus small changes to the dashboard, payroll and menus). Database change: new tables only (`schoolplus` migration 0001) and an additive
+role-permission sync (0002). Nothing existing is altered.
+
+**Learner profile** (`/students/<id>/profile/`, permissions `learnerplus.view` / `learnerplus.manage`): NEMIS/UPI number, birth certificate number, nationality, religion, blood group,
+learner category (day / boarding / day-boarding), house, previous school, special needs; **documents** (PDF, pictures, Word, Excel up to 8 MB, downloaded only through a permission-checked link,
+never public); **comments** with `@username` mentions (the colleague sees them under *Comments for me*); optional subjects; leaving history.
+**Leaving and clearance** (`leaving.manage`): library, fees, school property and boarding checklist with a live fee-balance and unreturned-books check; a leaving certificate (PDF, numbered LC/year/0001)
+can be issued only when everything is cleared, and marks the learner Transferred, Completed or Inactive. **Alumni** page (search, filter by "Class of" year, CSV). **Optional subjects**: enrol learners per class, subject and year.
+
+**Subject × stream heatmap** (`/analytics/heatmap/`): mean score per subject and stream for any exam, colour-coded, with the weakest two subjects per stream listed.
+
+**Dashboard performance panel**: this term compared with the previous term: fees collected, collection rate (finance roles only), learner attendance, staff attendance, new admissions, learners who left, mean score of the term's latest exam.
+A warning lists streams that have not taken today's register (weekdays after 9 am).
+**Ask** (`/ask/`, the "Ask" button in the top bar): plain-words questions answered from the school's own records with no outside service: number of learners (per class), attendance today, registers not taken,
+fees collected (today / this month), largest fee balances, one learner's balance, birthdays today, number of staff, learner search. Finance answers need the finance permission.
+
+**Payroll returns** (payroll run page): CSV files for the KRA **P10** (PAYE), **NSSF**, **SHA (SHIF)** and **Housing levy** returns. The combined "Statutory returns" sheet in the Excel export already existed. The column
+order follows the usual portal templates; always compare with the template currently on the portal before uploading.
+
+**E-learning**: schedule **live classes** (a free Jitsi Meet room is created for you, or paste a Zoom / Google Meet / Teams link) and post **learning materials** (video links, website links, documents, typed notes) per class.
+Learners and parents see an **E-learning** page with a Join button and the materials for their class only.
+
+**School extras**: **staff attendance** register with a monthly report and CSV; **visitors' book** (sign in and out, badge, vehicle, CSV); **school website** (public page at `/site/<school code>/`, hidden until published, with news and an
+"Apply for admission" button); **automations** (automatic SMS to a learner's guardian when a learner has been absent N days, owes more than N shillings, or has a birthday; run every morning by `daily_jobs`, or on demand;
+each learner is messaged only once per repeat window).
+
+**Still not built:** tuck shop and pocket money, NEMIS upload files, multiple campuses inside one school, video hosting, and a general-purpose AI assistant (Ask understands a fixed set of questions).
+
+## Added: homework, exam targets, ID cards, approvals inbox and cash-flow forecast
+**Homework** (`/teaching/homework/`, permission `homework.manage`; learners and parents use *Homework* in the portal): a teacher sets homework for a class (or one stream) with a due date, instructions, an optional worksheet file and a
+mark total; learners, or a parent for them, hand in typed text, a file or both; the teacher sees who has handed in, who is missing and who is late, enters a mark and written feedback, and the learner and parent see both.
+Late work is flagged from the time of hand-in. Work can be changed until it is marked, then it is locked. Files download only through permission-checked links (the teacher, and the child's own parent or the learner).
+**Exam targets** (`/analytics/targets/`, `targets.manage`): set a target mean score (percent) per subject, for the whole class or for each stream; *Targets vs results* (`/analytics/targets/compare/`) shows target, actual and gap per
+subject with a bar chart, subjects on target per stream, and a per-stream summary; the **heatmap** has a "Gap to target" mode (green on or above target, amber up to 5 points below, red more than 5 below) and a target-versus-actual chart.
+**Learner ID cards** (`/people/id-cards/`, `gate.view`): bank-card size, ten to an A4 sheet; front with school logo, photo, name, admission number, class, validity, QR code and Code128 barcode of the admission number; optional back side
+(return details, barcode, signature line) mirrored for double-sided printing; filter by class, stream or a list of admission numbers; a one-click card on each learner's profile. The older Gate card page now prints the same design.
+**Approvals inbox** (`/approvals/`, `approvals.view`): one page listing what waits for the signed-in person: staff leave, payroll runs, payment vouchers, purchase orders, budgets and exeats, each with who, how much and how long it has
+waited. Each row opens the item's own page, where the existing rules apply (approval limits, nobody approves their own request); nothing is approved from the inbox. Own leave and own vouchers are left out, and items above the person's
+approval limit are marked. Bursary awards have no approval step in this system, so awards still waiting for sponsor money are listed as follow-ups.
+**Cash-flow forecast** (`/finance/forecast/`, `finance.view`): an estimate of month-by-month fee income (expected, pessimistic, optimistic) against payroll and other spending, with running cash from an optional opening balance, a chart and an
+on-page explanation of the method: same months last year adjusted for the recent trend, capped by what is owed plus last year's billing; payroll from the latest run; expenses from the last six months. It is an estimate and says so.

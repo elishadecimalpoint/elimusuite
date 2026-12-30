@@ -10,14 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChecklistRtl
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.EditNote
@@ -27,6 +26,7 @@ import androidx.compose.material.icons.filled.LocalLibrary
 import androidx.compose.material.icons.filled.MeetingRoom
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,10 +46,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import ke.elimusuite.app.data.Children
+import ke.elimusuite.app.data.Classes
+import ke.elimusuite.app.data.Dashboard as DashboardData
 import ke.elimusuite.app.data.Elimu
+import ke.elimusuite.app.data.Exams
 import ke.elimusuite.app.data.Me
+import ke.elimusuite.app.data.Timetable
+import java.time.LocalDate
+import kotlin.math.roundToInt
 
 data class Tile(val title: String, val hint: String, val icon: ImageVector, val color: Color, val route: String)
+
+/** One number in the overview grid. */
+private data class Overview(val label: String, val value: String, val icon: ImageVector, val color: Color, val route: String)
 
 fun tilesFor(me: Me): List<Tile> {
     val f = me.features
@@ -71,23 +81,57 @@ fun tilesFor(me: Me): List<Tile> {
 @Composable
 fun HomeScreen(padding: PaddingValues, open: (String) -> Unit) {
     val me by Elimu.me.collectAsState()
+    LaunchedEffect(Unit) { runCatching { Elimu.refreshMe() }; runCatching { Elimu.outbox.flush() } }
+    val m = me
+    if (m != null) HomeContent(m, padding, open)
+}
+
+private fun <T> Loader<T>.data(): T? = (state as? Load.Ready<T>)?.data
+
+@Composable
+private fun HomeContent(m: Me, padding: PaddingValues, open: (String) -> Unit) {
     val outbox by Elimu.outbox.items.collectAsState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { runCatching { Elimu.refreshMe() }; runCatching { Elimu.outbox.flush() } }
-    val m = me ?: return
-    val tiles = tilesFor(m)
-    LazyVerticalGrid(GridCells.Adaptive(160.dp), Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(12.dp),
-                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-                Text(greeting() + ", " + m.user.name.substringBefore(' '), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text(listOf(m.school.name, m.roles.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" · "),
-                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    val f = m.features
+    // Each block only loads what this person's role allows; a block that cannot load is simply left out.
+    val dash = rememberApi("dashboard", DashboardData.serializer(), enabled = f.dashboard).data()
+    val classes = rememberApi("classes", Classes.serializer(), enabled = f.attendance).data()
+    val exams = rememberApi("exams", Exams.serializer(), enabled = f.marks).data()
+    val timetable = rememberApi("timetable/me", Timetable.serializer(), enabled = f.timetable && !f.family).data()
+    val kids = rememberApi("children", Children.serializer(), enabled = f.family).data()
+
+    val fees = dash?.fees
+    val today = LocalDate.now().dayOfWeek.value - 1
+    val lessons = timetable?.entries?.filter { it.day == today }?.sortedBy { it.order }.orEmpty()
+    val overview = buildList<Overview> {
+        if (dash != null) {
+            add(Overview("Learners", dash.learners.toString(), Icons.Filled.Groups, Info, if (f.learners) "learners" else "dashboard"))
+            add(Overview("Staff", dash.staff.toString(), Icons.Filled.Badge, Color(0xFF7C3AED), "dashboard"))
         }
-        if (outbox.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+        if (classes != null) add(Overview("Classes", classes.classes.size.toString(), Icons.Filled.ChecklistRtl, Ok, "classes"))
+        if (dash != null) {
+            val rate = dash.attendanceToday.rate
+            add(Overview("Attendance", if (rate != null) "${rate.roundToInt()}%" else "–", Icons.Filled.CheckCircle, Brand, "dashboard"))
+        }
+        if (exams != null) add(Overview("Exams", exams.exams.size.toString(), Icons.Filled.EditNote, Color(0xFF0891B2), "exams"))
+        if (fees != null) add(Overview("Fees due", shortKes(fees.outstanding), Icons.Filled.AccountBalanceWallet, Warn, if (f.finance) "balances" else "dashboard"))
+        if (timetable != null && timetable.published && !f.family) add(Overview("Lessons today", lessons.size.toString(), Icons.Filled.CalendarMonth, Color(0xFF9333EA), "timetable"))
+        if (kids != null) {
+            add(Overview(if (m.kind == "learner") "My school" else "Children", kids.children.size.toString(), Icons.Filled.FamilyRestroom, Color(0xFF7C3AED), "children"))
+            add(Overview("Fees due", shortKes(kids.children.sumOf { it.balance }), Icons.Filled.AccountBalanceWallet, Warn, "children"))
+        }
+    }.take(6)
+    val first = m.user.name.substringBefore(' ').ifBlank { m.user.username }
+
+    LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            WelcomeBanner("Welcome back, $first", "Have a great day at ${m.school.name.ifBlank { "school" }}", Icons.Filled.School,
+                          actionLabel = "All modules") { open("web") }
+        }
+        if (outbox.isNotEmpty()) item {
             val stuck = outbox.filter { it.error != null }
-            Card(onClick = { scope.launch { Elimu.outbox.flush() } }, colors = CardDefaults.cardColors(containerColor = if (stuck.isEmpty()) Color(0xFFFFF7ED) else Color(0xFFFEF2F2))) {
+            Card(onClick = { scope.launch { Elimu.outbox.flush() } }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                 colors = CardDefaults.cardColors(containerColor = if (stuck.isEmpty()) Color(0xFFFFF7ED) else Color(0xFFFEF2F2))) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Sync, null, tint = if (stuck.isEmpty()) Warn else Bad)
                     Spacer(Modifier.width(10.dp))
@@ -99,23 +143,108 @@ fun HomeScreen(padding: PaddingValues, open: (String) -> Unit) {
                 }
             }
         }
-        items(tiles) { t ->
-            Card(onClick = { open(t.route) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(1.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    IconBadge(t.icon, t.color)
-                    Spacer(Modifier.height(12.dp))
-                    Text(t.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text(t.hint, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (overview.isNotEmpty()) {
+            item { SectionHeader("Overview") }
+            items(overview.chunked(3)) { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { o -> OverviewTile(o.label, o.value, o.icon, o.color, Modifier.weight(1f)) { open(o.route) } }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Card(onClick = { open("web") }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        if (dash != null && dash.attendanceToday.marked > 0) {
+            val a = dash.attendanceToday
+            item { SectionHeader("Attendance today", "Details") { open("dashboard") } }
+            item {
+                Panel(onClick = { open("dashboard") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Donut(((a.rate ?: 0.0) / 100.0).toFloat(), if (a.rate != null) "${a.rate.roundToInt()}%" else "–")
+                        Spacer(Modifier.width(20.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Present  ${a.present}", color = Ok, fontWeight = FontWeight.SemiBold)
+                            Text("Absent  ${a.absent}", color = Bad, fontWeight = FontWeight.SemiBold)
+                            Text("Marked  ${a.marked}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        if (lessons.isNotEmpty()) {
+            item { SectionHeader("Today's schedule", "View all") { open("timetable") } }
+            items(lessons.take(4)) { l ->
+                Panel(onClick = { open("timetable") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.width(64.dp)) {
+                            Text(l.start, fontWeight = FontWeight.Bold)
+                            Text(l.end, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(l.subject, fontWeight = FontWeight.SemiBold)
+                            Text(listOf(l.classes, l.room).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(l.period, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        if (fees != null && fees.recent.isNotEmpty()) {
+            item { SectionHeader("Recent payments", if (f.finance) "View all" else null) { open("payments") } }
+            items(fees.recent.take(3)) { p ->
+                Panel(onClick = if (f.finance) ({ open("payments") }) else null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AvatarCircle(p.name, tint = Ok)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(p.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(listOf(p.receipt, p.date.take(10)).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(kes(p.amount), fontWeight = FontWeight.Bold, color = Ok)
+                    }
+                }
+            }
+        }
+        if (kids != null && kids.children.isNotEmpty()) {
+            item { SectionHeader(if (m.kind == "learner") "My school" else "My children", "View all") { open("children") } }
+            items(kids.children.take(3)) { c ->
+                Panel(onClick = { open("child/${c.id}") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AvatarCircle(c.name)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(c.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(listOf(c.klass, c.adm).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (c.balance > 0) Pill(kes(c.balance), Warn) else Pill("Paid up", Ok)
+                    }
+                }
+            }
+        }
+        val quick = tilesFor(m)
+        if (quick.isNotEmpty()) {
+            item { SectionHeader("Quick actions") }
+            items(quick.chunked(2)) { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { t ->
+                        Card(onClick = { open(t.route) }, modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                             elevation = CardDefaults.cardElevation(1.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                IconBadge(t.icon, t.color)
+                                Spacer(Modifier.height(10.dp))
+                                Text(t.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                Text(t.hint, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        item {
+            Card(onClick = { open("web") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Badge, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("All ElimuSuite modules", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("All esedu modules", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text("Report cards, boarding, payroll, accounts and everything else your role allows", fontSize = 13.sp,
                              color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
@@ -123,9 +252,4 @@ fun HomeScreen(padding: PaddingValues, open: (String) -> Unit) {
             }
         }
     }
-}
-
-private fun greeting(): String {
-    val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-    return when { h < 12 -> "Good morning"; h < 17 -> "Good afternoon"; else -> "Good evening" }
 }

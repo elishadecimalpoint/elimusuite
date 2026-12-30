@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}{{ route.name }} fares · ElimuSuite{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block title %}{{ route.name }} fares · esedu{% endblock %}{% block topbar_title %}Transport{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'transport_setup' %}">Routes & fares</a> · {{ route.vehicle|default:"No vehicle" }}</div><h1 class="es-h1">{{ route.code }} — {{ route.name }}</h1>
 <p class="muted mb-0">Set termly fares. A pickup point's fare overrides the whole-route fare. Learners on one-way trips are only billed if a one-way fare is set.</p></div>

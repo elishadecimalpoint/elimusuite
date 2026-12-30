@@ -36,9 +36,9 @@ class PrincipalTwoAccountsTests(TestCase):
     def test_principal_admin_creates_office_account_with_own_sms_phone(self):
         personal, _ = self.member('jane@gmail.com', 'principal', 'school-admin')
         self.client.force_login(personal)
-        r = self.create('principal@sotdemo', phone='0722 111 222')
+        r = self.create('principal@sotdemo.ac.ke', phone='0722 111 222')
         self.assertEqual(r.status_code, 302, r.content[:2000])
-        office = User.objects.get(username='principal@sotdemo')
+        office = User.objects.get(username='principal@sotdemo.ac.ke')
         m = SchoolMembership.objects.get(school=self.school, user=office)
         self.assertEqual({r.code for r in m.roles.all()}, {'principal', 'school-admin'})
         self.assertEqual(SignInPhone.objects.get(user=office).phone, '0722 111 222')
@@ -47,16 +47,16 @@ class PrincipalTwoAccountsTests(TestCase):
         self.client.logout()
         with mock.patch.dict(os.environ, {'AT_USERNAME': 'sandbox', 'AT_API_KEY': 'k'}), \
                 mock.patch('school.portal_services.send_sms', side_effect=lambda **kw: SMSMessage.all_objects.create(recipient=kw['recipient'], message=kw['message'], status='SENT')):
-            r = self.client.post(reverse('login'), {'username': 'principal@sotdemo', 'password': 'An0ther!Strong#Pass'})
+            r = self.client.post(reverse('login'), {'username': 'principal@sotdemo.ac.ke', 'password': 'An0ther!Strong#Pass'})
         self.assertRedirects(r, reverse('login_verify'), fetch_redirect_response=False)
 
     def test_bad_phone_rejected_and_phone_can_be_changed_or_cleared(self):
         personal, _ = self.member('jane2@gmail.com', 'principal', 'school-admin')
         self.client.force_login(personal)
-        r = self.create('office2@sotdemo', phone='0722')
+        r = self.create('office2@sotdemo.ac.ke', phone='0722')
         self.assertContains(r, 'Enter a full phone number')
-        self.create('office3@sotdemo', phone='0711000111')
-        m = SchoolMembership.objects.get(school=self.school, user__username='office3@sotdemo')
+        self.create('office3@sotdemo.ac.ke', phone='0711000111')
+        m = SchoolMembership.objects.get(school=self.school, user__username='office3@sotdemo.ac.ke')
         roles = list(m.roles.values_list('pk', flat=True))
         self.client.post(reverse('school_user_edit', args=[m.pk]), {'roles': roles, 'is_active': 'on', 'sign_in_phone': ''})
         self.assertFalse(SignInPhone.objects.filter(user=m.user).exists())

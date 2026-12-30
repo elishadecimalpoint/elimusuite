@@ -198,7 +198,7 @@ def _pdf(request, rep, data, params):
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer
     buf = io.BytesIO()
     page = landscape(A4) if rep.landscape or len(data['columns']) > 8 else A4
-    school = request.current_school.name if request.current_school else 'ElimuSuite'
+    school = request.current_school.name if request.current_school else 'esedu'
 
     def footer(canvas, doc):
         canvas.saveState()

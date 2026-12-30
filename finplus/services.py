@@ -22,15 +22,16 @@ def add_months(d, n):
 
 
 def student_balance(student):
-    charged = student.fee_charges.aggregate(v=Sum('amount'))['v'] or ZERO
-    paid = PaymentAllocation.objects.filter(charge__student=student, payment__status='ACTIVE').aggregate(v=Sum('amount'))['v'] or ZERO
+    charged = student.fee_charges.exclude(fee_item__name__in=['Transport', 'Others']).aggregate(v=Sum('amount'))['v'] or ZERO
+    paid = (PaymentAllocation.objects.filter(charge__student=student, payment__status='ACTIVE').exclude(charge__fee_item__name__in=['Transport', 'Others'])
+            .aggregate(v=Sum('amount'))['v'] or ZERO)
     return q(charged - paid)
 
 
 def oldest_overdue_date(student, today):
     """Date the oldest still-unpaid fee became due (charge due date, else the end of its term), or None if nothing is overdue."""
     best = None
-    for c in student.fee_charges.select_related('term'):
+    for c in student.fee_charges.exclude(fee_item__name__in=['Transport', 'Others']).select_related('term'):
         paid = c.allocations.filter(payment__status='ACTIVE').aggregate(v=Sum('amount'))['v'] or ZERO
         if c.amount - paid <= 0:
             continue

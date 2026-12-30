@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}Notices · ElimuSuite{% endblock %}{% block topbar_title %}Notices{% endblock %}
+{% block title %}Notices · esedu{% endblock %}{% block topbar_title %}Notices{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><h1 class="es-h1">Notices</h1><p class="muted mb-0">{% if guardian %}Messages from the school about your children.{% else %}School messages to parents that you are tagged on.{% endif %}</p></div></div>
 {% if tags %}<div class="es-card mb-3"><div class="es-card-head"><h2>You are tagged on</h2></div><div class="es-card-body d-grid gap-2">{% for t in tags %}<div class="p-3 rounded" style="background:var(--es-hover,#f6f8fb)"><div class="d-flex justify-content-between gap-2"><div><div class="fw-semibold">{{ t.notice.title }}</div><div class="small muted">{{ t.reason }} · parents of {{ t.notice.audience }} · {{ t.notice.created_at|date:"j M Y" }}</div></div>

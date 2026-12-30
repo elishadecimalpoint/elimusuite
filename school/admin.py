@@ -3,7 +3,7 @@ from .models import (SchoolProfile, AcademicYear, Term, ClassLevel, Stream, Subj
 admin.site.site_header = 'School Management System'
 admin.site.site_title = 'School Administration'
 admin.site.index_title = 'Manage school operations'
-# The Django admin site is reserved for platform super administrators. School-level access is managed through ElimuSuite RBAC.
+# The Django admin site is reserved for platform super administrators. School-level access is managed through esedu RBAC.
 admin.site.has_permission = lambda request: bool(request.user.is_active and request.user.is_superuser)
 
 @admin.register(Student)

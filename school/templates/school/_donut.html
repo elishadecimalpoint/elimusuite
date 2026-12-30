@@ -1,0 +1,3 @@
+{% if donut.total %}<div class="dx-donut"><svg viewBox="0 0 42 42" role="img" aria-label="{{ label }}">
+{% for r in donut.rows %}{% if r.share %}<circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ r.color }}" stroke-width="7" stroke-dasharray="{{ r.share }} {{ r.rest }}" stroke-dashoffset="{{ r.offset }}"><title>{{ r.label }}: {{ r.percent }}%</title></circle>{% endif %}{% endfor %}
+</svg><div>{% for r in donut.rows %}<div class="dx-key d-flex mb-1"><span class="dx-dot" style="background:{{ r.color }}"></span>{{ r.label }} · <b>{{ r.value|floatformat:"0g" }}</b> ({{ r.percent }}%)</div>{% endfor %}</div></div>{% else %}<p class="muted small mb-0">{{ empty }}</p>{% endif %}

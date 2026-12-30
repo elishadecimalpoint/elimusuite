@@ -191,7 +191,7 @@ def p9_pdf(profiles, year, school):
                                ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f1f5f9')), ('ALIGN', (1, 0), (-1, -1), 'RIGHT'), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE')]))
         story += [t, Spacer(1, 6),
                   Paragraph(f'Total chargeable pay: KES {tot["taxable"]:,.2f} · Total tax (PAYE) deducted: <b>KES {tot["paye"]:,.2f}</b>. '
-                            'Figures from approved/paid payrolls in ElimuSuite. Attach to the employee\'s iTax return.', ss['Normal']),
+                            'Figures from approved/paid payrolls in esedu. Attach to the employee\'s iTax return.', ss['Normal']),
                   Spacer(1, 14), Paragraph('Employer signature & stamp: ______________________________ &nbsp;&nbsp; Date: ______________', ss['Normal'])]
         if i < len(profiles) - 1:
             story.append(PageBreak())

@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'mobileapi',
     'fleet',
     'families',
+    'schoolplus',
     'teaching',
     'finplus',
     'governance',
@@ -118,6 +119,8 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Added to the stylesheet and script addresses so every deploy is fetched fresh, even by devices with an old saved copy.
+ASSET_VERSION = (os.environ.get('RENDER_GIT_COMMIT') or os.environ.get('ASSET_VERSION') or 'v6')[:12]
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
@@ -150,7 +153,7 @@ SESSION_COOKIE_AGE = int(os.environ.get('SESSION_COOKIE_AGE', str(60 * 60 * 10))
 DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
-# ---------------------------------------------------------------- ElimuSuite v3 integrations
+# ---------------------------------------------------------------- esedu v3 integrations
 # Public URL used to build M-Pesa callback addresses (must be HTTPS in production).
 # Public address used in M-Pesa / bank callback URLs. On Render it defaults to the service's own address (RENDER_EXTERNAL_URL).
 PUBLIC_BASE_URL = (os.environ.get('PUBLIC_BASE_URL', '') or os.environ.get('RENDER_EXTERNAL_URL', '')).rstrip('/')
@@ -190,7 +193,7 @@ if os.environ.get('EMAIL_HOST'):
     EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'ElimuSuite <no-reply@localhost>')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'esedu <no-reply@localhost>')
 
 
 # Assistance buttons shown on every page (WhatsApp and phone call)

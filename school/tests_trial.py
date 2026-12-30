@@ -15,7 +15,7 @@ PW = 'V3ry-strong-pass!'
 class TrialTests(TestCase):
     def register(self):
         return self.client.post(reverse('school_register'), {'school_name': 'Kapsabet Hills', 'kra_pin': 'P051234567Z', 'registrant_role': 'OWNER', 'ownership': 'PRIVATE', 'categories': ['JUNIOR'], 'school_code': 'KH01',
-                                                             'username': 'khadmin', 'admin_name': 'KH Admin', 'admin_email': 'a@kh.example',
+                                                             'username': 'khadmin@school.example', 'admin_name': 'KH Admin', 'admin_email': 'a@kh.example',
                                                              'password1': PW, 'password2': PW})
 
     def test_trial_then_pending_then_paid_and_approved(self):
@@ -24,7 +24,7 @@ class TrialTests(TestCase):
         s = SchoolProfile.objects.get(name='Kapsabet Hills')
         self.assertEqual(s.status, 'ACTIVE')
         self.assertEqual((s.trial_ends_on - timezone.localdate()).days, 30)
-        self.client.login(username='khadmin', password=PW)
+        self.client.login(username='khadmin@school.example', password=PW)
         r = self.client.get(reverse('dashboard'))
         self.assertContains(r, 'Free trial')
         # trial ends
@@ -50,7 +50,7 @@ class TrialTests(TestCase):
         s.refresh_from_db()
         self.assertEqual((s.status, s.payment_status), ('ACTIVE', 'VERIFIED'))
         cache.clear()
-        self.client.login(username='khadmin', password=PW)
+        self.client.login(username='khadmin@school.example', password=PW)
         self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
 
     def test_owner_can_extend_trial(self):
@@ -70,7 +70,7 @@ class SchoolSetupDetailsTests(TestCase):
     def post(self, **kw):
         d = {'school_name': 'Kipreres Academy', 'registered_name': 'Kipreres Academy Ltd', 'ownership': 'PUBLIC', 'moe_registration_number': 'MOE/NKR/P/0456',
              'knec_code': '12345678', 'kra_pin': 'p0747588g', 'categories': ['PRIMARY', 'JUNIOR'], 'registrant_role': 'OWNER', 'registrant_job_title': 'Director',
-             'username': 'kipadmin', 'admin_name': 'Kip Admin', 'admin_email': 'kip@school.example', 'password1': PW, 'password2': PW}
+             'username': 'kipadmin@school.example', 'admin_name': 'Kip Admin', 'admin_email': 'kip@school.example', 'password1': PW, 'password2': PW}
         d.update(kw)
         return self.client.post(reverse('school_register'), d)
 
@@ -86,6 +86,6 @@ class SchoolSetupDetailsTests(TestCase):
         r = self.post(kra_pin='')
         self.assertEqual(SchoolProfile.objects.get(name='Kipreres Academy').kra_pin, '')
         SchoolProfile.objects.all().delete()
-        r = self.post(kra_pin='12345', username='kipadmin2', admin_email='k2@school.example')
+        r = self.post(kra_pin='12345', username='kipadmin2@school.example', admin_email='k2@school.example')
         self.assertContains(r, 'valid KRA PIN')
         self.assertFalse(SchoolProfile.objects.filter(name='Kipreres Academy').exists())

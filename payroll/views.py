@@ -291,6 +291,9 @@ def run_export(request, pk, kind):
     run = get_object_or_404(PayrollRun, pk=pk)
     slips = list(run.payslips.select_related('profile__staff'))
     school = request.current_school
+    from . import returns
+    if kind in returns.KINDS:
+        return returns.csv_response(kind, run, slips)
     if kind == 'payslips':
         one = request.GET.get('slip')
         if one:

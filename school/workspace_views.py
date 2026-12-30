@@ -123,9 +123,9 @@ def media_file(request, path):
 
 def web_manifest(request):
     from django.http import JsonResponse
-    name = request.current_school.name if getattr(request, 'current_school', None) else 'ElimuSuite'
+    name = request.current_school.name if getattr(request, 'current_school', None) else 'esedu'
     return JsonResponse({
-        'name': f'ElimuSuite – {name}' if name != 'ElimuSuite' else 'ElimuSuite', 'short_name': 'ElimuSuite',
+        'name': f'esedu – {name}' if name != 'esedu' else 'esedu', 'short_name': 'esedu',
         'description': 'School management: report cards, exams, fees and M-Pesa.',
         'start_url': '/?source=pwa', 'scope': '/', 'display': 'standalone', 'orientation': 'portrait',
         'background_color': '#f6f7f9', 'theme_color': '#10b981',
@@ -148,7 +148,7 @@ def service_worker(request):
 
 
 def assetlinks(request):
-    """Digital Asset Links so the Android app can open ElimuSuite links directly (set ANDROID_CERT_SHA256)."""
+    """Digital Asset Links so the Android app can open esedu links directly (set ANDROID_CERT_SHA256)."""
     import os
     from django.http import JsonResponse
     fingerprints = [x.strip() for x in os.environ.get('ANDROID_CERT_SHA256', '').split(',') if x.strip()]

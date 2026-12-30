@@ -1,4 +1,4 @@
-{% extends 'school/base.html' %}{% block title %}{{ page_heading }} | ElimuSuite{% endblock %}{% block topbar_title %}Student records{% endblock %}{% block breadcrumb %}<a href="{% url 'student_list' %}" class="text-decoration-none muted">Students</a> / {{ page_heading }}{% endblock %}
+{% extends 'school/base.html' %}{% block title %}{{ page_heading }} | esedu{% endblock %}{% block topbar_title %}Student records{% endblock %}{% block breadcrumb %}<a href="{% url 'student_list' %}" class="text-decoration-none muted">Students</a> / {{ page_heading }}{% endblock %}
 {% block content %}
 <div class="mb-4"><a href="{% if student %}{% url 'student_detail' student.pk %}{% else %}{% url 'student_list' %}{% endif %}" class="small text-decoration-none">← Back to students</a><div class="page-title mt-2">{{ page_heading }}</div><div class="page-subtitle">Enter accurate details. Fields marked with * are required.</div></div>
 <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}

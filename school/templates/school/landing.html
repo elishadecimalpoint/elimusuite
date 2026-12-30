@@ -1,5 +1,5 @@
 {% extends 'school/base.html' %}
-{% block title %}ElimuSuite — school management system for Kenyan CBC schools{% endblock %}
+{% block title %}esedu — school management system for Kenyan CBC schools{% endblock %}
 {% block public_content %}
 <style>
 .lp{--g:#1d4ed8;--g2:#3b82f6;--ink:#0f172a;--mut:#64748b;background:#fff;color:var(--ink);min-height:100vh}
@@ -33,7 +33,7 @@
 [data-theme=dark] .lp{background:#fff}
 </style>
 <div class="lp">
-<nav class="lp-nav"><div class="wrap"><a href="/" class="lp-logo"><span class="m">E</span>ElimuSuite</a>
+<nav class="lp-nav"><div class="wrap"><a href="/" class="lp-logo"><span class="m">E</span>esedu</a>
 <div class="lp-links"><a class="hide-sm" href="#features">Features</a><a class="hide-sm" href="#pricing">Pricing</a><a class="hide-sm" href="{% url 'resource_home' %}">Repository</a>
 <a href="{% url 'login' %}">Log in</a><a class="lp-btn p" href="{% url 'school_register' %}">Register school</a></div></div></nav>
 
@@ -60,15 +60,16 @@
 </div></div></section>
 
 <section class="lp-sec" id="pricing"><div class="wrap">
-<h2>Simple yearly pricing</h2><p class="sub">One price per school per year, all modules included. Prices include VAT ({{ vat_rate|floatformat:"-2" }}%).</p>
+<h2>Simple pricing</h2><p class="sub">One price per school, all modules included. Pay per term or save with the yearly plan. Prices include VAT ({{ vat_rate|floatformat:"-2" }}%).</p>
 <div class="lp-price">
-<div class="lp-plan"><div class="fw-bold">Single school</div><div class="amt">KES {{ single_price|floatformat:"0g" }} <small>/ year</small></div>
-<div class="small text-secondary">KES {{ single.0|floatformat:"2g" }} + VAT KES {{ single.1|floatformat:"2g" }}</div>
+<div class="lp-plan"><div class="fw-bold">Termly</div><div class="amt">KES {{ term_price|floatformat:"0g" }} <small>/ term</small></div>
+<div class="small text-secondary">KES {{ term.0|floatformat:"2g" }} + VAT KES {{ term.1|floatformat:"2g" }}</div>
 <ul><li>All modules, unlimited learners and staff</li><li>Parent portal and SMS messages</li><li>Support on WhatsApp and phone</li></ul>
 <a class="lp-btn p w-100 text-center" href="{% url 'school_register' %}">Start free trial</a></div>
-<div class="lp-plan hot"><span class="lp-tag">Groups of schools</span><div class="fw-bold mt-2">Per school in a group</div><div class="amt">KES {{ group_price|floatformat:"0g" }} <small>/ school / year</small></div>
-<div class="small text-secondary">KES {{ group.0|floatformat:"2g" }} + VAT KES {{ group.1|floatformat:"2g" }} · for 2 or more schools</div>
-<ul><li>Everything in Single school</li><li>Combined dashboard for the group</li><li>One invoice for all the schools</li></ul>
+<div class="lp-plan hot"><span class="lp-tag">Best value</span><div class="fw-bold mt-2">Yearly</div><div class="amt">KES {{ annual_price|floatformat:"0g" }} <small>/ year</small></div>
+<div class="small text-secondary">KES {{ year.0|floatformat:"2g" }} + VAT KES {{ year.1|floatformat:"2g" }}{% if saving %} · save KES {{ saving|floatformat:"0g" }} a year{% endif %}</div>
+<ul><li>Everything in Termly</li><li>Pay once for all three terms</li><li>Support on WhatsApp and phone</li></ul>
+<a class="lp-btn p w-100 text-center" href="{% url 'school_register' %}">Start free trial</a></div>
 </div>
 </div></div></section>
 
@@ -80,7 +81,7 @@
 <details><summary>Can parents pay fees with M-Pesa?</summary><p>Yes. Add your school paybill or till and parents pay from their phone; receipts are created automatically against the admission number. Bank accounts (KCB, Equity, Co-op and others) can be added too.</p></details>
 <details><summary>Does it work on a phone?</summary><p>Yes — in any browser, and as an app you can add to your home screen. Teachers enter marks and attendance on their phones.</p></details>
 <details><summary>Is our data safe?</summary><p>Each school's records are kept separate, access depends on each user's role, and every important action is logged.</p></details>
-<details><summary>We run several schools. Is there a discount?</summary><p>Yes: KES {{ group_price|floatformat:"0g" }} per school per year (instead of KES {{ single_price|floatformat:"0g" }}) for groups of two or more schools, with a combined dashboard.</p></details>
+<details><summary>How much does it cost?</summary><p>KES {{ term_price|floatformat:"0g" }} per term or KES {{ annual_price|floatformat:"0g" }} per year for each school, VAT included. Every module is included, and the yearly plan costs less than three terms.</p></details>
 </div></div></section>
 
 <section class="lp-sec"><div class="wrap"><div class="lp-cta">
@@ -89,8 +90,8 @@
 </div></div></section>
 
 <footer class="lp-foot"><div class="wrap d-flex flex-wrap gap-3 justify-content-between">
-<span>© {% now "Y" %} ElimuSuite · School management for Kenyan schools</span>
-<span><a href="{% url 'resource_home' %}">ElimuSuite Repository</a> · <a href="{% url 'help_support' %}">Help & support</a> · <a href="{% url 'login' %}">Log in</a></span>
+<span>© {% now "Y" %} esedu · School management for Kenyan schools</span>
+<span><a href="{% url 'resource_home' %}">esedu Repository</a> · <a href="{% url 'help_support' %}">Help & support</a> · <a href="{% url 'login' %}">Log in</a></span>
 </div></footer>
 </div>
 {% endblock %}

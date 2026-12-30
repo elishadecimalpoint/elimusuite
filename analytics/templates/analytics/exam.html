@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}{% load analytics_tags %}
-{% block title %}{{ exam.name }} analysis · ElimuSuite{% endblock %}{% block topbar_title %}Exam analytics{% endblock %}
+{% block title %}{{ exam.name }} analysis · esedu{% endblock %}{% block topbar_title %}Exam analytics{% endblock %}
 {% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
 {% block content %}{% with o=a.overall go=a.grade_order mp=a.overall.max_points %}
 <div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'analytics_home' %}">Exam analytics</a> · {{ exam.class_level.name }}</div><h1 class="es-h1">{{ exam.name }}</h1>

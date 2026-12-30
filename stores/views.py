@@ -4,9 +4,10 @@ from io import BytesIO
 
 from django import forms
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
@@ -32,7 +33,55 @@ class ItemForm(forms.ModelForm):
         if self.instance.pk:
             self.fields.pop('opening_qty')
             self.fields.pop('opening_cost')
+            self.fields['unit_cost'] = forms.DecimalField(label='Unit cost (KES)', required=False, min_value=0, max_digits=12, decimal_places=2,
+                                                          initial=self.instance.avg_cost, help_text='Changes the value of the stock now in store.')
         style(self)
+
+
+class ListRowForm(forms.Form):
+    name = forms.CharField(max_length=120)
+    category = forms.ChoiceField(choices=StoreItem.CATEGORY, initial='OTHER')
+    unit = forms.CharField(max_length=20, initial='pcs')
+    opening_qty = forms.DecimalField(label='Quantity', required=False, min_value=0, max_digits=14, decimal_places=2)
+    opening_cost = forms.DecimalField(label='Unit cost (KES)', required=False, min_value=0, max_digits=12, decimal_places=2)
+    reorder_level = forms.DecimalField(label='Reorder at', required=False, min_value=0, max_digits=12, decimal_places=2)
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        style(self)
+
+
+class BaseListFormSet(forms.BaseFormSet):
+    def clean(self):
+        if any(self.errors):
+            return
+        seen = {n.strip().lower() for n in StoreItem.objects.values_list('name', flat=True)}
+        filled = [f for f in self.forms if f.has_changed()]
+        if not filled:
+            raise forms.ValidationError('Enter at least one item.')
+        for f in filled:
+            key = f.cleaned_data['name'].strip().lower()
+            if key in seen:
+                f.add_error('name', 'This item is already listed.')
+            seen.add(key)
+
+
+ListFormSet = forms.formset_factory(ListRowForm, formset=BaseListFormSet, extra=5, max_num=100, validate_max=True)
+
+
+@permission_required('stores.manage')
+def add_list(request):
+    formset = ListFormSet(request.POST or None)
+    if request.method == 'POST' and formset.is_valid():
+        rows = [f.cleaned_data for f in formset.forms if f.has_changed()]
+        with transaction.atomic():
+            for d in rows:
+                item = StoreItem.objects.create(name=d['name'], category=d['category'], unit=d['unit'], reorder_level=d['reorder_level'] or 0)
+                if d['opening_qty']:
+                    record(item, 'RECEIPT', d['opening_qty'], d['opening_cost'] or 0, request.user, notes='Opening balance')
+        messages.success(request, f'{len(rows)} item(s) added.')
+        return redirect('stores_home')
+    return render(request, 'stores/add_list.html', {'formset': formset})
 
 
 class MovementForm(forms.Form):
@@ -77,8 +126,16 @@ def home(request):
     can = request_has_permission(request, 'stores.manage')
     edit = StoreItem.objects.filter(pk=request.GET.get('edit') or 0).first()
     form = ItemForm(request.POST or None, instance=edit) if can else None
+    old_cost = edit.avg_cost if edit else None
     if request.method == 'POST' and can and form.is_valid():
         item = form.save()
+        new_cost = form.cleaned_data.get('unit_cost')
+        if new_cost is not None and new_cost != old_cost:
+            item.avg_cost = new_cost
+            item.save(update_fields=['avg_cost', 'updated_at'])
+            # A zero-quantity line on the bin card records who changed the cost, and from what.
+            StockMovement.objects.create(item=item, kind='ADJUST', quantity=0, unit_cost=new_cost, balance_after=item.quantity,
+                                         recorded_by=request.user, notes=f'Unit cost changed from {old_cost:,.2f} to {new_cost:,.2f}')
         q, cost = form.cleaned_data.get('opening_qty'), form.cleaned_data.get('opening_cost')
         if q:
             record(item, 'RECEIPT', q, cost or 0, request.user, notes='Opening balance')
@@ -110,6 +167,7 @@ def home(request):
             '<button class="btn btn-sm btn-soft">Filter</button></form>')
     actions = [(reverse('stores_home') + '?export=xlsx', 'Stock report (Excel)')]
     if can:
+        actions.insert(0, (reverse('stores_add_list'), 'Add a list of items'))
         actions.insert(0, (reverse('stores_movements'), 'Receive / issue stock', 'btn btn-primary btn-sm'))
     return page(request, kicker='Stores', title='Stores & inventory', intro='Balances update with every receipt, issue, return and stock-take adjustment. Cost is the weighted average.',
                 nav=NAV, active='stores_home', kpis=kpis, extra_html=filt, actions=actions,

@@ -10,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
+from django.urls import reverse
 from django.http import JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
@@ -291,7 +292,7 @@ def reservation_cancel(request, pk):
 @staff_required
 def academic_setup(request):
     return render(request, 'school/academic_setup.html', {
-        'years': AcademicYear.objects.order_by('-start_date'),
+        'years': AcademicYear.objects.annotate(term_count=Count('terms')).order_by('-start_date'),
         'terms': Term.objects.select_related('academic_year').order_by('-academic_year__start_date', 'start_date'),
         'classes': ClassLevel.objects.annotate(student_count=Count('students')).order_by('id'),
         'subjects': Subject.objects.prefetch_related('class_level').order_by('name'),
@@ -316,7 +317,10 @@ def academic_record_edit(request, entity, pk=None):
         return HttpResponseForbidden('Unknown academic setup category.')
     model, form_class, label, model_label = config
     record = get_object_or_404(model, pk=pk) if pk is not None else None
-    form = form_class(request.POST or None, instance=record)
+    extra = {}
+    if entity == 'terms' and record is None:
+        extra['initial_year'] = AcademicYear.objects.filter(pk=request.GET.get('year') or 0).first()   # ?year=<id> preselects the year
+    form = form_class(request.POST or None, instance=record, **extra)
     if request.method == 'POST' and form.is_valid():
         saved = form.save()
         if isinstance(saved, AcademicYear) and saved.is_current:
@@ -324,6 +328,10 @@ def academic_record_edit(request, entity, pk=None):
         elif isinstance(saved, Term) and saved.is_current:
             Term.objects.filter(academic_year=saved.academic_year).exclude(pk=saved.pk).update(is_current=False)
         _audit(request, 'UPDATE' if record else 'CREATE', model_label, saved.pk, str(saved))
+        if isinstance(saved, AcademicYear) and record is None:
+            # Guided set-up: a new year is followed straight away by its terms, with that year already chosen.
+            messages.success(request, f'Academic year {saved.name} was saved. Now add its terms.')
+            return redirect(f"{reverse('academic_record_create', args=['terms'])}?year={saved.pk}")
         messages.success(request, f'{label} record was saved.')
         return redirect('academic_setup')
     return render(request, 'school/operations_form.html', {

@@ -1,0 +1,21 @@
+{% extends "school/base.html" %}
+{% block title %}Add a list of items · esedu{% endblock %}{% block topbar_title %}Stores{% endblock %}
+{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% block content %}
+<div class="es-page-head"><div><div class="es-kicker">Stores</div><h1 class="es-h1">Add a list of items</h1><p class="muted mb-0">One item per row. Empty rows are ignored. Nothing is saved until every filled row is correct.</p></div>
+<a class="btn btn-soft btn-sm" href="{% url 'stores_home' %}">← Items &amp; balances</a></div>
+<form method="post" class="es-card es-card-body">{% csrf_token %}{{ formset.management_form }}
+{% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+<div id="rows">{% for form in formset %}<div class="row g-2 border-bottom pb-2 mb-2">{% for f in form %}<div class="{% if f.name == 'name' %}col-12 col-lg-3{% else %}col-6 col-lg{% endif %}"><label class="form-label small mb-1" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>{% endfor %}</div>
+<template id="blank"><div class="row g-2 border-bottom pb-2 mb-2">{% for f in formset.empty_form %}<div class="{% if f.name == 'name' %}col-12 col-lg-3{% else %}col-6 col-lg{% endif %}"><label class="form-label small mb-1" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div></template>
+<div class="d-flex gap-2"><button type="button" class="btn btn-soft" id="more">+ Add row</button><button class="btn btn-primary">Save all items</button></div>
+</form>
+<script>
+document.getElementById('more').addEventListener('click', function () {
+  var total = document.getElementById('id_form-TOTAL_FORMS'), n = +total.value;
+  if (n >= 100) return;
+  document.getElementById('rows').insertAdjacentHTML('beforeend', document.getElementById('blank').innerHTML.replace(/__prefix__/g, n));
+  total.value = n + 1;
+});
+</script>
+{% endblock %}

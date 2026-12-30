@@ -1,8 +1,8 @@
 {% extends "school/base.html" %}
-{% block title %}Timetables · ElimuSuite{% endblock %}{% block topbar_title %}Timetable{% endblock %}
+{% block title %}Timetables · esedu{% endblock %}{% block topbar_title %}Timetable{% endblock %}
 {% block extra_head %}{% include "timetabling/_style.html" %}{% endblock %}
 {% block content %}
-<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Timetable generator</h1><p class="muted mb-0">Set bell times, lessons and teacher availability, then let ElimuSuite build a clash-free timetable for every class, teacher and room. Print class, personal and master timetables as PDF.</p></div>
+<div class="es-page-head"><div><div class="es-kicker">Teaching</div><h1 class="es-h1">Timetable generator</h1><p class="muted mb-0">Set bell times, lessons and teacher availability, then let esedu build a clash-free timetable for every class, teacher and room. Print class, personal and master timetables as PDF.</p></div>
 <div class="d-flex gap-2"><a class="btn btn-soft" href="{% url 'my_timetable' %}">My timetable</a><a class="btn btn-soft" href="{% url 'timetable' %}">Published lessons</a></div></div>
 <div class="row g-3">
 <div class="col-lg-7"><div class="es-card"><div class="es-card-head"><h2>Timetables</h2><p>Keep drafts side by side; publishing one makes it the school timetable.</p></div>

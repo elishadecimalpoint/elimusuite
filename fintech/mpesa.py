@@ -1,7 +1,7 @@
 """Safaricom Daraja integration: OAuth, STK Push (Lipa na M-Pesa Online), C2B URL registration and
 callback processing that turns confirmed payments into school fee receipts.
 
-Every confirmed payment becomes a normal ElimuSuite `Payment` (method M-Pesa, reference = M-Pesa receipt),
+Every confirmed payment becomes a normal esedu `Payment` (method M-Pesa, reference = M-Pesa receipt),
 allocated oldest-first and posted to the general ledger — exactly like a receipt typed by the bursar.
 Processing is idempotent: the same M-Pesa receipt can never create two school receipts.
 """
@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from school.funds import split_reference
 from school.models import Student, Term, AuditEvent
 from .models import MpesaConfig, MpesaTransaction, StkPushRequest
 
@@ -105,13 +106,14 @@ def stk_push(config, *, student, phone, amount, callback_url, user=None):
 
 
 def register_c2b_urls(config, confirmation_url, validation_url):
-    body = {'ShortCode': config.shortcode, 'ResponseType': 'Completed',
-            'ConfirmationURL': confirmation_url, 'ValidationURL': validation_url}
     version = 'v2' if config.environment == 'production' else 'v1'
-    data = _http('POST', f'{BASE[config.environment]}/mpesa/c2b/{version}/registerurl',
-                 {'Authorization': f'Bearer {access_token(config)}'}, body)
-    if str(data.get('ResponseCode', '0')) not in ('0', '00000000'):
-        raise MpesaError(data.get('ResponseDescription') or data.get('errorMessage') or 'Registration failed')
+    for shortcode in dict.fromkeys(filter(None, [config.shortcode, config.transport_shortcode, config.others_shortcode])):
+        body = {'ShortCode': shortcode, 'ResponseType': 'Completed',
+                'ConfirmationURL': confirmation_url, 'ValidationURL': validation_url}
+        data = _http('POST', f'{BASE[config.environment]}/mpesa/c2b/{version}/registerurl',
+                     {'Authorization': f'Bearer {access_token(config)}'}, body)
+        if str(data.get('ResponseCode', '0')) not in ('0', '00000000'):
+            raise MpesaError(data.get('ResponseDescription') or data.get('errorMessage') or 'Registration failed')
     config.urls_registered_at = timezone.now()
     config.save(update_fields=['urls_registered_at', 'updated_at'])
     return data
@@ -120,6 +122,8 @@ def register_c2b_urls(config, confirmation_url, validation_url):
 # ------------------------------------------------------------------ turning money into receipts
 def match_student(bill_ref):
     ref = (bill_ref or '').strip().upper().replace(' ', '')
+    if ref and split_reference(ref)[0] != 'FEES' and not Student.objects.filter(admission_number__iexact=ref).exists():
+        ref = split_reference(ref)[1]
     if not ref:
         return None
     exact = Student.objects.filter(admission_number__iexact=ref).first()
@@ -158,8 +162,18 @@ def receipt_transaction(txn, student, user=None):
         txn.status, txn.student, txn.note = 'UNMATCHED', student, 'No academic term is set up; create terms, then match.'
         txn.save(update_fields=['status', 'student', 'note', 'updated_at'])
         return None
+    config = MpesaConfig.objects.first()
+    fund = split_reference(txn.bill_ref)[0]
+    if student.admission_number.upper().startswith(('T-', 'O-')):
+        fund = 'FEES'
+    # A paybill used for one purpose only decides it; a shared one is decided by the T- or O- prefix.
+    if config:
+        own = [f for f, code in (('TRANSPORT', config.transport_shortcode), ('OTHERS', config.others_shortcode))
+               if code and code != config.shortcode and code == txn.shortcode]
+        if len(own) == 1:
+            fund = own[0]
     payment = Payment.objects.create(
-        student=student, term=term, receipt_number=make_receipt_number(), amount=txn.amount,
+        student=student, term=term, fund=fund, receipt_number=make_receipt_number(), amount=txn.amount,
         payment_date=timezone.localtime(txn.trans_time).date(), method='MPESA', reference=txn.trans_id,
         received_by=user, notes=f'M-Pesa {txn.get_source_display()} from {txn.payer_name or txn.msisdn}'.strip())
     post_payment(payment, user)

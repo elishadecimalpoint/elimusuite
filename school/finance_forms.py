@@ -1,5 +1,6 @@
 from decimal import Decimal
 from django import forms
+from .funds import charges_for
 from .models import (FeeStructure, FeeStructureLine, FeeItem, Payment, Student,
                      Term, AcademicYear, ClassLevel, FeeCharge, PaymentAllocation)
 
@@ -28,23 +29,28 @@ class FeeStructureForm(forms.ModelForm, FinanceFormMixin):
 class FeeStructureLineForm(forms.ModelForm, FinanceFormMixin):
     class Meta:
         model = FeeStructureLine
-        fields = ['fee_item', 'amount', 'due_date']
+        fields = ['fee_item', 'amount', 'due_date', 'optional']
         widgets = {'due_date': forms.DateInput(attrs={'type': 'date'})}
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs); self.style_fields()
-        self.fields['fee_item'].queryset = FeeItem.objects.filter(active=True).order_by('name')
+        self.fields['fee_item'].queryset = FeeItem.objects.filter(active=True).exclude(name='Transport').order_by('name')
+        self.fields['optional'].widget.attrs['class'] = 'form-check-input'
 
 class PaymentForm(forms.ModelForm, FinanceFormMixin):
     class Meta:
         model = Payment
-        fields = ['student', 'term', 'amount', 'payment_date', 'method', 'reference', 'notes']
+        fields = ['student', 'term', 'fund', 'amount', 'payment_date', 'method', 'reference', 'notes']
         widgets = {'payment_date': forms.DateInput(attrs={'type': 'date'}), 'notes': forms.Textarea(attrs={'rows': 2})}
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs); self.style_fields()
+        self.fields['fund'].required = False
         self.fields['student'].queryset = Student.objects.filter(status='ACTIVE').order_by('last_name','first_name')
         self.fields['term'].queryset = Term.objects.select_related('academic_year').order_by('-start_date')
         self.fields['amount'].widget.attrs.update({'min': '0.01', 'step': '0.01'})
         self.fields['method'].choices = [c for c in self.fields['method'].choices if c[0] not in ('BURSARY', 'SPONSOR')]
+
+    def clean_fund(self):
+        return self.cleaned_data.get('fund') or 'FEES'
 
 class AllocationForm(forms.ModelForm, FinanceFormMixin):
     class Meta:
@@ -55,6 +61,7 @@ class AllocationForm(forms.ModelForm, FinanceFormMixin):
         self.fields['charge'].queryset = FeeCharge.objects.none()
         if payment:
             self.fields['charge'].queryset = FeeCharge.objects.filter(student=payment.student, term=payment.term).select_related('fee_item','academic_year').order_by('due_date','pk')
+            self.fields['charge'].queryset = charges_for(self.fields['charge'].queryset, payment.fund)
         self.fields['amount'].widget.attrs.update({'min': '0.01', 'step': '0.01'})
     def clean(self):
         cleaned = super().clean(); payment = self.payment; charge = cleaned.get('charge'); amount = cleaned.get('amount')

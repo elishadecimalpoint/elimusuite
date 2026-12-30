@@ -1,4 +1,4 @@
-"""Set-up checklist for a new (trial) school: everything it needs to run its real data on ElimuSuite."""
+"""Set-up checklist for a new (trial) school: everything it needs to run its real data on esedu."""
 from django.shortcuts import render
 
 from .access_control import permission_required

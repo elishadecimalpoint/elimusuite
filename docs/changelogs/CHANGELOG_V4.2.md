@@ -37,9 +37,9 @@
   with the `SUPPORT_WHATSAPP` / `SUPPORT_PHONE` environment variables.
 
 ## Pricing and branding
-* Subscription: single school KES 25,000 / year; each school in a group of 2+ schools KES 18,000 / year; VAT (15%)
-  included and shown separately. Pro-forma invoices: `/schools/pending/invoice.pdf` (school) and `/groups/<id>/invoice.pdf`
-  (group). Platform school list shows each school's fee and the expected annual income.
+* Subscription: KES 5,000 per term or KES 12,000 per year per school; VAT (16%)
+  included and shown separately. Pro-forma invoices: `/schools/pending/invoice.pdf?plan=term|year`
+  Platform school list shows each school's fee and the expected annual income.
 * The resource library is now called **ElimuSuite Repository** everywhere (no "KCSE Revision"); existing settings are
   renamed by migration `resources.0007`.
 
@@ -63,3 +63,48 @@ python manage.py migrate
 python manage.py seed_v42_demo     # optional demo data
 ```
 14 new permissions are added to the standard roles automatically (migration `groups.0002_role_permissions`).
+
+## Automatic end-of-year promotion
+* New page **Students → Promotion → Automatic end-of-year promotion** (`/students/promote/auto/`, permission *Promote students*).
+* The school chooses its **senior-most class**: Grade 6, Grade 9 or Grade 12 (only levels the school offers are listed; blank means the highest offered).
+* A preview lists every class, where it moves to and how many active learners are affected. Nothing changes until the administrator ticks the confirmation box and presses **Promote all classes**.
+* Every class moves up one grade (or follows an active class progression rule). The senior-most class does not move up: its learners are placed in **Class of <year>** (e.g. Grade 6 of 2026 becomes "Class of 2026") and marked **Completed**.
+* Only active learners move; completed, transferred and inactive learners and classes above the senior-most class are untouched. Learners keep their stream (a same-named stream is created in the new class when it is missing).
+* The whole run is one all-or-nothing transaction, is saved in each learner's promotion history and audit log, and the form cannot be submitted twice.
+* Database: migration `school/0025_final_grade_and_alumni` adds `SchoolProfile.final_grade` (blank by default) and an *Alumni* class type. Both are additive; existing data is not changed.
+
+## Fresh styling after every deploy, and term set-up
+* Stylesheet and script addresses now end in `?v=<deploy version>` (the Render commit id), and the service worker cache is `elimusuite-v6`
+  (network first). Devices that had saved an old copy of the design now fetch the new one on the next page load.
+* **Term dates & setup**: the term form has an *Academic year* drop-down (this school's years only, current year first and
+  preselected), suggests the next free term name, and each year in the table has an **Add term** button that opens the form with that
+  year chosen. Saving a new academic year takes you straight to adding its terms. The table shows how many terms each year has.
+
+## Dropdown lists always follow the signed-in school
+* Cause of "the Academic year drop-down is empty": a form's drop-down lists were fixed when the server first loaded the form code, for
+  whichever school (often "no school", e.g. a health check) was active at that moment. They stayed that way until the server restarted:
+  empty lists, or in some cases a list of every school's records.
+* `school/tenant_forms.py` now points every drop-down at the current school each time a form is created, for all forms in the system.
+  Lists that a form sets itself (for example a class's streams) are not affected. No database change.
+
+## Dropdowns always list the current school's records
+* Form dropdowns (classes, streams, years, subjects, …) were created once when the server first loaded the form and kept the school that was
+  active at that moment, so on a live server they could be empty (for example the Add term form showed no academic year). `school/tenant_forms.py` now
+  points every dropdown at the current school each time a form is opened, for all forms. Covered by `school/test_tenant_forms.py`.
+
+## Android app: dashboard in the new layout
+* **Home** is now a dashboard: green welcome banner ("Welcome back, <name> / Have a great day at <school>"), an **Overview** grid of number tiles
+  (learners, staff, classes, attendance, exams, fees due, lessons today or children, depending on the person's role), an **Attendance today** ring chart,
+  **Today's schedule** (teachers), **Recent payments** (finance) or **My children** (parents), then **Quick actions** and **All modules**.
+* Top bar: menu icon (all modules) and bell (messages). Bottom bar: Home, Students (or Children), Classes, Notices, Profile; only the items the role may use appear.
+* **Profile** shows a large avatar, name, role and school with an **Information** card; security, offline, help and sign-out sections are unchanged.
+* **Messages** (notices) are a chat-style list with avatar, title, preview, date and unread dot, with All / Unread filters.
+* Same green theme, same data and same screens behind every button. No server or database change.
+
+## schoolplus: learner profile, leaving, heatmap, performance panel, Ask, returns, e-learning, extras
+See "Added: full learner profile..." at the end of CAPABILITIES.md. New app `schoolplus` (new tables only), 10 new permissions (existing schools' system roles receive them
+through migration `schoolplus/0002_sync_role_permissions`, additively), `/site/` added to the public paths, `daily_jobs` now also runs automations.
+
+## Homework, exam targets, ID cards, approvals inbox, cash-flow forecast
+New tables `Homework`, `HomeworkSubmission`, `ExamTarget` (schoolplus migration 0003, additive) and 3 new permissions (`homework.manage`, `targets.manage`, `approvals.view`) given to existing schools' roles by
+migration 0004 (additive). The Accounts menu gains *Cash-flow forecast* (14 items). See the end of CAPABILITIES.md.

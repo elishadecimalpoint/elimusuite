@@ -5,6 +5,7 @@ from django.db.models import Count, Sum
 from django.http import Http404
 from django.utils import timezone
 
+from school.funds import account
 from school.models import AttendanceRecord, FeeCharge, Guardian, Payment, Student, Term
 from .auth import api, body, ApiError
 from .views_teach import timetable_entries
@@ -31,9 +32,8 @@ def money(v):
 
 
 def balance(s):
-    charged = FeeCharge.objects.filter(student=s).aggregate(t=Sum('amount'))['t'] or Z
-    paid = Payment.objects.filter(student=s, status='ACTIVE').aggregate(t=Sum('amount'))['t'] or Z
-    return charged, paid, charged - paid
+    a = account(s)['fees']
+    return a['charged'], a['paid'], a['balance']
 
 
 def attendance_summary(s):
@@ -84,9 +84,9 @@ def child_detail(request, pk):
 def child_statement(request, pk):
     s = _child(request, pk)
     rows = [{'date': c.due_date.isoformat() if c.due_date else '', 'item': f'{c.fee_item} ({c.term.name})', 'debit': money(c.amount), 'credit': 0}
-            for c in FeeCharge.objects.filter(student=s).select_related('fee_item', 'term')]
+            for c in FeeCharge.objects.filter(student=s).exclude(fee_item__name__in=['Transport', 'Others']).select_related('fee_item', 'term')]
     rows += [{'date': p.payment_date.isoformat(), 'item': f'Payment {p.receipt_number} ({p.get_method_display()})', 'debit': 0, 'credit': money(p.amount)}
-             for p in Payment.objects.filter(student=s, status='ACTIVE')]
+             for p in Payment.objects.filter(student=s, status='ACTIVE', fund='FEES')]
     rows.sort(key=lambda r: r['date'] or '0000')
     run = 0.0
     for r in rows:

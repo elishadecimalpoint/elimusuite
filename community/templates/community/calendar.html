@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}Calendar · ElimuSuite{% endblock %}{% block topbar_title %}Calendar{% endblock %}
+{% block title %}Calendar · esedu{% endblock %}{% block topbar_title %}Calendar{% endblock %}
 {% block extra_head %}<style>.es-cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--es-line);border-left:1px solid var(--es-line)}.es-cal>div{border-right:1px solid var(--es-line);border-bottom:1px solid var(--es-line);min-height:96px;padding:6px;font-size:12px}.es-cal .hd{min-height:auto;font-weight:600;color:var(--es-muted);text-align:center}.es-cal .out{opacity:.4}.es-cal .today .num{background:var(--es-accent);color:#04261a;border-radius:6px;padding:0 6px}.es-ev{display:block;border-radius:5px;padding:1px 5px;margin-top:3px;background:var(--es-accent-soft);color:var(--es-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.es-ev.HOLIDAY{background:var(--es-warn-bg)}.es-ev.EXAM{background:var(--es-info-bg)}</style>{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker">School</div><h1 class="es-h1">{{ first|date:"F Y" }}</h1></div>

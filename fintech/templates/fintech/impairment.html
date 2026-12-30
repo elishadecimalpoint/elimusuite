@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}{% load humanize_es %}
-{% block title %}Receivables impairment · ElimuSuite{% endblock %}{% block topbar_title %}Receivables impairment{% endblock %}
+{% block title %}Receivables impairment · esedu{% endblock %}{% block topbar_title %}Receivables impairment{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker">Accounts · IPSAS 41 / 29</div><h1 class="es-h1">Fee receivables impairment</h1><p class="muted mb-0">An allowance for fee balances unlikely to be collected, based on how old each balance is. Rates are set in <a href="{% url 'reporting_settings' %}">reporting settings</a>.</p></div></div>
 {% include "fintech/_ipsas_nav.html" with active='impairment' %}

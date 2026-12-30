@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}{% load humanize_es %}
-{% block title %}{{ asset.tag }} · ElimuSuite{% endblock %}{% block topbar_title %}Fixed assets{% endblock %}
+{% block title %}{{ asset.tag }} · esedu{% endblock %}{% block topbar_title %}Fixed assets{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'asset_register' %}">Fixed assets</a> · {{ asset.get_category_display }}</div><h1 class="es-h1">{{ asset.tag }} — {{ asset.description }}</h1>
 <p class="muted mb-0">{{ asset.get_status_display }}{% if asset.location %} · {{ asset.location }}{% endif %} · acquired {{ asset.acquisition_date|date:"j M Y" }}{% if asset.supplier %} from {{ asset.supplier }}{% endif %}</p></div></div>

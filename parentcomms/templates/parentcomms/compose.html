@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}Message parents · ElimuSuite{% endblock %}{% block topbar_title %}Message parents{% endblock %}
+{% block title %}Message parents · esedu{% endblock %}{% block topbar_title %}Message parents{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'parent_notice_list' %}">Messages to parents</a></div><h1 class="es-h1">New message to parents</h1><p class="muted mb-0">Send information, exam results and fee balances — one, any two or all three — to the parents of one learner, a class, a grade or the whole school. Each parent gets their own child's results and balance.</p></div></div>
 <div class="row g-3"><div class="col-xl-7"><form method="post" class="es-card" id="pc">{% csrf_token %}<div class="es-card-body d-grid gap-3">

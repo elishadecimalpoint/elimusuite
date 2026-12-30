@@ -1,9 +1,9 @@
 {% extends "resources/base.html" %}
 {% block title %}{{ lib.library_name }} · Exams, notes, schemes & past papers{% endblock %}
-{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → ElimuSuite Repository</div>{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → esedu Repository</div>{% endblock %}
 {% block content %}
 <section class="lb-card lb-hero mb-3">
-  <div><div class="lb-kicker">ElimuSuite Repository · CBC · CBE</div><h1 class="lb-h1">What do you need for your next lesson or exam?</h1>
+  <div><div class="lb-kicker">esedu Repository · CBC · CBE</div><h1 class="lb-h1">What do you need for your next lesson or exam?</h1>
   <p class="lb-sub mb-3">Choose a resource below, then your grade or form. {{ total }} collection{{ total|pluralize }} and {{ file_total }} file{{ file_total|pluralize }} so far.</p>
   <div class="lb-chips">{% for t in find|slice:":6" %}<a class="lb-chip" href="{% url 'resource_type' t.code %}">{{ t.name }} →</a>{% endfor %}</div></div>
   {% if acc.member %}<div class="lb-offer"><div class="fw-bold">You have full access</div>
@@ -12,7 +12,7 @@
   {% elif lib.free_membership %}<div class="lb-offer"><div class="fw-bold">Free for members</div><div class="small">Exams, notes, mocks & teaching resources.</div>
     <div class="d-flex align-items-end justify-content-between mt-2"><div><span class="price">FREE</span></div><a class="lb-btn lb-btn-navy" href="{% url 'resource_join' %}">Create free account →</a></div>
     <ul class="lb-ticks"><li>✓ No payment</li><li>✓ Every collection</li><li>✓ Phone or computer</li></ul></div>
-  {% else %}<div class="lb-offer"><div class="fw-bold">Get full access to the ElimuSuite Repository</div><div class="small">Exams, notes, mocks & teaching resources.</div>
+  {% else %}<div class="lb-offer"><div class="fw-bold">Get full access to the esedu Repository</div><div class="small">Exams, notes, mocks & teaching resources.</div>
     <div class="d-flex align-items-end justify-content-between mt-2"><div><span class="small">From</span> <span class="price">KSh {{ plans.0.price|floatformat:"0g" }}</span></div><a class="lb-btn lb-btn-navy" href="{% url 'resource_join' %}">Get access →</a></div>
     <ul class="lb-ticks"><li>✓ Instant access</li><li>✓ Automatic login</li><li>✓ M-Pesa</li></ul></div>{% endif %}
 </section>
@@ -50,7 +50,7 @@
 <details><summary>Do I need membership to download?</summary><div class="inner">Collections marked <span class="lb-badge free">Free</span> download for everyone. Member collections need you to log in with an active membership, or to belong to a school with a library licence.</div></details>
 {% if not lib.free_membership %}<details><summary>How do I pay?</summary><div class="inner">Choose a plan, enter your M-Pesa number and confirm the prompt on your phone with your PIN. Access starts as soon as M-Pesa confirms.</div></details>{% endif %}
 <details><summary>How do I renew or recover my login?</summary><div class="inner">Log in and choose <a href="{% url 'resource_join' %}">Renew</a>: the new period is added to the end of your current one. Forgot your password? Use <a href="{% url 'resource_recover' %}">recovery</a> with the phone number and M-Pesa code of your payment.</div></details>
-<details><summary>Are resources free for teachers?</summary><div class="inner">Yes. Teachers registered by their school on ElimuSuite (by the principal, deputy principal, DOS, examination officer or school administrator) log in with their school account and download every collection free.</div></details>
+<details><summary>Are resources free for teachers?</summary><div class="inner">Yes. Teachers registered by their school on esedu (by the principal, deputy principal, DOS, examination officer or school administrator) log in with their school account and download every collection free.</div></details>
 <details><summary>Can my whole school get access?</summary><div class="inner">Yes. A school licence gives every teacher, learner and parent in the school member access. {% if lib.whatsapp_link %}<a href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">Ask us on WhatsApp</a>.{% endif %}</div></details>
 </div>
 {% if lib.whatsapp_link %}<div class="lb-card lb-card-b d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3"><div><div class="fw-semibold">Need help finding a collection?</div><div class="small lb-sub">Tell us your grade or form and the resource you need.</div></div><a class="lb-btn lb-btn-navy" href="{{ lib.whatsapp_link }}" target="_blank" rel="noopener">WhatsApp: {{ lib.whatsapp }}</a></div>{% endif %}

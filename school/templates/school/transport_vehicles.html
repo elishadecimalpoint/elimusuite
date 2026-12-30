@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}
-{% block title %}Vehicles · ElimuSuite{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block title %}Vehicles · esedu{% endblock %}{% block topbar_title %}Transport{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'transport_setup' %}">Routes & fares</a></div><h1 class="es-h1">Vehicles</h1><p class="muted mb-0">School buses and vans, drivers and compliance dates. Expiring documents are flagged 30 days ahead.</p></div></div>
 <div class="row g-3"><div class="{% if can_manage %}col-xl-8{% else %}col-12{% endif %}"><div class="es-card"><div class="table-responsive"><table class="table align-middle">

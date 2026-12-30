@@ -1,4 +1,4 @@
-{% extends 'school/base.html' %}{% block title %}Staff records | ElimuSuite{% endblock %}{% block topbar_title %}Staff records{% endblock %}{% block breadcrumb %}Management / Staff{% endblock %}
+{% extends 'school/base.html' %}{% block title %}Staff records | esedu{% endblock %}{% block topbar_title %}Staff records{% endblock %}{% block breadcrumb %}Management / Staff{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-start gap-3 mb-4"><div><h1 class="page-title">Staff directory</h1><p class="page-subtitle">Maintain teaching and non-teaching staff information.</p></div><a class="btn btn-primary" href="{% url 'staff_create' %}">＋ Register staff</a></div>
 <div class="row g-3 mb-3"><div class="col-md-6"><div class="metric-card"><div class="metric-label">Active staff</div><div class="metric-number">{{ active_count }}</div></div></div><div class="col-md-6"><div class="metric-card"><div class="metric-label">All staff records</div><div class="metric-number">{{ all_count }}</div></div></div></div>

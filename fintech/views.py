@@ -18,6 +18,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from academics.forms import StyledModelForm
+from school import funds
 from school.access_control import permission_required, request_has_permission
 from school.models import (
     LedgerAccount, Student, Guardian, FeeCharge, Payment, PaymentAllocation, BankAccount, BankStatementLine,
@@ -284,7 +285,7 @@ class MpesaConfigForm(StyledModelForm):
 
     class Meta:
         model = MpesaConfig
-        fields = ['environment', 'shortcode', 'shortcode_type', 'store_number', 'stk_enabled', 'auto_receipt', 'active']
+        fields = ['environment', 'shortcode', 'shortcode_type', 'transport_shortcode', 'others_shortcode', 'store_number', 'stk_enabled', 'auto_receipt', 'active']
 
 
 def _config(request):
@@ -451,9 +452,8 @@ def portal_fees(request):
         return redirect('portal_fees')
     rows = []
     for s in students:
-        charged = FeeCharge.objects.filter(student=s).aggregate(t=Sum('amount'))['t'] or Decimal('0')
-        paid = Payment.objects.filter(student=s, status='ACTIVE').aggregate(t=Sum('amount'))['t'] or Decimal('0')
-        rows.append({'student': s, 'charged': charged, 'paid': paid, 'balance': charged - paid,
+        acc = funds.account(s)
+        rows.append({'student': s, **acc['fees'], 'transport': acc['transport'], 'others': acc['others'],
                      'payments': Payment.objects.filter(student=s, status='ACTIVE').order_by('-payment_date')[:10],
                      'pending': StkPushRequest.objects.filter(student=s, status='PENDING', created_at__gte=timezone.now() - timezone.timedelta(minutes=5)).exists()})
     guardian = Guardian.objects.filter(user=request.user).first()

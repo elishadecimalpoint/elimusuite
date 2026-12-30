@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}{% load humanize_es %}
-{% block title %}Pickup points · ElimuSuite{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block title %}Pickup points · esedu{% endblock %}{% block topbar_title %}Transport{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker">Transport</div><h1 class="es-h1">Pickup points & stop prices</h1><p class="muted mb-0">Give a stop its own termly price to charge by pickup point. Stops without a price use the route charge.</p></div><a class="btn btn-soft" href="{% url 'transport_home' %}">Transport home</a></div>
 <div class="row g-3"><div class="col-lg-8"><div class="es-card"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Route</th><th>Stop</th><th>Order</th><th class="text-end">Termly price</th><th>Learners</th><th></th></tr></thead><tbody>

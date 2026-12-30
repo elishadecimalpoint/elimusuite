@@ -16,6 +16,8 @@ class Command(BaseCommand):
             from gate.services import run_scheduled as absence_alerts
             res = absence_alerts(stdout=self.stdout)
             self.stdout.write(f'Absence alerts: {len(res)} school(s) checked.')
+            from schoolplus.automation import run_all_schools
+            self.stdout.write(f'Automations: {run_all_schools()} message(s) sent.')
         if only in (None, 'nightly'):
             from safeguard.backups import run_nightly
             res = run_nightly(stdout=self.stdout)

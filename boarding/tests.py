@@ -222,8 +222,8 @@ class SupportAndShareTests(T):
 class ResourcesFreeTests(T):
     def test_free_signup_gives_member_access(self):
         from resources.access import access_summary
-        r = self.client.post('/membership/join/', {'full_name': 'Jane Doe', 'username': 'janedoe', 'phone': '0711111111', 'email': 'j@example.com',
+        r = self.client.post('/membership/join/', {'full_name': 'Jane Doe', 'username': 'janedoe@example.com', 'phone': '0711111111', 'email': 'j@example.com',
                                                   'password': 'Str0ngPass!2026'}, follow=True)
-        u = User.objects.get(username='janedoe')
+        u = User.objects.get(username='janedoe@example.com')
         req = type('R', (), {'user': u})()
         self.assertTrue(access_summary(req)['member'])

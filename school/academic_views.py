@@ -306,10 +306,11 @@ def portal_student_detail(request, pk):
         return HttpResponseForbidden('You are not authorised to view this student record.')
     marks = Mark.objects.filter(student=student).select_related('examination','subject','examination__term').order_by('-examination__date','subject__name')
     attendance = AttendanceRecord.objects.filter(student=student).order_by('-date')[:30]
-    charges = FeeCharge.objects.filter(student=student).aggregate(total=Sum('amount'))['total'] or Decimal('0')
-    allocations = PaymentAllocation.objects.filter(charge__student=student, payment__status='ACTIVE').aggregate(total=Sum('amount'))['total'] or Decimal('0')
+    from .funds import account
+    acc = account(student)
+    charges, allocations = acc['fees']['charged'], acc['fees']['paid']
     payments = Payment.objects.filter(student=student,status='ACTIVE').order_by('-payment_date')[:20]
-    return render(request,'school/portal_student_detail.html',{'student':student,'marks':marks,'attendance':attendance,'charges':charges,'allocations':allocations,'balance':charges-allocations,'payments':payments})
+    return render(request,'school/portal_student_detail.html',{'student':student,'marks':marks,'attendance':attendance,'charges':charges,'allocations':allocations,'balance':charges-allocations,'transport_balance':acc['transport']['balance'],'others_balance':acc['others']['balance'],'payments':payments})
 
 @login_required
 @staff_required

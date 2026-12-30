@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}{% load analytics_tags %}
-{% block title %}Grading & ranking · ElimuSuite{% endblock %}{% block topbar_title %}Exam analytics{% endblock %}
+{% block title %}Grading & ranking · esedu{% endblock %}{% block topbar_title %}Exam analytics{% endblock %}
 {% block extra_head %}{% include "analytics/_style.html" %}<style>.cbx{display:flex;flex-wrap:wrap;gap:6px 16px}.cbx label{font-size:13px;display:inline-flex;gap:6px;align-items:center}.cbx input{margin:0}.chk ul,.chk>div:not(.small){list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}.chk ul li,.chk>div>div{list-style:none}.chk label{font-size:13px;display:inline-flex;gap:5px;align-items:center}.chk input{width:auto!important;height:auto}</style>{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker"><a href="{% url 'analytics_home' %}">Exam analytics</a></div><h1 class="es-h1">Grading & ranking</h1><p class="muted mb-0">How grades, points, positions, subject teachers and targets are worked out.</p></div></div>

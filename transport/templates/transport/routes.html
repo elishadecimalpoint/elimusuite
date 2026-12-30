@@ -1,8 +1,8 @@
 {% extends "school/base.html" %}{% load humanize %}
-{% block title %}Transport routes · ElimuSuite{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block title %}Transport routes · esedu{% endblock %}{% block topbar_title %}Transport{% endblock %}
 {% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
 {% block content %}
-<div class="es-page-head"><div><div class="es-kicker">Transport</div><h1 class="es-h1">Routes & charges</h1><p class="muted mb-0">Set each route's one-way charge. The term charge is <b>one-way charge × 2 × (term days − 1)</b>{% if term %}: {{ term }} runs {{ term.start_date|date:"j M" }} – {{ term.end_date|date:"j M Y" }}, so {{ days }} days{% endif %}. It is added to the learner's fee balance when they are marked as using the school vehicle.</p></div></div>
+<div class="es-page-head"><div><div class="es-kicker">Transport</div><h1 class="es-h1">Routes & charges</h1><p class="muted mb-0">Set each route's one-way charge. The term charge is <b>one-way charge × 2 × (term days − 1 − half-term days)</b>{% if term %}: {{ term }} runs {{ term.start_date|date:"j M" }} – {{ term.end_date|date:"j M Y" }}, so {{ days }} chargeable days{% if term.half_term_start %} (half-term {{ term.half_term_start|date:"j M" }} – {{ term.half_term_end|date:"j M" }} removed){% endif %}{% endif %}. It is added to the learner's fee balance when they are marked as using the school vehicle.</p></div></div>
 {% with tab='routes' %}{% include "transport/_nav.html" %}{% endwith %}
 <div class="row g-3"><div class="col-xl-8"><div class="es-card"><table class="table an-table mb-0"><thead><tr><th>Route</th><th>Vehicle</th><th class="text-end">One way</th><th class="text-end">{% if term %}{{ term.name }} charge{% else %}Term charge{% endif %}</th><th class="text-end">Learners</th><th></th></tr></thead><tbody>
 {% for x in rows %}<tr {% if not x.r.active %}class="text-muted"{% endif %}><td class="fw-semibold">{{ x.r.name }}<div class="small muted">{{ x.r.pickup_points|truncatechars:70 }}</div></td><td class="small">{{ x.r.vehicle.registration|default:"—" }}</td>

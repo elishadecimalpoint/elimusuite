@@ -1,4 +1,4 @@
-"""Idempotent, atomic general-ledger posting helpers for ElimuSuite.
+"""Idempotent, atomic general-ledger posting helpers for esedu.
 
 Account codes follow the starter chart created by `seed_finance_accounts`. Schools
 must review mappings with their accountant before using the ledger for statutory reports.

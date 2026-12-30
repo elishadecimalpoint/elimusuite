@@ -11,7 +11,7 @@ EXEMPT_PREFIXES = (
     '/accounts/login/', '/accounts/logout/', '/schools/register/', '/schools/pending/',
     '/schools/select/', '/schools/no-access/', '/admin/', '/static/', '/media/',
     '/favicon.ico', '/favicon.svg', '/health/', '/verify/', '/payments/callback/', '/apply/', '/manifest.webmanifest', '/sw.js', '/.well-known/',
-    '/resources/', '/membership/', '/payments/library/', '/groups/', '/help/', '/jobs/', '/api/',
+    '/resources/', '/membership/', '/payments/library/', '/groups/', '/help/', '/jobs/', '/api/', '/site/',
 )
 
 
@@ -102,7 +102,7 @@ class SchoolTenantMiddleware:
                 elif profile_status == 'SUSPENDED' and not any(path.startswith(x) for x in EXEMPT_PREFIXES):
                     token = set_current_school_id(-1)
                     try:
-                        return HttpResponseForbidden('This school account is suspended. Contact ElimuSuite support.')
+                        return HttpResponseForbidden('This school account is suspended. Contact esedu support.')
                     finally:
                         reset_current_school_id(token)
         # Anonymous and users with no tenant deliberately see empty tenant querysets.

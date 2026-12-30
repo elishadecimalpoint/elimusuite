@@ -1,4 +1,4 @@
-{% extends 'school/base.html' %}{% block title %}Assessments | ElimuSuite{% endblock %}{% block topbar_title %}Assessments{% endblock %}{% block breadcrumb %}Academics / Assessments{% endblock %}{% block content %}
+{% extends 'school/base.html' %}{% block title %}Assessments | esedu{% endblock %}{% block topbar_title %}Assessments{% endblock %}{% block breadcrumb %}Academics / Assessments{% endblock %}{% block content %}
 {% include 'school/exam_subnav.html' %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2"><div><h1 class="page-title">Assessments</h1><p class="page-subtitle">Choose an assessment to enter marks or see the results.{% if user_permissions.can_exams_create %} To create, edit or plan exams, use <b>Manage exams</b>.{% endif %}</p></div>
 {% if user_permissions.can_exams_create %}<a class="btn btn-light border" href="{% url 'examination_list' %}">⚙ Manage exams</a>{% endif %}</div>

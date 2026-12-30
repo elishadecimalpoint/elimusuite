@@ -1,4 +1,4 @@
-{% extends 'school/base.html' %}{% block title %}Add portfolio evidence | ElimuSuite{% endblock %}{% block topbar_title %}CBC portfolios{% endblock %}{% block breadcrumb %}Portfolios / Add{% endblock %}
+{% extends 'school/base.html' %}{% block title %}Add portfolio evidence | esedu{% endblock %}{% block topbar_title %}CBC portfolios{% endblock %}{% block breadcrumb %}Portfolios / Add{% endblock %}
 {% block content %}
 <h1 class="page-title">Add portfolio evidence</h1><p class="page-subtitle">Pick the class, tick the learners (one, a group, or all), then attach photos or PDFs. Photos are shrunk automatically to save data.</p>
 <form method="get" class="panel d-flex gap-2 flex-wrap align-items-end mb-3"><div><label class="form-label small fw-semibold">Class</label><select name="class_level" class="form-select" onchange="this.form.submit()"><option value="">— choose —</option>{% for l in levels %}<option value="{{ l.pk }}" {% if level_id == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div></form>

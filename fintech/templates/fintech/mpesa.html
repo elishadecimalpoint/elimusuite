@@ -1,5 +1,5 @@
 {% extends "school/base.html" %}{% load humanize_es %}
-{% block title %}M-Pesa · ElimuSuite{% endblock %}{% block topbar_title %}M-Pesa{% endblock %}
+{% block title %}M-Pesa · esedu{% endblock %}{% block topbar_title %}M-Pesa{% endblock %}
 {% block content %}
 <div class="es-page-head"><div><div class="es-kicker">Fees</div><h1 class="es-h1">M-Pesa</h1>
 <p class="muted mb-0">{% if config.active %}Parents pay to <strong>{{ config.get_shortcode_type_display }} {{ config.shortcode }}</strong>{% if config.shortcode_type == 'PAYBILL' %} using the learner's admission number as the account number{% endif %}. Receipts are created automatically.{% else %}Connect your paybill or till to receive fees automatically.{% endif %}</p></div>
