@@ -93,6 +93,14 @@ def clean_kra_pin(value):
 SIGN_IN_PHONE_HELP = ("Receives the SMS code for two-step sign-in. Needed for office accounts (e.g. principal@school) that are "
                       "not linked to a staff record. Leave blank to use the staff record's phone.")
 
+ALLOWED_EMAIL_ENDINGS = ('@gmail.com', '@yahoo.com', '@outlook.com', '@ac.ke', '.ac.ke', '@sc.ke', '.sc.ke')
+
+
+def check_email_ending(value):
+    if not value.lower().endswith(ALLOWED_EMAIL_ENDINGS):
+        raise ValidationError('Use an email ending in @gmail.com, @yahoo.com, @outlook.com, .ac.ke or .sc.ke.')
+
+
 class SchoolRegistrationForm(CategoriesMixin, TertiaryFieldsMixin):
     field_order = ['school_name', 'registered_name', 'ownership', 'moe_registration_number', 'knec_code', 'kra_pin', 'categories', 'tertiary_type', 'tertiary_type_other', 'tertiary_semesters']
     school_name = forms.CharField(max_length=180, label='School name')
@@ -113,20 +121,32 @@ class SchoolRegistrationForm(CategoriesMixin, TertiaryFieldsMixin):
     username = forms.CharField(max_length=150, label='Administrator ' + USERNAME_LABEL.lower(), widget=forms.EmailInput)
     admin_name = forms.CharField(max_length=150, label='Administrator full name')
     admin_email = forms.EmailField(label='Administrator email')
+    admin_phone = forms.CharField(max_length=20, label='Administrator phone number')
     password1 = forms.CharField(widget=forms.PasswordInput, label='Password')
     password2 = forms.CharField(widget=forms.PasswordInput, label='Confirm password')
 
     def clean_kra_pin(self):
         return clean_kra_pin(self.cleaned_data.get('kra_pin'))
 
+    def clean_admin_phone(self):
+        return clean_phone(self.cleaned_data.get('admin_phone'))
+
+    def clean_admin_name(self):
+        parts = self.cleaned_data['admin_name'].split()
+        if len(parts) < 2:
+            raise ValidationError('Enter at least two names.')
+        return ' '.join(parts)
+
     def clean_username(self):
         username = clean_email_username(self.cleaned_data['username'])
+        check_email_ending(username)
         if User.objects.filter(Q(username__iexact=username) | Q(email__iexact=username)).exists():
             raise ValidationError('This username is already in use. Choose another username.')
         return username
 
     def clean_admin_email(self):
         email = self.cleaned_data['admin_email'].strip().lower()
+        check_email_ending(email)
         if User.objects.filter(email__iexact=email).exists():
             raise ValidationError('An account already uses this email. Ask the platform administrator to assign that account to your school.')
         return email
@@ -277,7 +297,7 @@ class SchoolUserCreateForm(forms.Form):
     """Create a login and assign school-scoped roles in one controlled action."""
     username = forms.CharField(max_length=150, label=USERNAME_LABEL, widget=forms.EmailInput(attrs={'class': 'form-control'}))
     first_name = forms.CharField(max_length=150, widget=forms.TextInput(attrs={'class': 'form-control'}))
-    last_name = forms.CharField(max_length=150, required=False, widget=forms.TextInput(attrs={'class': 'form-control'}))
+    last_name = forms.CharField(max_length=150, widget=forms.TextInput(attrs={'class': 'form-control'}))
     email = forms.EmailField(required=False, widget=forms.EmailInput(attrs={'class': 'form-control'}))
     password1 = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label='Initial password')
     password2 = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label='Confirm initial password')
@@ -302,7 +322,7 @@ class SchoolUserCreateForm(forms.Form):
     student_profile = forms.ModelChoiceField(queryset=Student.objects.none(), required=False, label='Link student profile', help_text='Required when assigning the Student role.', widget=forms.Select(attrs={'class': 'form-select'}))
     guardian_profile = forms.ModelChoiceField(queryset=Guardian.objects.none(), required=False, label='Link parent/guardian profile', help_text='Required when assigning the Parent/Guardian role.', widget=forms.Select(attrs={'class': 'form-select'}))
     is_active = forms.BooleanField(required=False, initial=True, label='Enable account for this school')
-    sign_in_phone = forms.CharField(max_length=20, required=False, label='Phone for sign-in codes', help_text=SIGN_IN_PHONE_HELP)
+    sign_in_phone = forms.CharField(max_length=20, label='Phone number', help_text=SIGN_IN_PHONE_HELP)
 
     def __init__(self, *args, school, actor, request=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -335,6 +355,7 @@ class SchoolUserCreateForm(forms.Form):
 
     def clean_username(self):
         username = clean_email_username(self.cleaned_data['username'])
+        check_email_ending(username)
         if User.objects.filter(Q(username__iexact=username) | Q(email__iexact=username)).exists():
             raise ValidationError('This username already exists.')
         return username
@@ -344,6 +365,8 @@ class SchoolUserCreateForm(forms.Form):
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()
+        if email:
+            check_email_ending(email)
         if email and User.objects.filter(email__iexact=email).exists():
             raise ValidationError('This email is already used by another account.')
         return email

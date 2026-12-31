@@ -340,7 +340,7 @@ class ClassLevelForm(BootstrapModelForm):
 class SubjectForm(BootstrapModelForm):
     class Meta:
         model = Subject
-        fields = ['name', 'code', 'class_level']
+        fields = ['name', 'code', 'class_level', 'is_compulsory', 'department']
         widgets = {'class_level': forms.SelectMultiple(attrs={'size': 8})}
 
 

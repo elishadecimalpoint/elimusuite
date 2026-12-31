@@ -6,7 +6,7 @@
 {% block content %}
 {% include "school/_dash_style.html" %}
 <section class="dash-hero">
-  <h1>{{ greeting }}, {{ user.first_name|default:user.get_username }} 👋</h1>
+  <h1>{{ greeting }}, {% with names=user.get_full_name.split %}{{ names|last|default:user.get_username }}{% endwith %} 👋</h1>
   <p>Here is what is happening at {{ school_identity.name|default:'your school' }} today, {{ today|date:'l, j F Y' }}.</p>
   <div class="d-flex gap-2 justify-content-center flex-wrap">
     <a href="{% url 'student_create' %}" class="btn btn-light">＋ Register learner</a>

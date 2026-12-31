@@ -19,7 +19,7 @@ from .models import (Collection, ResourceFile, MembershipPlan, Membership, Membe
 from .views import _ctx
 
 User = get_user_model()
-MAX_FILE_MB = 50
+MAX_FILE_MB = 500
 RESOURCE_UPLOADS = ALLOWED_UPLOADS | {'.zip', '.rtf', '.odp', '.ods'}
 
 
@@ -44,7 +44,7 @@ def _managed(request):
 class CollectionForm(StyledModelForm):
     class Meta:
         model = Collection
-        fields = ['title', 'rtype', 'level', 'year', 'term', 'subject', 'summary', 'description', 'access', 'featured', 'published']
+        fields = ['title', 'rtype', 'level', 'year', 'term', 'subject', 'summary', 'description', 'access', 'featured', 'published', 'shared']
         widgets = {'description': forms.Textarea(attrs={'rows': 4})}
 
     def __init__(self, *a, admin=False, **kw):

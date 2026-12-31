@@ -22,6 +22,7 @@ PERMISSIONS = [
     ('staff.delete', 'Deactivate/delete staff'),
     ('academic.view', 'View academic setup'),
     ('academic.manage', 'Manage academic setup'),
+    ('subjects.manage', 'Add and edit subjects'),
     ('exams.view', 'View examinations and results'),
     ('exams.create', 'Create/edit examinations'),
     ('exams.marks', 'Enter examination marks'),
@@ -184,6 +185,7 @@ ROLE_SPECS = {
         'resources.manage', 'analytics.view', 'analytics.manage', 'teachers.register',
         'parents.message', 'classlists.export', 'aiquestions.use',
     ]),
+    'ict': ('ICT Officer', ['dashboard.view', 'academic.view', 'subjects.manage']),
     'librarian': ('Librarian', [
         'leave.request','messages.use','calendar.view','dashboard.view', 'students.view', 'library.view', 'library.manage']),
     'student': ('Student', ['portal.view']),
@@ -266,6 +268,9 @@ def ensure_default_roles(school):
         )
 
 
+SUBJECT_ROLE_CODES = {'principal', 'deputy-principal', 'dos', 'examination-officer', 'ict'}
+
+
 def permissions_for_membership(membership):
     known = set(PERMISSION_MAP)
     permissions = set(membership.extra_permissions or []) & known
@@ -273,6 +278,10 @@ def permissions_for_membership(membership):
         # Membership roles must always belong to the same school.
         if role.school_id == membership.school_id:
             permissions.update(set(role.permissions or []) & known)
+            if role.code in SUBJECT_ROLE_CODES:
+                permissions.update({'academic.view', 'subjects.manage'})
+    if 'academic.manage' in permissions:
+        permissions.add('subjects.manage')
     return permissions
 
 

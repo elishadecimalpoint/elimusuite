@@ -222,8 +222,12 @@ class SupportAndShareTests(T):
 class ResourcesFreeTests(T):
     def test_free_signup_gives_member_access(self):
         from resources.access import access_summary
-        r = self.client.post('/membership/join/', {'full_name': 'Jane Doe', 'username': 'janedoe@example.com', 'phone': '0711111111', 'email': 'j@example.com',
+        from resources.models import LibrarySettings
+        cfg = LibrarySettings.load()
+        cfg.free_membership = True   # free mode is now opt-in
+        cfg.save()
+        r = self.client.post('/membership/join/', {'full_name': 'Jane Doe', 'username': 'janedoe@gmail.com', 'phone': '0711111111', 'email': 'j@gmail.com',
                                                   'password': 'Str0ngPass!2026'}, follow=True)
-        u = User.objects.get(username='janedoe@example.com')
+        u = User.objects.get(username='janedoe@gmail.com')
         req = type('R', (), {'user': u})()
         self.assertTrue(access_summary(req)['member'])

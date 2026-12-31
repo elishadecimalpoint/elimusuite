@@ -20,6 +20,7 @@
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <div class="mb-3"><label class="form-label" for="id_username">Username</label><input class="form-control" id="id_username" name="username" autocomplete="username" required autofocus></div>
       <div class="mb-4"><label class="form-label" for="id_password">Password</label><input class="form-control" type="password" id="id_password" name="password" autocomplete="current-password" required></div>
+      <p><a href="{% url 'password_reset' %}">Forgot password?</a></p>
       <button class="auth-btn" type="submit">Sign in to esedu <span class="ms-1">→</span></button>
     </form>
     <div class="mt-4 p-3 rounded" style="background:#ecfdf3"><div class="fw-semibold">New to esedu?</div><div class="small muted mb-2">Use the full system with your own school's real data, free for {{ trial_days|default:30 }} days. No demo, no payment now.</div><a class="auth-btn alt" href="{% url 'school_register' %}">Start your free trial →</a></div>

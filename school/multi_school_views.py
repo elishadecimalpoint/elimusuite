@@ -71,6 +71,7 @@ def school_register(request):
                 moe_registration_number=cd.get('moe_registration_number', '').strip(), knec_code=cd.get('knec_code', '').strip(),
                 kra_pin=cd.get('kra_pin', ''), registrant_role=cd.get('registrant_role', ''), registrant_job_title=cd.get('registrant_job_title', '').strip(),
             )
+            save_sign_in_phone(user, cd['admin_phone'])
             start_trial(school)
             school.save()
             ensure_default_roles(school)

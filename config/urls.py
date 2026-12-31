@@ -22,6 +22,7 @@ urlpatterns = [
     path('admin/login/', lambda request: __import__('django.shortcuts', fromlist=['redirect']).redirect(
         __import__('django.urls', fromlist=['reverse']).reverse('login') + ('?' + request.META['QUERY_STRING'] if request.META.get('QUERY_STRING') else ''))),
     path('admin/', admin.site.urls),
+    path('accounts/reset/', __import__('safeguard.reset_views', fromlist=['password_reset']).password_reset, name='password_reset'),
     path('accounts/login/', __import__('safeguard.login_views', fromlist=['TwoStepLoginView']).TwoStepLoginView.as_view(), name='login'),
     path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('', views.home, name='dashboard'),
@@ -252,7 +253,7 @@ _URL_PERMISSIONS = {
     'book_create': 'library.manage', 'book_edit': 'library.manage', 'book_copy_create': 'library.manage',
     'book_copy_edit': 'library.manage', 'loan_issue': 'library.manage', 'loan_return': 'library.manage',
     'reservation_create': 'library.manage', 'reservation_cancel': 'library.manage', 'reservation_fulfill': 'library.manage',
-    'academic_setup': 'academic.view', 'academic_record_create': 'academic.manage', 'academic_record_edit': 'academic.manage',
+    'academic_setup': 'academic.view', 'academic_record_create': 'subjects.manage', 'academic_record_edit': 'subjects.manage',
     'timetable': 'timetable.view', 'timetable_manage': 'timetable.manage', 'timetable_edit': 'timetable.manage',
     'timetable_delete': 'timetable.manage', 'lesson_subject_options': 'academic.view',
     'examination_list': 'exams.view', 'assessment_home': 'exams.view', 'examination_results': 'exams.view',

@@ -9,12 +9,12 @@ STAFF_EXCLUDED_ROLES = {'student', 'guardian'}
 
 
 def registered_staff_school(user):
-    """A school where the user is active teaching / administrative staff (registered by the school), or None."""
+    """A school where the user is active a teacher (registered by the school), or None."""
     if not user or not user.is_authenticated:
         return None
     for m in SchoolMembership.objects.filter(user=user, is_active=True, school__status='ACTIVE').select_related('school').prefetch_related('roles'):
         codes = {r.code for r in m.roles.all()}
-        if codes and not codes <= STAFF_EXCLUDED_ROLES:
+        if 'teacher' in codes:
             return m.school
     return None
 
@@ -67,14 +67,16 @@ def visible_collections(request):
     qs = Collection.objects.filter(published=True)
     if acc['admin']:
         return Collection.objects.filter(Q(published=True) | Q(school__isnull=True))
-    return qs.filter(Q(school__isnull=True) | Q(school_id__in=acc['schools']))
+    return qs.filter(Q(school__isnull=True) | Q(shared=True) | Q(school_id__in=acc['schools']))
 
 
 def can_download(request, rfile):
     c = rfile.collection
     acc = access_summary(request)
     if c.school_id:
-        return acc['admin'] or c.school_id in acc['schools']
+        if acc['admin'] or c.school_id in acc['schools']:
+            return True
+        return bool(c.shared and c.published and (rfile.free_preview or acc['member']))
     if not c.published and not acc['admin']:
         return False
     return c.access == 'FREE' or rfile.free_preview or acc['member']

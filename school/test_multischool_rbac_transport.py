@@ -133,9 +133,9 @@ class SchoolRBACAndTransportTests(TestCase):
             'address': 'Bomet County',
             'phone': '0700000000',
             'school_email': 'selfservice-school@example.test',
-            'username': 'selfservice_owner@school.example',
-            'admin_name': 'Jane Example',
-            'admin_email': 'selfservice-owner@example.test',
+            'username': 'selfservice_owner@gmail.com',
+            'admin_phone': '0712345678', 'admin_name': 'Jane Example',
+            'admin_email': 'selfservice-owner@gmail.com',
             'password1': 'VeryStrong-Test-Password-2026!X',
             'password2': 'VeryStrong-Test-Password-2026!X',
         })
@@ -143,7 +143,7 @@ class SchoolRBACAndTransportTests(TestCase):
         school = SchoolProfile.objects.get(name='Self Service School')
         self.assertEqual(school.status, 'ACTIVE')       # one-month free trial
         self.assertTrue(school.on_trial)
-        membership = SchoolMembership.objects.get(school=school, user__username='selfservice_owner@school.example')
+        membership = SchoolMembership.objects.get(school=school, user__username='selfservice_owner@gmail.com')
         self.assertTrue(membership.roles.filter(code='school-admin').exists())
 
     def test_deactivated_membership_does_not_fall_back_to_portal_access(self):

@@ -75,6 +75,7 @@ class Collection(TimeStamped):
     access = models.CharField(max_length=8, choices=ACCESS, default='MEMBERS')
     school = models.ForeignKey('school.SchoolProfile', on_delete=models.CASCADE, null=True, blank=True, related_name='resource_collections',
                                help_text='Empty = shared platform library. Set = visible only to this school.')
+    shared = models.BooleanField('Share with all schools', default=True)
     featured = models.BooleanField(default=False, help_text='Show under "Popular collections".')
     published = models.BooleanField(default=True)
     view_count = models.PositiveIntegerField(default=0)
@@ -229,7 +230,7 @@ class LibrarySettings(TimeStamped):
     """Platform-wide settings: branding, support contacts and the platform's own M-Pesa till / paybill."""
     ENV = [('sandbox', 'Sandbox (testing)'), ('production', 'Production (live)')]
     TYPE = [('PAYBILL', 'Paybill'), ('TILL', 'Buy Goods (Till)')]
-    library_name = models.CharField(max_length=80, default='esedu Repository')
+    library_name = models.CharField(max_length=80, default='Esedu Resources')
     tagline = models.CharField(max_length=120, default='CBC · CBE learning resources')
     whatsapp = models.CharField('WhatsApp number', max_length=20, blank=True, help_text='e.g. 0722 000 000')
     support_email = models.EmailField(blank=True)
@@ -242,7 +243,7 @@ class LibrarySettings(TimeStamped):
     passkey_enc = models.TextField(blank=True)
     callback_token = models.CharField(max_length=48, default=secrets.token_urlsafe, editable=False)
     mpesa_active = models.BooleanField(default=False)
-    free_membership = models.BooleanField('Resources are free for registered members', default=True,
+    free_membership = models.BooleanField('Resources are free for registered members', default=False,
                                           help_text='Anyone who creates a free account can download every collection. Untick to charge membership plans again.')
     free_for_school_staff = models.BooleanField('Free for teachers registered by their school', default=True,
                                                 help_text='Teachers and staff registered by a school (principal, deputy, DOS, exam officer or administrator) get member access free.')

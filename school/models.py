@@ -242,6 +242,9 @@ class Subject(TenantModel):
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20, blank=True)
     class_level = models.ManyToManyField(ClassLevel, blank=True, related_name='subjects')
+    DEPARTMENTS = [('SCIENCE', 'Science'), ('ARTS', 'Arts'), ('TECHNICAL', 'Technical'), ('OTHER', 'Others')]
+    is_compulsory = models.BooleanField('Compulsory subject', default=True, help_text='Untick for an optional subject.')
+    department = models.CharField(max_length=10, choices=DEPARTMENTS, default='OTHER')
     def __str__(self): return self.name
 
 class SubjectPaper(TenantModel):

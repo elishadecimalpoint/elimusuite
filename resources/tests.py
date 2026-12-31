@@ -27,7 +27,7 @@ class LibraryBase(Base):
         cfg = LibrarySettings.load()
         cfg.free_membership = False
         cfg.save()
-        self.plan = MembershipPlan.objects.get(days=30)
+        self.plan = MembershipPlan.objects.get(days=30, active=True)
         self.free = Collection.objects.create(title='Grade 9 Exams Term 1 2027', rtype='EXAM', level='G9', year=2027, term=1, access='FREE')
         self.free_file = ResourceFile.objects.create(collection=self.free, title='Maths paper', file=SimpleUploadedFile('m.pdf', PDF), size=len(PDF))
         self.paid = Collection.objects.create(title='Grade 9 County Mocks 2027', rtype='MOCK', level='G9', year=2027, access='MEMBERS', featured=True)
@@ -36,13 +36,13 @@ class LibraryBase(Base):
 
     def member(self, username='reader', days=30):
         u = User.objects.create_user(username, password=PW)
-        Membership.grant(u, MembershipPlan.objects.get(days=days))
+        Membership.grant(u, MembershipPlan.objects.get(days=days, active=True))
         return u
 
 
 class PublicLibraryTests(LibraryBase):
     def test_default_plans_seeded(self):
-        self.assertEqual(list(MembershipPlan.objects.values_list('price', flat=True)), [Decimal('299'), Decimal('599'), Decimal('949'), Decimal('1499')])
+        self.assertEqual(list(MembershipPlan.objects.filter(active=True).values_list('price', flat=True)), [Decimal('25'), Decimal('200'), Decimal('600'), Decimal('1000')])
 
     def test_anonymous_can_browse_and_download_free_only(self):
         r = self.client.get(reverse('resource_home'))
@@ -101,7 +101,7 @@ class SchoolAccessTests(LibraryBase):
         self.assertEqual(self.client.get(reverse('resource_download', args=[self.paid_file.pk])).status_code, 200)
 
     def test_school_collections_are_private_to_the_school(self):
-        own = Collection.objects.create(title='Our Grade 7 notes', rtype='NOTES', level='G7', school=self.school, access='FREE')
+        own = Collection.objects.create(title='Our Grade 7 notes', rtype='NOTES', level='G7', school=self.school, access='FREE', shared=False)
         f = ResourceFile.objects.create(collection=own, title='Notes', file=SimpleUploadedFile('n.pdf', PDF))
         other = SchoolProfile.objects.create(name='Other School', status='ACTIVE', payment_status='VERIFIED')
         ensure_default_roles(other)
@@ -143,7 +143,7 @@ class MembershipPaymentTests(LibraryBase):
         cfg.save()
         self.cfg = cfg
 
-    def _callback(self, checkout, code=0, amount=599, receipt='TKL3ABC12X', phone=254712345678):
+    def _callback(self, checkout, code=0, amount=200, receipt='TKL3ABC12X', phone=254712345678):
         body = {'Body': {'stkCallback': {'CheckoutRequestID': checkout, 'ResultCode': code, 'ResultDesc': 'ok',
                 'CallbackMetadata': {'Item': [{'Name': 'Amount', 'Value': amount}, {'Name': 'MpesaReceiptNumber', 'Value': receipt}, {'Name': 'PhoneNumber', 'Value': phone}]}}}}
         return self.client.post(reverse('resource_mpesa_callback', args=[self.cfg.callback_token]), json.dumps(body), content_type='application/json')
@@ -156,7 +156,7 @@ class MembershipPaymentTests(LibraryBase):
         self.assertEqual(r.status_code, 302)
         pay = MembershipPayment.objects.get()
         self.assertEqual(pay.phone, '254712345678')
-        self.assertEqual(http.call_args[0][3]['Amount'], 599)
+        self.assertEqual(http.call_args[0][3]['Amount'], 200)
         self.assertFalse(Membership.objects.exists())
         self.assertEqual(self._callback('ws_CO_1').json()['ResultCode'], 0)
         self._callback('ws_CO_1')  # duplicate callback is ignored
@@ -175,8 +175,8 @@ class MembershipPaymentTests(LibraryBase):
 
     def test_failed_or_short_payment_does_not_activate(self):
         u = User.objects.create_user('payer', password=PW)
-        MembershipPayment.objects.create(user=u, plan=self.plan, phone='254700000000', amount=599, checkout_request_id='A')
-        MembershipPayment.objects.create(user=u, plan=self.plan, phone='254700000000', amount=599, checkout_request_id='B')
+        MembershipPayment.objects.create(user=u, plan=self.plan, phone='254700000000', amount=200, checkout_request_id='A')
+        MembershipPayment.objects.create(user=u, plan=self.plan, phone='254700000000', amount=200, checkout_request_id='B')
         self._callback('A', code=1032)
         self._callback('B', amount=10, receipt='SHORT1')
         self.assertFalse(Membership.objects.exists())

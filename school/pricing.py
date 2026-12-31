@@ -1,7 +1,7 @@
 """esedu subscription pricing. Prices are per school and INCLUDE VAT.
 
-* Termly: KES 5,000 per term.
-* Yearly: KES 12,000 per year (KES 3,000 less than paying for three terms).
+* Termly: KES 6,000 per term.
+* Yearly: KES 15,000 per year (KES 3,000 less than paying for three terms).
 
 Amounts and the VAT rate can be changed in the environment (PLATFORM_TERM_PRICE, PLATFORM_ANNUAL_PRICE, PLATFORM_VAT_RATE)."""
 import os
@@ -19,11 +19,11 @@ def _d(name, default):
 
 
 def term_price():
-    return _d('PLATFORM_TERM_PRICE', '5000')
+    return _d('PLATFORM_TERM_PRICE', '6000')
 
 
 def annual_price():
-    return _d('PLATFORM_ANNUAL_PRICE', '12000')
+    return _d('PLATFORM_ANNUAL_PRICE', '15000')
 
 
 def vat_rate():

@@ -1,9 +1,9 @@
 {% extends "resources/base.html" %}
 {% block title %}{{ lib.library_name }} · Exams, notes, schemes & past papers{% endblock %}
-{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → esedu Repository</div>{% endblock %}
+{% block crumbs %}<div class="lb-crumbs"><a href="{% url 'resource_home' %}">Home</a> → Esedu Resources</div>{% endblock %}
 {% block content %}
 <section class="lb-card lb-hero mb-3">
-  <div><div class="lb-kicker">esedu Repository · CBC · CBE</div><h1 class="lb-h1">What do you need for your next lesson or exam?</h1>
+  <div><div class="lb-kicker">Esedu Resources · CBC · CBE</div><h1 class="lb-h1">What do you need for your next lesson or exam?</h1>
   <p class="lb-sub mb-3">Choose a resource below, then your grade or form. {{ total }} collection{{ total|pluralize }} and {{ file_total }} file{{ file_total|pluralize }} so far.</p>
   <div class="lb-chips">{% for t in find|slice:":6" %}<a class="lb-chip" href="{% url 'resource_type' t.code %}">{{ t.name }} →</a>{% endfor %}</div></div>
   {% if acc.member %}<div class="lb-offer"><div class="fw-bold">You have full access</div>
@@ -12,7 +12,7 @@
   {% elif lib.free_membership %}<div class="lb-offer"><div class="fw-bold">Free for members</div><div class="small">Exams, notes, mocks & teaching resources.</div>
     <div class="d-flex align-items-end justify-content-between mt-2"><div><span class="price">FREE</span></div><a class="lb-btn lb-btn-navy" href="{% url 'resource_join' %}">Create free account →</a></div>
     <ul class="lb-ticks"><li>✓ No payment</li><li>✓ Every collection</li><li>✓ Phone or computer</li></ul></div>
-  {% else %}<div class="lb-offer"><div class="fw-bold">Get full access to the esedu Repository</div><div class="small">Exams, notes, mocks & teaching resources.</div>
+  {% else %}<div class="lb-offer"><div class="fw-bold">Get full access to the Esedu Resources</div><div class="small">Exams, notes, mocks & teaching resources.</div>
     <div class="d-flex align-items-end justify-content-between mt-2"><div><span class="small">From</span> <span class="price">KSh {{ plans.0.price|floatformat:"0g" }}</span></div><a class="lb-btn lb-btn-navy" href="{% url 'resource_join' %}">Get access →</a></div>
     <ul class="lb-ticks"><li>✓ Instant access</li><li>✓ Automatic login</li><li>✓ M-Pesa</li></ul></div>{% endif %}
 </section>

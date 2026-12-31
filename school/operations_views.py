@@ -316,6 +316,9 @@ def academic_record_edit(request, entity, pk=None):
     if config is None:
         return HttpResponseForbidden('Unknown academic setup category.')
     model, form_class, label, model_label = config
+    from .access_control import request_has_permission
+    if entity != 'subjects' and not request_has_permission(request, 'academic.manage'):
+        return HttpResponseForbidden('You do not have permission to change this part of the academic setup.')
     record = get_object_or_404(model, pk=pk) if pk is not None else None
     extra = {}
     if entity == 'terms' and record is None:

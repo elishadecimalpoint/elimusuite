@@ -84,9 +84,9 @@ def make_receipt_number():
 
 
 def allocate_payment_oldest_first(payment):
-    """Allocate a new receipt against the student's oldest unpaid charges in the same term."""
+    """Allocate a new receipt against the student's most expensive votehead first, same term."""
     remaining = payment.amount
-    charges = FeeCharge.objects.filter(student=payment.student, term=payment.term).select_related('fee_item').order_by('due_date', 'created_at', 'pk')
+    charges = FeeCharge.objects.filter(student=payment.student, term=payment.term).select_related('fee_item').order_by('-amount', 'due_date', 'created_at', 'pk')
     charges = funds.charges_for(charges, payment.fund)
     for charge in charges:
         paid = allocated_to_charge(charge)
