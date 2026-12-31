@@ -250,3 +250,12 @@ textarea.es-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, m
 .dash-sec .dropdown-toggle::before { content: ''; position: absolute; inset: 0; border-radius: 18px; }
 .dash-sec .dropdown-menu { top: 100%; left: 0; z-index: 1040; }
 @media (max-width: 576px) { .dash-sec:nth-child(even) .dropdown-menu { left: auto; right: 0; } }
+
+/* Inside the Android app: the web view can report screen height as 0, so size the left menu by its edges */
+@media (max-width: 991.98px) { .in-app .es-sidebar { height: auto; bottom: 0; } }
+/* Inside the Android app a section tile opens its pages as a two-column grid (the left menu stays a list) */
+@media (max-width: 576px) {
+  .in-app .dash-secs .dropdown-menu.show { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; width: calc(200% + 10px); min-width: 0; }
+  .in-app .dash-secs .dropdown-menu > li:has(.dropdown-header) { grid-column: 1 / -1; }
+  .in-app .dash-secs .dropdown-item { display: flex; align-items: center; justify-content: center; text-align: center; white-space: normal; min-height: 56px; height: 100%; padding: 6px; border: 1px solid var(--es-line); border-radius: 12px; font-size: 13px; font-weight: 600; }
+}
