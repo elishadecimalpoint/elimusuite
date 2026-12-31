@@ -31,11 +31,11 @@ import ke.elimusuite.app.data.MenuSection
 
 fun webRoute(url: String): String = "web?path=" + Uri.encode(url)
 
-/** The drop-down list of one section. `first` is an optional native screen shown above the web pages. */
+/** The drop-down list of one section. `first` holds the app's own screens, shown above the web pages. */
 @Composable
-fun SectionDropdown(section: MenuSection, expanded: Boolean, onDismiss: () -> Unit, open: (String) -> Unit, first: Pair<String, String>? = null) {
+fun SectionDropdown(section: MenuSection, expanded: Boolean, onDismiss: () -> Unit, open: (String) -> Unit, first: List<Pair<String, String>> = emptyList()) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        if (first != null) DropdownMenuItem(text = { Text(first.first, fontWeight = FontWeight.SemiBold) }, onClick = { onDismiss(); open(first.second) })
+        first.forEach { (label, route) -> DropdownMenuItem(text = { Text(label, fontWeight = FontWeight.SemiBold) }, onClick = { onDismiss(); open(route) }) }
         section.entries.forEach { e ->
             if (e.heading != null) {
                 Text(e.heading.uppercase(), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 11.sp,
@@ -49,7 +49,7 @@ fun SectionDropdown(section: MenuSection, expanded: Boolean, onDismiss: () -> Un
 
 /** Sections as a two-column grid; tapping a tile drops down its pages. */
 @Composable
-fun SectionGrid(sections: List<MenuSection>, open: (String) -> Unit) {
+fun SectionGrid(sections: List<MenuSection>, shortcuts: Map<String, List<Pair<String, String>>>, open: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         sections.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -63,7 +63,7 @@ fun SectionGrid(sections: List<MenuSection>, open: (String) -> Unit) {
                                 Icon(Icons.Filled.ArrowDropDown, "Show pages")
                             }
                         }
-                        SectionDropdown(s, expanded, { expanded = false }, open)
+                        SectionDropdown(s, expanded, { expanded = false }, open, shortcuts[s.key].orEmpty())
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))

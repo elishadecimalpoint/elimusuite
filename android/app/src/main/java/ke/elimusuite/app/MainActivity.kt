@@ -213,7 +213,7 @@ private fun Tabs(nav: NavHostController) {
                             Box {
                                 Icon(item.icon, item.label)
                                 if (section != null) SectionDropdown(section, openMenu == section.key, { openMenu = null }, { nav.navigate(it) },
-                                    first = (if (item.route == "learners") "Search learners" else "Class registers") to item.route!!)
+                                    first = listOf((if (item.route == "learners") "Search learners" else "Class registers") to item.route!!))
                             }
                         },
                         label = { Text(item.label) },

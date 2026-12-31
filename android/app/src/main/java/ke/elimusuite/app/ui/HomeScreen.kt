@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import ke.elimusuite.app.data.MenuData
+import ke.elimusuite.app.data.MenuSection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -220,7 +221,8 @@ private fun HomeContent(m: Me, padding: PaddingValues, open: (String) -> Unit) {
                 }
             }
         }
-        val quick = tilesFor(m)
+        // Staff get one grid of sections that all drop down. Families (and a phone that has not loaded the menu) keep the direct tiles.
+        val quick = if (sections.isEmpty()) tilesFor(m) else emptyList()
         if (quick.isNotEmpty()) {
             item { SectionHeader("Quick actions") }
             items(quick.chunked(2)) { row ->
@@ -241,8 +243,14 @@ private fun HomeContent(m: Me, padding: PaddingValues, open: (String) -> Unit) {
             }
         }
         if (sections.isNotEmpty()) {
-            item { SectionHeader("Sections") }
-            item { SectionGrid(sections, open) }
+            // The app's own screens sit at the top of the matching section; any without one go under "Quick tools".
+            val home = mapOf("classes" to "teaching", "exams" to "teaching", "timetable" to "teaching", "learners" to "people",
+                             "pay" to "fees", "balances" to "fees", "payments" to "fees", "library" to "school", "dashboard" to "school", "gate" to "welfare")
+            val keys = sections.map { it.key }.toSet()
+            val shortcuts = tilesFor(m).groupBy({ t -> home[t.route]?.takeIf { it in keys } ?: "tools" }, { it.title to it.route })
+            val all = if ("tools" in shortcuts) listOf(MenuSection("tools", "Quick tools")) + sections else sections
+            item { SectionHeader("Modules") }
+            item { SectionGrid(all, shortcuts, open) }
         }
         item {
             Card(onClick = { open("web") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
