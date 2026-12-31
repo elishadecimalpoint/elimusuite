@@ -241,7 +241,7 @@ textarea.es-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, m
 
 /* Dashboard "Sections" tiles: two to a row on phones; their drop-down stays a scrollable list */
 .dash-secs { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important; }
-.dash-secs .dropdown-menu { max-height: 55vh; overflow-y: auto; }
+.dash-secs .dropdown-menu { max-height: max(55vh, 320px); overflow-y: auto; } /* 320px floor: an Android WebView can report vh as 0 */
 @media (max-width: 576px) { .dash-secs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; } }
 
 /* A tap anywhere on a section tile opens its list, downwards from the tile */

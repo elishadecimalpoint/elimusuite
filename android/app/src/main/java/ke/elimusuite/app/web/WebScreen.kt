@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.MimeTypeMap
 import android.webkit.URLUtil
@@ -83,6 +84,8 @@ fun WebScreen(path: String, modifier: Modifier = Modifier, onExit: (() -> Unit)?
 
     val web = remember {
         WebView(context).apply {
+            // Without an explicit size the WebView treats itself as wrap-content and CSS screen-height units become 0.
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             with(settings) {
                 javaScriptEnabled = true
                 domStorageEnabled = true
