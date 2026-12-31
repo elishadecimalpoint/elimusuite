@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import ke.elimusuite.app.data.MenuData
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -99,6 +100,8 @@ private fun HomeContent(m: Me, padding: PaddingValues, open: (String) -> Unit) {
     val exams = rememberApi("exams", Exams.serializer(), enabled = f.marks).data()
     val timetable = rememberApi("timetable/me", Timetable.serializer(), enabled = f.timetable && !f.family).data()
     val kids = rememberApi("children", Children.serializer(), enabled = f.family).data()
+
+    val sections = rememberApi("menu", MenuData.serializer(), enabled = !f.family).data()?.sections.orEmpty()
 
     val fees = dash?.fees
     val today = LocalDate.now().dayOfWeek.value - 1
@@ -236,6 +239,10 @@ private fun HomeContent(m: Me, padding: PaddingValues, open: (String) -> Unit) {
                     repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+        }
+        if (sections.isNotEmpty()) {
+            item { SectionHeader("Sections") }
+            item { SectionGrid(sections, open) }
         }
         item {
             Card(onClick = { open("web") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),

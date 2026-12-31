@@ -48,6 +48,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ke.elimusuite.app.data.Elimu
+import ke.elimusuite.app.data.MenuData
 import ke.elimusuite.app.ui.*
 import ke.elimusuite.app.web.WebScreen
 
@@ -180,6 +181,8 @@ private fun Tabs(nav: NavHostController) {
         add(BarItem("Notices", Icons.Filled.Notifications, tab = 1))
         add(BarItem("Profile", Icons.Filled.AccountCircle, tab = 3))
     }
+    val sections = rememberApi("menu", MenuData.serializer(), enabled = f != null && !f.family).let { (it.state as? Load.Ready)?.data?.sections.orEmpty() }
+    var openMenu by remember { mutableStateOf<String?>(null) }
     Scaffold(
         topBar = {
             when (tab) {
@@ -195,14 +198,24 @@ private fun Tabs(nav: NavHostController) {
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 bar.forEach { item ->
+                    // Students and Classes drop down the matching website section; the native screen stays first in the list.
+                    val key = when (item.route) { "learners" -> "people"; "classes" -> "teaching"; else -> null }
+                    val section = sections.firstOrNull { it.key == key }
                     NavigationBarItem(
                         selected = item.tab == tab,
                         onClick = {
                             val t = item.tab
                             val r = item.route
-                            if (t != null) tab = t else if (r != null) nav.navigate(r)
+                            if (section != null) openMenu = section.key
+                            else if (t != null) tab = t else if (r != null) nav.navigate(r)
                         },
-                        icon = { Icon(item.icon, item.label) },
+                        icon = {
+                            Box {
+                                Icon(item.icon, item.label)
+                                if (section != null) SectionDropdown(section, openMenu == section.key, { openMenu = null }, { nav.navigate(it) },
+                                    first = (if (item.route == "learners") "Search learners" else "Class registers") to item.route!!)
+                            }
+                        },
                         label = { Text(item.label) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,

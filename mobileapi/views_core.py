@@ -8,7 +8,8 @@ from django.http import HttpResponseRedirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from school.access_control import ROLE_SPECS
+from school.access_control import PERMISSIONS, ROLE_SPECS
+from school.navigation import build_sections
 from school.models import Announcement, Guardian, Student, StaffMember
 from school.usernames import stored_username
 from .auth import api, body, issue_token, schools_for, ApiError, token_from
@@ -190,6 +191,17 @@ def notices(request):
         items.append({'id': f'a{a.pk}', 'title': a.title, 'body': a.message, 'date': a.publish_from.isoformat(), 'unread': False})
     items.sort(key=lambda x: x['date'], reverse=True)
     return {'items': items[:100]}
+
+
+@api()
+def menu(request):
+    """The website's staff menu (same sections, same permission rules), for the app's drop-down lists."""
+    if request.app_kind != 'staff':
+        return {'sections': []}
+    flags = {f'can_{code.replace(".", "_")}': request.user.is_superuser or code in request.school_permissions for code, _ in PERMISSIONS}
+    return {'sections': [{'key': s['key'], 'title': s['title'],
+                          'entries': [{k: e[k] for k in ('heading', 'label', 'url') if k in e} for e in s['entries']]}
+                         for s in build_sections(request.user, flags, '')]}
 
 
 @api(school=False)

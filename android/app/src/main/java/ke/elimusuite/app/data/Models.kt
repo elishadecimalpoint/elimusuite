@@ -110,3 +110,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class TermRef(val id: Int, val name: String = "", val current: Boolean = false)
 @Serializable data class Method(val code: String, val name: String = "")
 @Serializable data class Terms(val terms: List<TermRef> = emptyList(), val methods: List<Method> = emptyList())
+
+// ---------------------------------------------------------------- menu
+@Serializable data class MenuEntry(val heading: String? = null, val label: String? = null, val url: String? = null)
+@Serializable data class MenuSection(val key: String = "", val title: String = "", val entries: List<MenuEntry> = emptyList())
+@Serializable data class MenuData(val sections: List<MenuSection> = emptyList())

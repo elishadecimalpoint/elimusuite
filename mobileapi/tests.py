@@ -279,3 +279,15 @@ class AdminApiTests(ApiBase):
         self.assertEqual(self.call(tok, 'api_payment_create', method='post', data={'student': self.student.pk, 'amount': 10}).status_code, 403)
         self.assertEqual(self.call(tok, 'api_student', rival.pk).status_code, 404)
         self.assertNotIn('Secret', self.call(tok, 'api_students', q='Secret').content.decode())
+
+
+class MenuApiTests(ApiBase):
+    def test_menu_follows_the_persons_permissions(self):
+        def pages(role):
+            self.staff(f'menu-{role}', role)
+            self.client.logout()
+            r = self.call(self.login(f'menu-{role}'), 'api_menu')
+            self.assertEqual(r.status_code, 200)
+            return {e.get('url') for s in r.json()['sections'] for e in s['entries']}
+        self.assertIn(reverse('student_list'), pages('school-admin'))
+        self.assertNotIn(reverse('school_user_access'), pages('teacher'))

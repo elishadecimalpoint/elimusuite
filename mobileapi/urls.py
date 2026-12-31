@@ -11,6 +11,7 @@ urlpatterns = [
     path('api/v1/me', c.me, name='api_me'),
     path('api/v1/me/school', c.select_school, name='api_select_school'),
     path('api/v1/notices', c.notices, name='api_notices'),
+    path('api/v1/menu', c.menu, name='api_menu'),
     # teachers
     path('api/v1/timetable/me', t.my_timetable, name='api_my_timetable'),
     path('api/v1/classes', t.classes, name='api_classes'),
