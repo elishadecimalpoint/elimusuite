@@ -243,3 +243,10 @@ textarea.es-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, m
 .dash-secs { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important; }
 .dash-secs .dropdown-menu { max-height: 55vh; overflow-y: auto; }
 @media (max-width: 576px) { .dash-secs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; } }
+
+/* A tap anywhere on a section tile opens its list, downwards from the tile */
+.dash-sec { position: relative; cursor: pointer; }
+.dash-sec .dropdown { position: static; }
+.dash-sec .dropdown-toggle::before { content: ''; position: absolute; inset: 0; border-radius: 18px; }
+.dash-sec .dropdown-menu { top: 100%; left: 0; z-index: 1040; }
+@media (max-width: 576px) { .dash-sec:nth-child(even) .dropdown-menu { left: auto; right: 0; } }
