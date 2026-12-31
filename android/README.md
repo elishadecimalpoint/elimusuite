@@ -22,7 +22,7 @@ Every push to `main` that changes `android/` builds the app on GitHub Actions (*
 Without release-key secrets, the app is signed with the shared **testing key** (`keystore/testing.jks`). Phones can install and update it, but it must not be used on Google Play.
 
 ## Server address
-The default is `https://elimusuite.onrender.com`. After moving to your own domain, build with `-PbaseUrl=https://www.yourdomain.co.ke`, or change the default in `app/build.gradle.kts`.
+The default is `https://esedu.onrender.com`. After moving to your own domain, build with `-PbaseUrl=https://www.yourdomain.co.ke`, or change the default in `app/build.gradle.kts`.
 
 ## Publishing on Google Play
 1. Create a release key once and keep it safe forever, because every update needs it:

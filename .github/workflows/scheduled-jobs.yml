@@ -3,7 +3,7 @@
 #   morning (09:00 EAT): month-end fee reminders and gate absence alerts
 # Setup (once): Render → elimusuite → Environment → add JOBS_TOKEN (a long random value, 24+ characters),
 # then GitHub → this repo → Settings → Secrets and variables → Actions → New repository secret → JOBS_TOKEN (same value).
-# Optional repository variable SITE_URL (default https://elimusuite.onrender.com).
+# Optional repository variable SITE_URL (default https://esedu.onrender.com).
 name: Scheduled jobs
 on:
   schedule:
@@ -25,7 +25,7 @@ jobs:
       - name: Call the site
         env:
           JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
-          SITE_URL: ${{ vars.SITE_URL || 'https://elimusuite.onrender.com' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://esedu.onrender.com' }}
           TASK: ${{ github.event.inputs.task || (github.event.schedule == '0 0 * * *' && 'nightly' || 'morning') }}
         run: |
           if [ -z "$JOBS_TOKEN" ]; then echo "::notice::JOBS_TOKEN secret not set — skipping."; exit 0; fi

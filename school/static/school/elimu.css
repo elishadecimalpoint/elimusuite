@@ -238,3 +238,19 @@ textarea.es-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, m
 .dash-sec .dropdown-menu { max-height: 320px; overflow: auto; text-align: left; min-width: 220px; }
 .dash-sec .dropdown-header { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
 @media (max-width: 576px) { .dash-grid { grid-template-columns: repeat(2, 1fr); } .dash-tile .num { font-size: 27px; } }
+
+/* Phones and small tablets: show the module menu as a grid of tiles instead of a list */
+@media (max-width: 991.98px) {
+  .es-sidebar { width: min(100vw - 40px, 420px); flex-basis: auto; }
+  .es-nav, .es-nav .es-sec > .es-navsub { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
+  .es-nav > a, .es-nav .es-navsub a, .es-nav .es-sec > summary { flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    gap: 6px; min-height: 84px; padding: 10px 4px; border: 1px solid var(--es-line, #e5e7eb); border-radius: 12px; background: var(--es-panel);
+    font-size: 12.5px; line-height: 1.25; overflow-wrap: anywhere; }
+  .es-nav .es-sec > summary .es-chev, .es-nav .es-sec > summary .es-sec-count { display: none; }
+  .es-nav .es-sec > summary .es-sec-title { flex: 0 0 auto; margin: 0; }
+  .es-nav .es-sec[open] { grid-column: 1 / -1; }
+  .es-nav .es-sec[open] > summary { flex-direction: row; min-height: 52px; margin-bottom: 8px; }
+  .es-nav .es-sec > .es-navsub { margin: 0 0 8px; padding: 0; border: 0; }
+  .es-nav .es-sec:not([open]) > .es-navsub { display: none; }
+  .es-nav .es-subhead, .es-nav .es-nav-label { grid-column: 1 / -1; }
+}
