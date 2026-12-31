@@ -44,7 +44,7 @@
 {% nav_sections as sections %}
 {% if sections %}
 <h2 class="dash-title">Sections<small>Open a section to jump straight to any page in it.</small></h2>
-<div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+<div class="dash-grid dash-secs">
   {% for sec in sections %}<div class="dash-sec es-tone-{{ sec.tone }}"><span class="es-chip"><svg class="es-ico"><use href="#i-{{ sec.icon }}"/></svg></span><h3>{{ sec.title }}</h3><p>{{ sec.blurb }}</p>
     <div class="dropdown"><button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Open · {{ sec.count }}</button>
       <ul class="dropdown-menu">{% for e in sec.entries %}{% if e.heading %}<li><h6 class="dropdown-header">{{ e.heading }}</h6></li>{% else %}<li><a class="dropdown-item" href="{{ e.url }}">{{ e.label }}</a></li>{% endif %}{% endfor %}</ul></div></div>{% endfor %}
