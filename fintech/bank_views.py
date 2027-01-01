@@ -37,8 +37,8 @@ class ChannelForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         if cleaned.get('bank') == 'KCB':
-            if (cleaned.get('paybill') or '').strip() != '522533':
-                self.add_error('paybill', 'Mt Olives Academy uses KCB Paybill 522533.')
+            if not (cleaned.get('paybill') or '').strip():
+                self.add_error('paybill', 'Enter the KCB shared shortcode / Paybill.')
             if (cleaned.get('purpose') or 'FEES') in ('FEES', 'TRANSPORT') and not (cleaned.get('kcb_bill_account') or '').strip():
                 self.add_error('kcb_bill_account', 'Enter the bill account identifier for this payment category.')
         return cleaned
