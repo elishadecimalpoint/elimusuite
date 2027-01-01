@@ -503,9 +503,13 @@ def student_auto_promotion(request):
                 messages.error(request, 'Choose the senior-most class first.')
             else:
                 year_obj = AcademicYear.objects.filter(pk=request.POST.get('academic_year') or 0).first()
-                result = autopromote.run(profile, year, effective, request.user, academic_year=year_obj)
-                messages.success(request, f'{result["moved"]} learner(s) moved up one class and {result["graduated"]} learner(s) placed in "{result["alumni"]}".'
-                                 + (f' {result["streams_created"]} stream(s) were created in the new classes so learners stay in their stream.' if result['streams_created'] else ''))
+                from .annual_promotion import run_school_promotion_once
+                result = run_school_promotion_once(profile, year, effective, request.user, academic_year=year_obj)
+                if result.get('already_run'):
+                    messages.error(request, f'Promotion for {year} has already been completed for this school. No learners were moved again.')
+                else:
+                    messages.success(request, f'{result["moved"]} learner(s) moved up one class and {result["graduated"]} learner(s) placed in "{result["alumni"]}".'
+                                     + (f' {result["streams_created"]} stream(s) were created in the new classes so learners stay in their stream.' if result['streams_created'] else ''))
             return redirect(f"{request.path}?year={year}")
     plan = autopromote.build_plan(profile, year)
     token = secrets.token_hex(12)
