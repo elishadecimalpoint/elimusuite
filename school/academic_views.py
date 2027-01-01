@@ -14,6 +14,7 @@ from .models import (AcademicYear, Term, ClassLevel, Stream, Subject, Student, S
                      Examination, Mark, PaperMark, SubjectPaper, GradeBand, AttendanceRecord, Lesson, Guardian,
                      Announcement, Payment, FeeCharge, PaymentAllocation, SMSMessage, AuditEvent)
 from .portal_services import send_sms
+from analytics.models import SubjectAllocation
 
 
 def staff_required(view):
@@ -27,14 +28,35 @@ def assessment_home(request):
     q = (request.GET.get('q') or '').strip()
     if q:
         exams = exams.filter(Q(name__icontains=q) | Q(class_level__name__icontains=q))
-    return render(request, 'school/assessment_home.html', {'examinations': exams, 'q': q})
+    teacher = StaffMember.objects.filter(user=request.user).first()
+    allocations = list(SubjectAllocation.objects.filter(Q(teacher=teacher) | Q(co_teachers=teacher))
+                       .select_related('stream__class_level', 'subject').distinct()) if teacher else []
+    my_exams = list(Examination.objects.filter(class_level__in=[a.stream.class_level_id for a in allocations])
+                    .select_related('academic_year', 'term', 'class_level').order_by('-academic_year__start_date', '-date', '-pk'))
+    selected = next((e for e in my_exams if str(e.pk) == request.GET.get('exam')), my_exams[0] if my_exams else None)
+    class_rows = []
+    for a in allocations:
+        if selected and a.stream.class_level_id == selected.class_level_id:
+            learners = Student.objects.filter(status='ACTIVE', stream=a.stream)
+            class_rows.append({'stream': a.stream, 'subject': a.subject, 'total': learners.count(),
+                               'entered': Mark.objects.filter(examination=selected, subject=a.subject, student__in=learners).count()})
+    everything = Examination.objects.annotate(mark_count=Count('marks'))
+    stats = [('Assessments', everything.count()), ('With marks', everything.filter(mark_count__gt=0).count()),
+             ('Awaiting marks', everything.filter(mark_count=0).count()), ('My classes', len(allocations))]
+    return render(request, 'school/assessment_home.html', {
+        'examinations': exams, 'q': q, 'stats': stats, 'my_exams': my_exams, 'selected': selected, 'class_rows': class_rows})
 
 
 @login_required
 @staff_required
 def examination_list(request):
     exams = Examination.objects.select_related('academic_year','term','class_level').annotate(mark_count=Count('marks')).order_by('-academic_year__start_date','-date','name')
-    return render(request, 'school/examination_list.html', {'examinations': exams})
+    years = list(AcademicYear.objects.filter(pk__in=Examination.objects.values('academic_year')).order_by('-start_date'))
+    year = next((y for y in years if str(y.pk) == request.GET.get('year')), years[0] if years else None)
+    exams = list(exams.filter(academic_year=year).order_by('-term__start_date', 'term_id', '-date', 'name')) if year else []
+    stats = [('Exams this year', len(exams)), ('With marks', sum(1 for e in exams if e.mark_count)),
+             ('Awaiting marks', sum(1 for e in exams if not e.mark_count)), ('Classes examined', len({e.class_level_id for e in exams}))]
+    return render(request, 'school/examination_list.html', {'examinations': exams, 'years': years, 'year': year, 'stats': stats})
 
 @login_required
 @staff_required
@@ -42,7 +64,10 @@ def examination_marks(request, pk):
     exam = get_object_or_404(Examination.objects.select_related('class_level', 'term', 'academic_year'), pk=pk)
     if exam.scoring_mode != 'PAPERS' and request.method == 'GET':
         # Written / project / both entry with Excel upload and X / Y codes
-        return redirect('marks_entry', pk=exam.pk)
+        target = redirect('marks_entry', pk=exam.pk)
+        if request.GET:  # keep the learning area and stream that were asked for
+            target['Location'] += '?' + request.GET.urlencode()
+        return target
     subjects = Subject.objects.filter(Q(class_level=exam.class_level) | Q(class_level__isnull=True)).distinct().order_by('name')
     students = list(Student.objects.filter(status='ACTIVE', class_level=exam.class_level).select_related('stream').order_by('stream__name', 'last_name', 'first_name'))
     selected_subject_id = request.POST.get('subject') or request.GET.get('subject')

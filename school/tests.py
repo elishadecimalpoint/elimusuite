@@ -159,7 +159,7 @@ class ProgressionAndRegisterTests(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         student = Student.objects.get(first_name='Generated')
-        self.assertTrue(student.admission_number.startswith('SCH/2026/'))
+        self.assertTrue(student.admission_number.startswith(f'SCH/{date.today().year}/'))
 
 class FinanceWorkflowTests(TestCase):
     def setUp(self):
@@ -182,7 +182,7 @@ class FinanceWorkflowTests(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         payment = Payment.objects.get(student=self.student)
-        self.assertTrue(payment.receipt_number.startswith('RCT/2026/'))
+        self.assertTrue(payment.receipt_number.startswith(f'RCT/{date.today().year}/'))
         self.assertEqual(PaymentAllocation.objects.filter(payment=payment).aggregate(v=Sum('amount'))['v'], Decimal('600.00'))
         self.assertEqual(self.client.get(reverse('payment_receipt', args=[payment.pk])).status_code, 200)
 

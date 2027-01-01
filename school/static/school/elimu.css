@@ -259,3 +259,19 @@ textarea.es-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, m
   .in-app .dash-secs .dropdown-menu > li:has(.dropdown-header) { grid-column: 1 / -1; }
   .in-app .dash-secs .dropdown-item { display: flex; align-items: center; justify-content: center; text-align: center; white-space: normal; min-height: 56px; height: 100%; padding: 6px; border: 1px solid var(--es-line); border-radius: 12px; font-size: 13px; font-weight: 600; }
 }
+
+/* Section tabs, summary cards and tables that stack on phones */
+.es-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.es-pills a { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; border: 1px solid transparent; color: var(--es-muted); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.es-pills a:hover { color: var(--es-ink); background: var(--es-hover); }
+.es-pills a.active { color: var(--es-ink); background: var(--es-panel); border-color: var(--es-line); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.es-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 767.98px) {
+  .es-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .es-stack thead { display: none; }
+  .es-stack, .es-stack tbody, .es-stack tr, .es-stack td { display: block; width: 100%; }
+  .es-stack tr { padding: 10px 14px; border-bottom: 1px solid var(--es-line); }
+  .es-stack tbody td { border: 0; padding: 3px 0 !important; text-align: left !important; }
+  .es-stack td[data-label]::before { content: attr(data-label); display: inline-block; min-width: 110px; color: var(--es-muted); font-size: 12px; font-weight: 500; }
+  .es-stack td .justify-content-end { justify-content: flex-start !important; margin-top: 6px; }
+}
