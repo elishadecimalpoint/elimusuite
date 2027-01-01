@@ -64,3 +64,16 @@ class KCBNotificationTests(SimpleTestCase):
         payload.pop("timestamp")
         with self.assertRaisesRegex(Exception, "missing its transaction timestamp"):
             normalise("KCB", payload)
+
+
+class KCBPhoneTests(SimpleTestCase):
+    def test_normalises_kenyan_mobile_numbers(self):
+        from .kcb import normalise_phone
+        self.assertEqual(normalise_phone("0712 345 678"), "254712345678")
+        self.assertEqual(normalise_phone("+254 712 345 678"), "254712345678")
+        self.assertEqual(normalise_phone("112345678"), "254112345678")
+
+    def test_rejects_invalid_mobile_number(self):
+        from .kcb import KCBError, normalise_phone
+        with self.assertRaises(KCBError):
+            normalise_phone("0201234567")
