@@ -670,6 +670,24 @@ class FeeStructure(TenantModel):
         return self.lines.aggregate(total=models.Sum('amount'))['total'] or Decimal('0.00')
 
 
+class FeeStructureReversal(TenantModel):
+    """Permanent audit record for reversing a class fee-structure application."""
+    structure_name = models.CharField(max_length=140)
+    class_name = models.CharField(max_length=60)
+    academic_year_name = models.CharField(max_length=30)
+    term_name = models.CharField(max_length=30)
+    reason = models.TextField()
+    charges_reversed = models.PositiveIntegerField(default=0)
+    amount_reversed = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'))
+    reversed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.structure_name} — {self.class_name} ({self.charges_reversed} charges reversed)'
+
+
 class FeeStructureLine(TenantModel):
     structure = models.ForeignKey(FeeStructure, on_delete=models.CASCADE, related_name='lines')
     fee_item = models.ForeignKey(FeeItem, on_delete=models.PROTECT, related_name='structure_lines')
