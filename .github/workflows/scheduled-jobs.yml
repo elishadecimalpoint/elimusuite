@@ -1,7 +1,7 @@
 # Free-plan scheduler: wakes the site and runs ElimuSuite's scheduled jobs (Render's free plan has no cron).
 #   nightly (03:00 EAT): backups of every school
 #   morning (09:00 EAT): month-end fee reminders and gate absence alerts
-# Setup (once): Render → elimusuite → Environment → add JOBS_TOKEN (a long random value, 24+ characters),
+# Setup (once): Render → esedu → Environment → add JOBS_TOKEN (a long random value, 24+ characters),
 # then GitHub → this repo → Settings → Secrets and variables → Actions → New repository secret → JOBS_TOKEN (same value).
 # Optional repository variable SITE_URL (default https://esedu.onrender.com).
 name: Scheduled jobs
@@ -9,12 +9,13 @@ on:
   schedule:
     - cron: "0 0 * * *"   # 00:00 UTC = 03:00 EAT
     - cron: "0 6 * * *"   # 06:00 UTC = 09:00 EAT
+    - cron: "15 0 * * *"  # 00:15 UTC = 03:15 EAT; promotion service acts only on 1 January
   workflow_dispatch:
     inputs:
       task:
         description: Which jobs to run
         type: choice
-        options: [morning, nightly]
+        options: [morning, nightly, promotion]
         default: nightly
 permissions: {}
 jobs:
@@ -26,7 +27,7 @@ jobs:
         env:
           JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
           SITE_URL: ${{ vars.SITE_URL || 'https://esedu.onrender.com' }}
-          TASK: ${{ github.event.inputs.task || (github.event.schedule == '0 0 * * *' && 'nightly' || 'morning') }}
+          TASK: ${{ github.event.inputs.task || (github.event.schedule == '0 0 * * *' && 'nightly' || (github.event.schedule == '15 0 * * *' && 'promotion' || 'morning')) }}
         run: |
           if [ -z "$JOBS_TOKEN" ]; then echo "::notice::JOBS_TOKEN secret not set — skipping."; exit 0; fi
           curl -fsS -o /dev/null --retry 4 --retry-delay 20 --retry-all-errors --max-time 90 "$SITE_URL/health/" || true

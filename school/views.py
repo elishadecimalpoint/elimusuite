@@ -503,16 +503,21 @@ def student_auto_promotion(request):
                 messages.error(request, 'Choose the senior-most class first.')
             else:
                 year_obj = AcademicYear.objects.filter(pk=request.POST.get('academic_year') or 0).first()
-                result = autopromote.run(profile, year, effective, request.user, academic_year=year_obj)
-                messages.success(request, f'{result["moved"]} learner(s) moved up one class and {result["graduated"]} learner(s) placed in "{result["alumni"]}".'
-                                 + (f' {result["streams_created"]} stream(s) were created in the new classes so learners stay in their stream.' if result['streams_created'] else ''))
+                from .annual_promotion import run_school_promotion_once
+                result = run_school_promotion_once(profile, year, effective, request.user, academic_year=year_obj)
+                if result.get('already_run'):
+                    messages.error(request, f'Promotion for {year} has already been completed for this school. No learners were moved again.')
+                else:
+                    messages.success(request, f'{result["moved"]} learner(s) moved up one class and {result["graduated"]} learner(s) placed in "{result["alumni"]}".'
+                                     + (f' {result["streams_created"]} stream(s) were created in the new classes so learners stay in their stream.' if result['streams_created'] else ''))
             return redirect(f"{request.path}?year={year}")
     plan = autopromote.build_plan(profile, year)
+    already_run = AuditEvent.objects.filter(action='AUTO_PROMOTION_RUN', model_name='SchoolProfile', object_reference=str(year)).exists()
     token = secrets.token_hex(12)
     request.session['autopromo_token'] = token
     return render(request, 'school/student_auto_promotion.html', {
         'plan': plan, 'options': options, 'final': cbc.final_grade_for(profile), 'year': year, 'today': today, 'token': token,
-        'years': AcademicYear.objects.order_by('-start_date')[:6]})
+        'already_run': already_run, 'years': AcademicYear.objects.order_by('-start_date')[:6]})
 
 
 @staff_required

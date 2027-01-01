@@ -2,7 +2,8 @@
 {% block content %}
 <div class="mb-4"><a href="{% url 'student_promotion' %}" class="small text-decoration-none">← Manual promotion</a>
 <div class="page-title mt-2">Automatic end-of-year promotion</div>
-<div class="page-subtitle">Every class moves up one grade. Learners in the senior-most class do not move up: they become <b>Class of {{ year }}</b> and are marked Completed.</div></div>
+<div class="page-subtitle">Every class moves up one grade. Learners in the senior-most class do not move up: they become <b>Class of {{ year }}</b> and are marked Completed. The system is scheduled to run automatically on 1 January each year (03:15 East Africa Time); you can also run it manually below.</div></div>
+{% if already_run %}<div class="alert alert-success mb-3">Promotion for {{ year }} has already been completed. The system will not promote learners twice in the same year.</div>{% endif %}
 
 <section class="panel mb-3">
 <div class="section-title mb-2">1. Senior-most class of your school</div>
@@ -26,15 +27,15 @@
 {% else %}<div class="alert alert-info mb-0">There are no classes to promote yet. Choose the senior-most class above and make sure learners are registered in classes.</div>{% endif %}
 </section>
 
-{% if plan.total %}
+{% if plan.total and not already_run %}
 <section class="panel mb-3" style="border:1px solid #f59e0b">
 <div class="section-title mb-2">3. Promote</div>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="run"><input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="year" value="{{ year }}">
 <div class="row g-3 mb-3"><div class="col-md-4"><label class="form-label">Effective date</label><input type="date" name="effective_date" value="{{ today|date:'Y-m-d' }}" class="form-control"></div>
 <div class="col-md-4"><label class="form-label">Academic year (optional)</label><select name="academic_year" class="form-select"><option value="">—</option>{% for y in years %}<option value="{{ y.pk }}">{{ y }}</option>{% endfor %}</select></div></div>
 <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="confirm" value="yes" id="confirmPromo"><label class="form-check-label" for="confirmPromo">I have checked the list above. Move all {{ plan.total }} learners now{% if plan.graduating %}, and place {{ plan.graduating }} in {{ plan.alumni }}{% endif %}.</label></div>
-<button class="btn btn-primary">Promote all classes</button>
+<button class="btn btn-primary">Promote all classes now</button>
 <div class="small muted mt-2">Every move is saved in each learner's promotion history. To undo a mistake, promote those learners back on the manual promotion page. Do this once a year, after the final term.</div></form>
 </section>
-{% endif %}
+{% elif already_run %}<div class="small muted mb-3">The manual promotion button is disabled for this year because the annual promotion has already been recorded.</div>{% endif %}
 {% endblock %}
