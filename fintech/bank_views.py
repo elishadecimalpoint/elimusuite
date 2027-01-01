@@ -55,6 +55,7 @@ def channels(request):
     base = request.build_absolute_uri('/')[:-1]
     for c in chans:
         c.ipn_url = f'{base}/payments/callback/bank/{c.ipn_token}/'
+        c.stk_callback_url = f'{base}/payments/callback/bank/{c.ipn_token}/stk/'
     return render(request, 'fintech/bank_channels.html', {'form': form, 'edit': edit, 'channels': chans, 'mpesa': MpesaConfig.objects.first(),
                                                           'txns': BankTransaction.objects.select_related('student', 'channel', 'payment')[:50]})
 
