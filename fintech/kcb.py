@@ -105,8 +105,9 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
         raise KCBError("A publicly reachable HTTPS callback URL is required.")
     if not channel.merchant_code:
         raise KCBError("Enter the KCB organisation short code in bank settings.")
-    if not channel.get_secret("api_key"):
-        raise KCBError("Enter the KCB API key in bank settings.")
+    org_pass_key = channel.get_secret("api_key")
+    if not channel.paybill or not org_pass_key:
+        raise KCBError("Configure the KCB shared shortcode in the bank paybill field and the KCB organisation passkey in the API key field.")
     phone = normalise_phone(phone)
     try:
         amount = Decimal(str(amount)).quantize(Decimal("0.01"))
@@ -120,9 +121,9 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
         "phoneNumber": phone,
         "amount": str(amount),
         "invoiceNumber": str(student.admission_number)[:60],
-        "sharedShortCode": channel.get_secret("api_key"),
+        "sharedShortCode": channel.paybill,
         "orgShortCode": channel.merchant_code,
-        "orgPassKey": channel.get_secret("consumer_secret"),
+        "orgPassKey": org_pass_key,
         "transactionDescription": "School fees",
         "callbackUrl": callback_url,
     }
