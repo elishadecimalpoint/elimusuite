@@ -7,7 +7,7 @@ class Command(BaseCommand):
             'With no --only, everything runs.')
 
     def add_arguments(self, parser):
-        parser.add_argument('--only', choices=['morning', 'nightly'], help='Run just one group of jobs.')
+        parser.add_argument('--only', choices=['morning', 'nightly', 'promotion'], help='Run just one group of jobs.')
 
     def handle(self, *args, **opts):
         only = opts.get('only')
@@ -18,6 +18,12 @@ class Command(BaseCommand):
             self.stdout.write(f'Absence alerts: {len(res)} school(s) checked.')
             from schoolplus.automation import run_all_schools
             self.stdout.write(f'Automations: {run_all_schools()} message(s) sent.')
+        if only == 'promotion':
+            from school.annual_promotion import run_annual_promotions
+            result = run_annual_promotions()
+            self.stdout.write(f"Annual promotion: {result['status']} — {result.get('schools_checked', 0)} school(s) checked.")
+            if result.get('errors'):
+                raise RuntimeError(f"Annual promotion errors: {result['errors']}")
         if only in (None, 'nightly'):
             from safeguard.backups import run_nightly
             res = run_nightly(stdout=self.stdout)
