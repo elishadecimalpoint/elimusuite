@@ -102,6 +102,14 @@ def stk_push(channel, *, student, phone, amount, callback_url, fund='FEES', user
     fund = str(fund or "FEES").upper()
     if fund not in PREFIX:
         raise KCBError("Select a valid payment category.")
+    if channel.purpose != fund:
+        raise KCBError("Select the KCB channel configured for this payment category.")
+    expected_bill_accounts = {"FEES": "8074935", "TRANSPORT": "8074997"}
+    bill_account = (channel.kcb_bill_account or "").strip()
+    if fund in expected_bill_accounts and bill_account != expected_bill_accounts[fund]:
+        raise KCBError(f"Configure KCB bill account {expected_bill_accounts[fund]} for {fund.lower()} on this channel.")
+    if fund == "OTHERS" and not bill_account:
+        raise KCBError("Configure the KCB bill account identifier for Others before accepting this payment.")
     if str(channel.paybill).strip() != "522533":
         raise KCBError("Configure the shared KCB Paybill as 522533.")
     if not channel.active or not channel.api_enabled:
@@ -127,7 +135,7 @@ def stk_push(channel, *, student, phone, amount, callback_url, fund='FEES', user
     body = {
         "phoneNumber": phone,
         "amount": str(amount),
-        "invoiceNumber": f"{channel.paybill}-{account_reference}"[:30],
+        "invoiceNumber": f"{channel.paybill}-{bill_account}-{account_reference}"[:30],
         "sharedShortCode": True,
         "orgShortCode": channel.merchant_code or "",
         "orgPassKey": org_pass_key or "",
