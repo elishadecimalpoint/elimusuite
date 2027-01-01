@@ -24,7 +24,8 @@ class ChannelForm(forms.ModelForm):
     class Meta:
         model = BankChannel
         fields = ['bank', 'account_name', 'account_number', 'branch', 'purpose', 'paybill', 'parent_instructions', 'show_to_parents', 'api_enabled',
-                  'environment', 'merchant_code', 'auto_receipt', 'active']
+                  'environment', 'merchant_code', 'consumer_key', 'consumer_secret', 'api_key', 'ipn_secret',
+                  'auto_receipt', 'active']
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -54,6 +55,7 @@ def channels(request):
     base = request.build_absolute_uri('/')[:-1]
     for c in chans:
         c.ipn_url = f'{base}/payments/callback/bank/{c.ipn_token}/'
+        c.stk_callback_url = f'{base}/payments/callback/bank/{c.ipn_token}/stk/'
     return render(request, 'fintech/bank_channels.html', {'form': form, 'edit': edit, 'channels': chans, 'mpesa': MpesaConfig.objects.first(),
                                                           'txns': BankTransaction.objects.select_related('student', 'channel', 'payment')[:50]})
 
@@ -75,6 +77,34 @@ def match(request, pk):
     else:
         messages.error(request, 'Could not receipt (duplicate reference or no term set up).')
     return redirect('bank_channels')
+
+
+@csrf_exempt
+@require_POST
+def kcb_stk_callback(request, token):
+    """KCB STK outcome callback; URL token identifies the configured school channel."""
+    tok = set_current_school_id(None)
+    try:
+        channel = BankChannel.all_objects.filter(ipn_token=token, bank="KCB", active=True, api_enabled=True).first()
+    finally:
+        reset_current_school_id(tok)
+    if not channel:
+        raise Http404
+    try:
+        payload = json.loads(request.body.decode() or "{}")
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({"ResultCode": 1, "ResultDesc": "Bad JSON"}, status=400)
+    tok = set_current_school_id(channel.school_id)
+    try:
+        from . import kcb
+        kcb.handle_stk_callback(channel, payload)
+    except kcb.KCBError as exc:
+        AuditEvent.objects.create(school_id=channel.school_id, action="KCB_STK_CALLBACK_REJECTED",
+                                  model_name="StkPushRequest", details=str(exc)[:2000])
+        return JsonResponse({"ResultCode": 1, "ResultDesc": str(exc)[:255]}, status=400)
+    finally:
+        reset_current_school_id(tok)
+    return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
 
 @csrf_exempt
@@ -101,7 +131,10 @@ def ipn(request, token):
         ref = txn.reference
     except banks.BankError as exc:
         AuditEvent.objects.create(school_id=channel.school_id, action='BANK_IPN_REJECTED', model_name='BankTransaction', details=str(exc)[:2000])
-        return JsonResponse({'statusCode': '0', 'statusMessage': f'Received: {exc}'})
+        # Do not acknowledge an invalid/unprocessable notification as successful:
+        # KCB may otherwise treat it as delivered and stop retrying.
+        return JsonResponse({'transactionID': '', 'statusCode': '1',
+                             'statusMessage': f'Notification rejected: {exc}'}, status=400)
     finally:
         reset_current_school_id(tok)
     # Acknowledge in a shape each bank accepts (KCB expects transactionID/statusCode; others accept any 200).

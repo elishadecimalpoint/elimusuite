@@ -438,17 +438,39 @@ def _family_students(request):
 def portal_fees(request):
     students = _family_students(request)
     config = _config(request)
+    from .models import BankChannel
     if request.method == 'POST':
         student = next((s for s in students if str(s.pk) == request.POST.get('student')), None)
-        if not student or not config or not config.active:
-            messages.error(request, 'Online payment is not available.')
+        provider = (request.POST.get('provider') or 'MPESA').upper()
+        phone, amount = request.POST.get('phone', ''), request.POST.get('amount', '')
+        if not student:
+            messages.error(request, 'Select a learner linked to your family account.')
+        elif provider == 'KCB':
+            channel = BankChannel.objects.filter(pk=request.POST.get('bank_channel'), bank='KCB',
+                                                 active=True, api_enabled=True, show_to_parents=True).first()
+            if not channel:
+                messages.error(request, 'The selected KCB payment channel is not available.')
+            else:
+                try:
+                    from . import kcb
+                    callback = request.build_absolute_uri(reverse('kcb_stk_callback', args=[channel.ipn_token]))
+                    req, result = kcb.stk_push(channel, student=student, phone=phone, amount=amount,
+                                               callback_url=callback, user=request.user)
+                    messages.success(request, f'KCB payment request {req.checkout_request_id} submitted. Check your phone and follow the bank prompt. Your receipt will appear after KCB confirms payment.')
+                except kcb.KCBError as exc:
+                    messages.error(request, str(exc))
+        elif provider == 'MPESA':
+            if not config or not config.active or not config.stk_enabled:
+                messages.error(request, 'M-Pesa online payment is not available.')
+            else:
+                try:
+                    mpesa.stk_push(config, student=student, phone=phone, amount=amount,
+                                   callback_url=f'{_callback_base(request, config)}/stk/', user=request.user)
+                    messages.success(request, 'Check your phone and enter your M-Pesa PIN. Your receipt appears below once payment completes.')
+                except mpesa.MpesaError as exc:
+                    messages.error(request, str(exc))
         else:
-            try:
-                mpesa.stk_push(config, student=student, phone=request.POST.get('phone', ''), amount=request.POST.get('amount', ''),
-                               callback_url=f'{_callback_base(request, config)}/stk/', user=request.user)
-                messages.success(request, 'Check your phone and enter your M-Pesa PIN. Your receipt appears below once payment completes.')
-            except mpesa.MpesaError as exc:
-                messages.error(request, str(exc))
+            messages.error(request, 'Unsupported payment provider.')
         return redirect('portal_fees')
     rows = []
     for s in students:
@@ -457,9 +479,10 @@ def portal_fees(request):
                      'payments': Payment.objects.filter(student=s, status='ACTIVE').order_by('-payment_date')[:10],
                      'pending': StkPushRequest.objects.filter(student=s, status='PENDING', created_at__gte=timezone.now() - timezone.timedelta(minutes=5)).exists()})
     guardian = Guardian.objects.filter(user=request.user).first()
-    from .models import BankChannel
+    bank_channels = BankChannel.objects.filter(active=True, show_to_parents=True)
+    kcb_channels = bank_channels.filter(bank='KCB', api_enabled=True)
     return render(request, 'fintech/portal_fees.html', {'rows': rows, 'config': config, 'default_phone': guardian.phone if guardian else '',
-                                                        'bank_channels': BankChannel.objects.filter(active=True, show_to_parents=True)})
+                                                        'bank_channels': bank_channels, 'kcb_channels': kcb_channels})
 
 
 # ================================================================== Bank statement import

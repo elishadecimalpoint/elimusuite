@@ -73,7 +73,15 @@ def _time(value):
 
 
 def normalise(bank, payload):
+    if not isinstance(payload, dict):
+        raise BankError('Notification body must be a JSON object.')
     flat = _flatten(payload)
+    if bank == 'KCB':
+        currency = str(flat.get('currency') or '').strip().upper()
+        if currency != 'KES':
+            raise BankError(f'KCB notification currency must be KES; received {currency or "no currency"}.')
+        if not flat.get('timestamp'):
+            raise BankError('KCB notification is missing its transaction timestamp.')
     prefer = {'EQUITY': {'reference': ['transaction.reference', 'bank.reference'], 'bill_ref': ['transaction.billNumber', 'customer.reference'],
                          'amount': ['transaction.amount'], 'payer_name': ['customer.name'], 'payer_phone': ['customer.mobileNumber'], 'time': ['transaction.date']},
               'KCB': {'reference': ['transactionReference'], 'bill_ref': ['customerReference'], 'amount': ['transactionAmount']},
@@ -111,7 +119,13 @@ def verify_signature(channel, request):
     """Optional shared secret: header X-Signature = HMAC-SHA256(secret, raw body) or X-IPN-Secret = secret."""
     secret = channel.get_secret('ipn_secret')
     if not secret:
-        return True
+        # KCB callbacks must never be accepted without an agreed verification secret.
+        # Obtain KCB's actual signing contract before enabling production notifications.
+        return channel.bank != 'KCB'
+    if channel.bank == 'KCB':
+        # KCB's signing/canonicalisation contract is not established by the supplied spec.
+        # Accept only an explicitly provisioned shared-secret header until KCB confirms otherwise.
+        return hmac.compare_digest(request.headers.get('X-IPN-Secret', ''), secret)
     sig = request.headers.get('X-Signature') or request.headers.get('X-Hub-Signature-256') or ''
     if sig:
         mac = hmac.new(secret.encode(), request.body, hashlib.sha256).hexdigest()

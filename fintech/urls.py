@@ -22,6 +22,7 @@ urlpatterns = [
     path('finance/banks/', bv.channels, name='bank_channels'),
     path('finance/banks/txn/<int:pk>/match/', bv.match, name='bank_txn_match'),
     path('payments/callback/bank/<str:token>/', bv.ipn, name='bank_ipn'),
+    path('payments/callback/bank/<str:token>/stk/', bv.kcb_stk_callback, name='kcb_stk_callback'),
     path('transport/stops/', v.transport_stops, name='transport_stops'),
     path('library/fines/', v.library_fines, name='library_fines'),
 ]
