@@ -50,6 +50,7 @@ urlpatterns = [
     path('finance/fee-structures/<int:pk>/', finance_views.fee_structure_detail, name='fee_structure_detail'),
     path('finance/fee-structures/<int:pk>/apply/', finance_views.fee_structure_apply, name='fee_structure_apply'),
     path('finance/fee-structures/<int:pk>/reverse/', finance_views.fee_structure_reverse, name='fee_structure_reverse'),
+    path('finance/fee-structures/<int:pk>/status/', finance_views.fee_structure_set_status, name='fee_structure_set_status'),
     path('finance/fee-structures/<int:pk>/edit/', finance_views.fee_structure_edit, name='fee_structure_edit'),
     path('finance/fee-structures/<int:pk>/delete/', finance_views.fee_structure_delete, name='fee_structure_delete'),
     path('finance/fee-structures/<int:pk>/lines/<int:line_pk>/', finance_views.fee_line_change, name='fee_line_change'),
