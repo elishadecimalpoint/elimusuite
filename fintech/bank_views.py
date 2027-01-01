@@ -79,6 +79,34 @@ def match(request, pk):
 
 
 @csrf_exempt
+@require_POST
+def kcb_stk_callback(request, token):
+    """KCB STK outcome callback; URL token identifies the configured school channel."""
+    tok = set_current_school_id(None)
+    try:
+        channel = BankChannel.all_objects.filter(ipn_token=token, bank="KCB", active=True, api_enabled=True).first()
+    finally:
+        reset_current_school_id(tok)
+    if not channel:
+        raise Http404
+    try:
+        payload = json.loads(request.body.decode() or "{}")
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({"ResultCode": 1, "ResultDesc": "Bad JSON"}, status=400)
+    tok = set_current_school_id(channel.school_id)
+    try:
+        from . import kcb
+        kcb.handle_stk_callback(channel, payload)
+    except kcb.KCBError as exc:
+        AuditEvent.objects.create(school_id=channel.school_id, action="KCB_STK_CALLBACK_REJECTED",
+                                  model_name="StkPushRequest", details=str(exc)[:2000])
+        return JsonResponse({"ResultCode": 1, "ResultDesc": str(exc)[:255]}, status=400)
+    finally:
+        reset_current_school_id(tok)
+    return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
+
+
+@csrf_exempt
 def ipn(request, token):
     """Endpoint the bank calls with each payment into the school account. Authenticated by the secret URL token (+ optional secret)."""
     if request.method != 'POST':
