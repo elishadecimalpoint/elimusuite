@@ -45,6 +45,11 @@ def run_annual_promotions(today=None):
         context_token = set_current_school_id(school.pk)
         try:
             scoped_school = SchoolProfile.objects.get(pk=school.pk)
+            from .cbc import final_grade_for
+            if not final_grade_for(scoped_school):
+                results.append({"school": school.name, "skipped": True,
+                                "reason": "Senior-most class is not configured."})
+                continue
             result = run_school_promotion_once(scoped_school, year, date(year, 1, 1), user=None)
             results.append({"school": school.name, **result})
         except Exception as exc:
