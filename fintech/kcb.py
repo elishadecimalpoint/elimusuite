@@ -73,12 +73,12 @@ def access_token(channel):
 def normalise_phone(raw):
     """Return a Kenyan mobile number in international format for KCB."""
     import re
-    digits = re.sub(r"\\D", "", str(raw or ""))
+    digits = re.sub(r"\D", "", str(raw or ""))
     if digits.startswith("0") and len(digits) == 10:
         digits = "254" + digits[1:]
     elif len(digits) == 9 and digits.startswith(("7", "1")):
         digits = "254" + digits
-    if not re.fullmatch(r"254[17]\\d{8}", digits):
+    if not re.fullmatch(r"254[17]\d{8}", digits):
         raise KCBError("Enter a valid Kenyan mobile number, e.g. 0712 345 678.")
     return digits
 
