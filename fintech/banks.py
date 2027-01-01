@@ -73,7 +73,15 @@ def _time(value):
 
 
 def normalise(bank, payload):
+    if not isinstance(payload, dict):
+        raise BankError('Notification body must be a JSON object.')
     flat = _flatten(payload)
+    if bank == 'KCB':
+        currency = str(flat.get('currency') or 'KES').strip().upper()
+        if currency != 'KES':
+            raise BankError(f'Unsupported KCB transaction currency: {currency}.')
+        if not flat.get('timestamp'):
+            raise BankError('KCB notification is missing its transaction timestamp.')
     prefer = {'EQUITY': {'reference': ['transaction.reference', 'bank.reference'], 'bill_ref': ['transaction.billNumber', 'customer.reference'],
                          'amount': ['transaction.amount'], 'payer_name': ['customer.name'], 'payer_phone': ['customer.mobileNumber'], 'time': ['transaction.date']},
               'KCB': {'reference': ['transactionReference'], 'bill_ref': ['customerReference'], 'amount': ['transactionAmount']},
