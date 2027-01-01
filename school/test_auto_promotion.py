@@ -152,3 +152,26 @@ class AutoPromotionTests(Base):
         self.assertNotEqual(self.client.get(reverse('student_auto_promotion')).status_code, 200)
         self.assertNotEqual(self.client.post(reverse('student_auto_promotion'), {'action': 'run', 'token': 'x', 'confirm': 'yes'}).status_code, 200)
         self.assertEqual(self.fresh(x).class_level.name, 'Grade 4')
+
+
+    def test_annual_job_only_runs_on_first_january(self):
+        from datetime import date
+        from school.annual_promotion import run_annual_promotions
+        self.set_final('Grade 6')
+        self.staff('annual-runner', 'school-admin')
+        learner = self.mk('Grade 4')
+        result = run_annual_promotions(today=date(2028, 1, 2))
+        self.assertEqual(result['status'], 'skipped')
+        self.assertEqual(self.fresh(learner).class_level.name, 'Grade 4')
+
+    def test_annual_job_promotes_once_and_records_completion(self):
+        from datetime import date
+        from school.annual_promotion import run_annual_promotions
+        self.set_final('Grade 6')
+        learner = self.mk('Grade 4')
+        first = run_annual_promotions(today=date(2028, 1, 1))
+        second = run_annual_promotions(today=date(2028, 1, 1))
+        self.assertEqual(first['status'], 'completed')
+        self.assertEqual(self.fresh(learner).class_level.name, 'Grade 5')
+        self.assertTrue(any(item.get('already_run') for item in second['results']))
+        self.assertEqual(self.fresh(learner).class_level.name, 'Grade 5')
