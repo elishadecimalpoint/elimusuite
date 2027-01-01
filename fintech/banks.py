@@ -122,6 +122,10 @@ def verify_signature(channel, request):
         # KCB callbacks must never be accepted without an agreed verification secret.
         # Obtain KCB's actual signing contract before enabling production notifications.
         return channel.bank != 'KCB'
+    if channel.bank == 'KCB':
+        # KCB's signing/canonicalisation contract is not established by the supplied spec.
+        # Accept only an explicitly provisioned shared-secret header until KCB confirms otherwise.
+        return hmac.compare_digest(request.headers.get('X-IPN-Secret', ''), secret)
     sig = request.headers.get('X-Signature') or request.headers.get('X-Hub-Signature-256') or ''
     if sig:
         mac = hmac.new(secret.encode(), request.body, hashlib.sha256).hexdigest()
