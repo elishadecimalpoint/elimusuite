@@ -351,6 +351,22 @@ def fee_structure_delete(request, pk):
     return redirect('fee_structure_list')
 
 
+@permission_required('fees.modify')
+@require_POST
+def fee_structure_set_status(request, pk):
+    structure = get_object_or_404(FeeStructure, pk=pk)
+    active = request.POST.get('active') == '1'
+    if structure.active == active:
+        messages.info(request, f'Fee structure is already {"active" if active else "inactive"}.')
+        return redirect('fee_structure_detail', pk=pk)
+    structure.active = active
+    structure.save(update_fields=['active', 'updated_at'])
+    _audit_fee(request, 'ACTIVATE_FEE_STRUCTURE' if active else 'DEACTIVATE_FEE_STRUCTURE',
+               structure, f'Set fee structure status to {"Active" if active else "Inactive"}.')
+    messages.success(request, f'Fee structure is now {"active" if active else "inactive"}.')
+    return redirect('fee_structure_detail', pk=pk)
+
+
 @permission_required('fees.reverse')
 @require_POST
 def fee_structure_reverse(request, pk):
@@ -369,8 +385,8 @@ def fee_structure_reverse(request, pk):
             messages.info(request, 'There are no charges from this structure to reverse.')
             return redirect('fee_structure_detail', pk=pk)
         charge_ids = [charge.pk for charge in charges]
-        if PaymentAllocation.objects.filter(charge_id__in=charge_ids, payment__status='ACTIVE').exists():
-            messages.error(request, 'Cannot reverse this structure while any affected charge has active payment allocations. Reverse or reallocate those receipts first.')
+        if PaymentAllocation.objects.filter(charge_id__in=charge_ids).exists():
+            messages.error(request, 'Cannot reverse this structure while any affected charge has payment-allocation history. Resolve the receipt allocations first; payment history is preserved.')
             return redirect('fee_structure_detail', pk=pk)
         amount = sum((charge.amount for charge in charges), ZERO)
         from .gl_services import reverse_fee_charge
