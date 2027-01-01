@@ -131,7 +131,10 @@ def ipn(request, token):
         ref = txn.reference
     except banks.BankError as exc:
         AuditEvent.objects.create(school_id=channel.school_id, action='BANK_IPN_REJECTED', model_name='BankTransaction', details=str(exc)[:2000])
-        return JsonResponse({'statusCode': '0', 'statusMessage': f'Received: {exc}'})
+        # Do not acknowledge an invalid/unprocessable notification as successful:
+        # KCB may otherwise treat it as delivered and stop retrying.
+        return JsonResponse({'transactionID': '', 'statusCode': '1',
+                             'statusMessage': f'Notification rejected: {exc}'}, status=400)
     finally:
         reset_current_school_id(tok)
     # Acknowledge in a shape each bank accepts (KCB expects transactionID/statusCode; others accept any 200).
