@@ -22,6 +22,8 @@ class BankTests(Base):
         with Ctx(cls.school.pk):
             cls.eq = BankChannel.objects.create(bank='EQUITY', account_name='Hillside Academy', account_number='0123456789', api_enabled=True)
             cls.kcb = BankChannel.objects.create(bank='KCB', account_name='Hillside Academy', account_number='1100223344', api_enabled=True)
+            cls.kcb.set_secret('ipn_secret', 'kcb-test-secret')
+            cls.kcb.save()
             cls.coop = BankChannel.objects.create(bank='COOP', account_name='Hillside', account_number='0112233', api_enabled=True)
             cls.coop.set_secret('ipn_secret', 's3cret')
             cls.coop.save()
@@ -46,7 +48,7 @@ class BankTests(Base):
     def test_kcb_buni_unmatched_then_matched_by_bursar(self):
         body = {'transactionReference': 'KCB9988', 'requestId': 'r1', 'channelCode': '202', 'timestamp': '2028-01-21T08:00:00',
                 'transactionAmount': '2500.00', 'currency': 'KES', 'customerReference': 'unknown-child', 'customerName': 'Peter', 'customerMobileNumber': '254711'}
-        r = self.ipn(self.kcb, body)
+        r = self.ipn(self.kcb, body, HTTP_X_IPN_SECRET='kcb-test-secret')
         self.assertEqual(r.json()['transactionID'], 'KCB9988')
         with Ctx(self.school.pk):
             t = BankTransaction.objects.get(reference='KCB9988')
