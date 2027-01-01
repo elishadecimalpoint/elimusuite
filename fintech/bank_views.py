@@ -34,15 +34,18 @@ class ChannelForm(forms.ModelForm):
         for f in self.fields.values():
             f.widget.attrs['class'] = 'form-check-input' if isinstance(f.widget, forms.CheckboxInput) else ('form-select' if isinstance(f.widget, forms.Select) else 'form-control')
 
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('bank') == 'KCB':
+            if (cleaned.get('paybill') or '').strip() != '522533':
+                self.add_error('paybill', 'Mt Olives Academy uses KCB Paybill 522533.')
+            if (cleaned.get('purpose') or 'FEES') in ('FEES', 'TRANSPORT') and not (cleaned.get('kcb_bill_account') or '').strip():
+                self.add_error('kcb_bill_account', 'Enter the bill account identifier for this payment category.')
+        return cleaned
+
     def save(self, commit=True):
         obj = super().save(commit=False)
         obj.purpose = self.cleaned_data.get('purpose') or 'FEES'
-        if obj.bank == 'KCB' and obj.paybill and obj.paybill.strip() != '522533':
-            raise forms.ValidationError({'paybill': 'Mt Olives Academy KCB Paybill must be 522533.'})
-        if obj.bank == 'KCB' and obj.purpose == 'FEES' and obj.kcb_bill_account and obj.kcb_bill_account.strip() != '8074935':
-            raise forms.ValidationError({'kcb_bill_account': 'Fees bill account identifier should be 8074935.'})
-        if obj.bank == 'KCB' and obj.purpose == 'TRANSPORT' and obj.kcb_bill_account and obj.kcb_bill_account.strip() != '8074997':
-            raise forms.ValidationError({'kcb_bill_account': 'Transport bill account identifier should be 8074997.'})
         for f in ('consumer_key', 'consumer_secret', 'api_key', 'ipn_secret'):
             obj.set_secret(f, self.cleaned_data.get(f))
         if commit:
