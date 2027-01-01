@@ -74,6 +74,8 @@ class SchoolProfile(TimeStamped):
     )
     code = models.CharField(max_length=30, blank=True)
     address = models.TextField(blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     phone = models.CharField(max_length=30, blank=True)
     email = models.EmailField(blank=True)
     motto = models.CharField(max_length=255, blank=True)
@@ -1077,6 +1079,8 @@ class TransportStop(TenantModel):
     route = models.ForeignKey(TransportRoute, on_delete=models.CASCADE, related_name='stops')
     name = models.CharField(max_length=120)
     order = models.PositiveSmallIntegerField(default=1)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     term_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
                                       validators=[MinValueValidator(Decimal('0.01'))],
                                       help_text='Leave empty to charge the route rate.')

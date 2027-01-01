@@ -118,7 +118,7 @@ SECTIONS = [
         I('fee_reminders', 'Fee reminders (auto)', 'send', 'feereminders_manage', match='fee_reminders'),
     ]),
     Section('transport', 'Transport', 'bus', 'cyan', 'Routes, learners on transport and vehicles', [
-        I('tr_routes', 'Routes & charges', 'bus', 'transport_view', match='tr_routes'),
+        I('tr_routes', 'Bus routes', 'bus', 'transport_view', match='tr_routes'),
         I('tr_learners', 'Learners on transport', 'users', 'transport_view', match='tr_learners'),
         I('transport_setup', 'Vehicles & invoices', 'truck', 'transport_view', match='transport*'),
     ]),

@@ -1,13 +1,15 @@
 import re
+from math import asin, cos, radians, sin, sqrt
 from io import BytesIO
 
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from school.access_control import permission_required, request_has_permission
-from school.models import TransportRoute, Vehicle, StudentTransportAssignment, Student, Term
+from school.models import TransportStop, TransportRoute, Vehicle, StudentTransportAssignment, Student, Term
 from . import services
 
 
@@ -26,6 +28,8 @@ def routes(request):
     term = services.current_term()
     edit = TransportRoute.objects.filter(pk=request.GET.get('edit') or 0).first()
     if request.method == 'POST' and can_manage:
+        if request.POST.get('action') in ('stop', 'assign', 'locate'):
+            return _stop_action(request)
         r = TransportRoute.objects.filter(pk=request.POST.get('pk') or 0).first()
         name = (request.POST.get('name') or '').strip()[:120]
         try:
@@ -44,12 +48,107 @@ def routes(request):
         r.save()
         messages.success(request, f'{r.name} saved: KES {r.one_way_charge:,.2f} one way' + (f' → KES {services.term_charge(r, term):,.2f} for {term.name} ({services.formula(r, term)})' if term else '') + '.')
         return redirect('tr_routes')
+    terms = list(Term.objects.select_related('academic_year').order_by('-start_date')[:3])
+    # Between school years there is no current term: show the latest one.
+    term = Term.objects.filter(pk=request.GET.get('term') or 0).first() or term or (terms[0] if terms else None)
     rows = []
     for r in TransportRoute.objects.annotate(n=Count('assignments', filter=Q(assignments__status='ACTIVE'))).select_related('vehicle'):
-        rows.append({'r': r, 'n': r.n, 'term_charge': services.term_charge(r, term) if term else None})
-    return render(request, 'transport/routes.html', {'rows': rows, 'term': term, 'days': services.term_days(term) if term else None, 'edit': edit,
-                                                     'vehicles': Vehicle.objects.filter(active=True), 'can_manage': can_manage,
-                                                     'terms': Term.objects.select_related('academic_year').order_by('-start_date')[:9]})
+        seats = r.vehicle.capacity if r.vehicle else None
+        rows.append({'r': r, 'n': r.n, 'term_charge': services.term_charge(r, term) if term else None, 'seats': seats,
+                     'free': max(seats - r.n, 0) if seats is not None else None, 'percent': min(round(100 * r.n / seats), 100) if seats else 0})
+    selected = next((x for x in rows if str(x['r'].pk) == request.GET.get('route')), rows[0] if rows else None)
+
+    school = request.current_school
+    riders = list(StudentTransportAssignment.objects.filter(status='ACTIVE')
+                  .select_related('student__class_level', 'student__stream', 'route', 'pickup_stop')
+                  .order_by('student__first_name', 'student__last_name'))
+    stops_by_route = {}
+    for st in TransportStop.objects.filter(active=True).order_by('order', 'name'):
+        stops_by_route.setdefault(st.route_id, []).append(st)
+
+    stops, no_stop = [], []
+    if selected:
+        route_riders = [a for a in riders if a.route_id == selected['r'].pk]
+        stops = [{'stop': st, 'riders': [a for a in route_riders if a.pickup_stop_id == st.pk]} for st in stops_by_route.get(selected['r'].pk, [])]
+        no_stop = [a for a in route_riders if not a.pickup_stop_id]
+
+    costs = []
+    for a in riders:
+        amount = services.term_charge(a.route, term, a.trip_type) if term else None
+        km = _km_a_day(a, stops_by_route.get(a.route_id, []), school)
+        costs.append({'a': a, 'amount': amount, 'km': km})
+    summary = []
+    for x in rows:
+        mine = [c for c in costs if c['a'].route_id == x['r'].pk]
+        total = sum((c['amount'] or 0) for c in mine)
+        summary.append({'r': x['r'], 'n': len(mine), 'day': x['r'].one_way_charge * 2 if x['r'].one_way_charge is not None else None,
+                        'total': total, 'average': total / len(mine) if mine else None})
+    grand = sum(x['total'] for x in summary)
+
+    q = (request.GET.get('q') or '').strip()
+    if q:
+        costs = [c for c in costs if q.lower() in f"{c['a'].student.full_name} {c['a'].student.admission_number}".lower()]
+
+    def point(lat, lng):
+        return [float(lat), float(lng)] if lat is not None and lng is not None else None
+    map_data = {'school': point(school.latitude, school.longitude),
+                'stops': [{'id': s['stop'].pk, 'name': s['stop'].name, 'at': point(s['stop'].latitude, s['stop'].longitude)} for s in stops]}
+    stats = [('Learners riding', len(riders)), ('Routes', sum(1 for x in rows if x['r'].active)),
+             ('Free seats', sum(x['free'] or 0 for x in rows if x['r'].active)), ('Without a stop', sum(1 for a in riders if not a.pickup_stop_id))]
+    return render(request, 'transport/routes.html', {
+        'rows': rows, 'selected': selected, 'stops': stops, 'no_stop': no_stop, 'stats': stats, 'map_data': map_data,
+        'summary': summary, 'grand': grand, 'grand_average': grand / len(riders) if riders else None, 'riders_total': len(riders),
+        'page': Paginator(costs, 10).get_page(request.GET.get('page')), 'q': q, 'term': term, 'terms': sorted(terms, key=lambda t: t.start_date),
+        'days': services.term_days(term) if term else None, 'edit': edit, 'vehicles': Vehicle.objects.filter(active=True), 'can_manage': can_manage})
+
+
+def _km_a_day(assignment, stops, school):
+    """Straight-line distance from the learner's stop to school through the later stops, counted once per trip they ride."""
+    ids = [s.pk for s in stops]
+    if assignment.pickup_stop_id not in ids:
+        return None
+    path = [(s.latitude, s.longitude) for s in stops[ids.index(assignment.pickup_stop_id):]] + [(school.latitude, school.longitude)]
+    path = [(radians(float(a)), radians(float(b))) for a, b in path if a is not None and b is not None]
+    if stops[ids.index(assignment.pickup_stop_id)].latitude is None or school.latitude is None:
+        return None
+    km = sum(6371 * 2 * asin(sqrt(sin((c - a) / 2) ** 2 + cos(a) * cos(c) * sin((d - b) / 2) ** 2)) for (a, b), (c, d) in zip(path, path[1:]))
+    return round(km * services.TRIPS.get(assignment.trip_type, 2), 1)
+
+
+def _stop_action(request):
+    """Add a stop, say where a learner gets on, or put the school or a stop on the map."""
+    action = request.POST.get('action')
+    route = TransportRoute.objects.filter(pk=request.POST.get('route') or 0).first()
+    back = redirect(request.path + (f'?route={route.pk}' if route else ''))
+    if action == 'stop':
+        name = (request.POST.get('name') or '').strip()[:120]
+        if route and name:
+            last = TransportStop.objects.filter(route=route).order_by('-order').first()
+            _, created = TransportStop.objects.get_or_create(route=route, name=name, defaults={'order': (last.order if last else 0) + 1})
+            messages.success(request, f'{name} added to {route.name}.' if created else f'{name} is already on {route.name}.')
+    elif action == 'assign':
+        a = StudentTransportAssignment.objects.filter(pk=request.POST.get('assignment') or 0, status='ACTIVE').select_related('student').first()
+        stop = TransportStop.objects.filter(pk=request.POST.get('stop') or 0).first()
+        if a and stop and stop.route_id == a.route_id:
+            a.pickup_stop = stop
+            a.save()
+            messages.success(request, f'{a.student.first_name} gets on at {stop.name}.')
+    else:
+        try:
+            lat, lng = round(float(request.POST['lat']), 6), round(float(request.POST['lng']), 6)
+            assert -90 <= lat <= 90 and -180 <= lng <= 180
+        except (KeyError, ValueError, AssertionError):
+            messages.error(request, 'Choose a place on the map.')
+            return back
+        if request.POST.get('target') == 'school':
+            place = request.current_school
+        else:
+            place = TransportStop.objects.filter(pk=request.POST.get('target') or 0).first()
+        if place:
+            place.latitude, place.longitude = lat, lng
+            place.save(update_fields=['latitude', 'longitude'])
+            messages.success(request, 'Saved on the map.')
+    return back
 
 
 @permission_required('transport.view')

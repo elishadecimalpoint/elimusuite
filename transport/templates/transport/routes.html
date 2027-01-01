@@ -1,19 +1,88 @@
-{% extends "school/base.html" %}{% load humanize %}
-{% block title %}Transport routes · esedu{% endblock %}{% block topbar_title %}Transport{% endblock %}
-{% block extra_head %}{% include "analytics/_style.html" %}{% endblock %}
+{% extends "school/base.html" %}{% load humanize static %}
+{% block title %}Bus routes · esedu{% endblock %}{% block topbar_title %}Transport{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'school/vendor/leaflet/leaflet.css' %}">{% endblock %}
 {% block content %}
-<div class="es-page-head"><div><div class="es-kicker">Transport</div><h1 class="es-h1">Routes & charges</h1><p class="muted mb-0">Set each route's one-way charge. The term charge is <b>one-way charge × 2 × (term days − 1 − half-term days)</b>{% if term %}: {{ term }} runs {{ term.start_date|date:"j M" }} – {{ term.end_date|date:"j M Y" }}, so {{ days }} chargeable days{% if term.half_term_start %} (half-term {{ term.half_term_start|date:"j M" }} – {{ term.half_term_end|date:"j M" }} removed){% endif %}{% endif %}. It is added to the learner's fee balance when they are marked as using the school vehicle.</p></div></div>
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2"><div><h1 class="page-title">Bus routes</h1><p class="page-subtitle">Routes, stops, learners riding and what transport costs.</p></div>
+{% if can_manage %}<a class="btn btn-primary" href="#route-form">＋ Add a route</a>{% endif %}</div>
 {% with tab='routes' %}{% include "transport/_nav.html" %}{% endwith %}
-<div class="row g-3"><div class="col-xl-8"><div class="es-card"><table class="table an-table mb-0"><thead><tr><th>Route</th><th>Vehicle</th><th class="text-end">One way</th><th class="text-end">{% if term %}{{ term.name }} charge{% else %}Term charge{% endif %}</th><th class="text-end">Learners</th><th></th></tr></thead><tbody>
-{% for x in rows %}<tr {% if not x.r.active %}class="text-muted"{% endif %}><td class="fw-semibold">{{ x.r.name }}<div class="small muted">{{ x.r.pickup_points|truncatechars:70 }}</div></td><td class="small">{{ x.r.vehicle.registration|default:"—" }}</td>
-<td class="n">{% if x.r.one_way_charge is not None %}{{ x.r.one_way_charge|floatformat:2|intcomma }}{% else %}<span class="text-danger small">not set</span>{% endif %}</td><td class="n fw-semibold">{% if x.term_charge is not None %}{{ x.term_charge|floatformat:2|intcomma }}{% else %}—{% endif %}</td>
-<td class="n"><a href="{% url 'tr_learners' %}?route={{ x.r.pk }}">{{ x.n }}</a></td><td class="text-end">{% if can_manage %}<a class="btn btn-sm btn-soft" href="?edit={{ x.r.pk }}">Edit</a>{% endif %}</td></tr>
-{% empty %}<tr><td colspan="6" class="muted">No routes yet. Add the first one.</td></tr>{% endfor %}</tbody></table></div></div>
-{% if can_manage %}<div class="col-xl-4"><form method="post" class="es-card">{% csrf_token %}{% if edit %}<input type="hidden" name="pk" value="{{ edit.pk }}">{% endif %}<div class="es-card-head"><h2>{% if edit %}Edit {{ edit.name }}{% else %}Add a route{% endif %}</h2></div>
+{% include "school/exam_stats.html" %}
+
+<div class="es-routes mb-4">{% for x in rows %}<a class="es-card es-route {% if x.r.pk == selected.r.pk %}on{% endif %}" href="?route={{ x.r.pk }}{% if term %}&amp;term={{ term.pk }}{% endif %}">
+  <div class="fw-bold">{{ x.r.name }}{% if not x.r.active %} <span class="status-pill status-inactive">Not in use</span>{% endif %}</div>
+  <div class="small muted">{% if x.r.vehicle %}{{ x.r.vehicle.registration }}{% if x.r.vehicle.driver_name %} · {{ x.r.vehicle.driver_name }}{% endif %}{% else %}No vehicle yet{% endif %}</div>
+  <div class="d-flex justify-content-between mt-2"><span><b class="fs-5">{{ x.n }}</b> <span class="small muted">{% if x.seats %}of {{ x.seats }} seats{% else %}learners{% endif %}</span></span>{% if x.free is not None %}<span class="small">{{ x.free }} free</span>{% endif %}</div>
+  <div class="es-bar"><span style="width:{{ x.percent }}%"></span></div></a>
+{% empty %}<div class="es-card es-empty">No routes yet. Add the first one below.</div>{% endfor %}</div>
+
+{% if selected %}
+<section class="es-card mb-4"><div class="es-card-head"><h2>On the map</h2><p>Straight lines join the stops in order.{% if can_manage %} To place or move a point, choose it here, then tap the map.{% endif %}</p></div>
+<div class="es-card-body">{% if can_manage %}<div class="d-flex flex-wrap gap-2 mb-2"><button type="button" class="btn btn-sm btn-light border" data-place="school">🏫 The school</button>{% for s in stops %}<button type="button" class="btn btn-sm btn-light border" data-place="{{ s.stop.pk }}">{{ s.stop.name }}</button>{% endfor %}</div>
+<form method="post" id="locate-form">{% csrf_token %}<input type="hidden" name="action" value="locate"><input type="hidden" name="route" value="{{ selected.r.pk }}"><input type="hidden" name="target"><input type="hidden" name="lat"><input type="hidden" name="lng"></form>{% endif %}
+<div id="route-map" class="es-map"></div></div></section>
+
+<section class="es-card mb-4"><div class="es-card-head"><h2>{{ selected.r.name }} route</h2><p>{% if selected.r.vehicle %}{{ selected.r.vehicle.registration }}{% if selected.r.vehicle.driver_name %}, driven by {{ selected.r.vehicle.driver_name }}{% endif %}{% else %}No vehicle assigned{% endif %}</p></div>
+<div class="es-card-body">
+{% if no_stop %}<div class="es-callout mb-3"><b>{{ no_stop|length }} learner{{ no_stop|length|pluralize }} with no stop.</b>{% if can_manage and stops %} Choose where they get on.{% elif can_manage %} Add a stop below first.{% endif %}
+<div class="d-flex flex-wrap gap-2 mt-2">{% for a in no_stop %}{% if can_manage and stops %}<form method="post" class="es-chip-form">{% csrf_token %}<input type="hidden" name="action" value="assign"><input type="hidden" name="route" value="{{ selected.r.pk }}"><input type="hidden" name="assignment" value="{{ a.pk }}"><span>{{ a.student.full_name }}</span><select name="stop" class="form-select form-select-sm" aria-label="Stop for {{ a.student.full_name }}" onchange="this.form.submit()"><option value="">Stop…</option>{% for s in stops %}<option value="{{ s.stop.pk }}">{{ s.stop.name }}</option>{% endfor %}</select></form>{% else %}<span class="es-rider">{{ a.student.full_name }}</span>{% endif %}{% endfor %}</div></div>{% endif %}
+<ol class="es-line">{% for s in stops %}<li><span class="es-dot">{{ forloop.counter }}</span><div><b>{{ s.stop.name }}</b> <span class="small muted">{{ s.riders|length }} learner{{ s.riders|length|pluralize:" gets on,s get on" }}</span>
+<div class="d-flex flex-wrap gap-2 mt-1">{% for a in s.riders %}<a class="es-rider" href="{% url 'student_detail' a.student.pk %}">{{ a.student.full_name }} <small class="muted">{{ a.student.stream|default:a.student.class_level }}</small></a>{% endfor %}</div></div></li>{% endfor %}
+<li><span class="es-dot">🏫</span><div><b>School</b> <span class="small muted">Last stop</span></div></li></ol>
+{% if can_manage %}<form method="post" class="d-flex gap-2 mt-3" style="max-width:420px">{% csrf_token %}<input type="hidden" name="action" value="stop"><input type="hidden" name="route" value="{{ selected.r.pk }}"><input name="name" class="form-control" placeholder="New stop name" aria-label="New stop name" required><button class="btn btn-soft text-nowrap">Add stop</button></form>{% endif %}
+</div></section>
+{% endif %}
+
+<section class="es-card mb-4"><div class="es-card-head d-flex justify-content-between align-items-start flex-wrap gap-2"><div><h2>Cost per learner</h2><p>{% if term %}{{ term.name }}: {{ days }} chargeable days. One-way charge × 2 × days.{% else %}Set up term dates to see term costs.{% endif %}</p></div>
+<nav class="es-pills">{% for t in terms %}<a href="?{% if selected %}route={{ selected.r.pk }}&amp;{% endif %}term={{ t.pk }}" class="{% if t.pk == term.pk %}active{% endif %}">{{ t.name }}</a>{% endfor %}</nav></div>
+<div class="table-responsive"><table class="table es-stack mb-0"><thead><tr><th>Route</th><th class="text-end">Riders now</th><th class="text-end">Cost for a day</th><th class="text-end">Cost for the term</th><th class="text-end">Average for a learner</th><th></th></tr></thead><tbody>
+{% for s in summary %}<tr><td data-label="Route" class="fw-semibold">{{ s.r.name }}</td><td data-label="Riders now" class="text-end">{{ s.n }}</td><td data-label="Cost for a day" class="text-end">{% if s.day is not None %}KES {{ s.day|floatformat:0|intcomma }}{% else %}<span class="text-danger small">not set</span>{% endif %}</td><td data-label="For the term" class="text-end">KES {{ s.total|floatformat:0|intcomma }}</td><td data-label="Average" class="text-end">{% if s.average is not None %}KES {{ s.average|floatformat:0|intcomma }}{% else %}—{% endif %}</td><td class="text-end">{% if can_manage %}<a class="btn btn-sm btn-soft" href="?edit={{ s.r.pk }}#route-form">Edit</a>{% endif %}</td></tr>{% endfor %}
+<tr class="fw-bold"><td data-label="Route">All routes</td><td data-label="Riders now" class="text-end">{{ riders_total }}</td><td></td><td data-label="For the term" class="text-end">KES {{ grand|floatformat:0|intcomma }}</td><td data-label="Average" class="text-end">{% if grand_average is not None %}KES {{ grand_average|floatformat:0|intcomma }}{% else %}—{% endif %}</td><td></td></tr></tbody></table></div></section>
+
+<section class="es-card mb-4" id="riders"><div class="es-card-head d-flex justify-content-between align-items-start flex-wrap gap-2"><div><h2>Each learner's cost</h2><p>{% if term %}{{ term.name }}. {% endif %}Km a day shows once the school and the learner's stop are on the map.</p></div>
+{% if can_manage and term %}<form method="post" action="{% url 'tr_learners' %}">{% csrf_token %}<input type="hidden" name="action" value="bill"><input type="hidden" name="term" value="{{ term.pk }}"><button class="btn btn-light border" onclick="return confirm('Add the {{ term.name }} transport charge to every rider not yet billed?')">Bill these costs</button></form>{% endif %}</div>
+<div class="es-card-body"><form method="get" action="#riders" class="d-flex gap-2" style="max-width:420px">{% if term %}<input type="hidden" name="term" value="{{ term.pk }}">{% endif %}{% if selected %}<input type="hidden" name="route" value="{{ selected.r.pk }}">{% endif %}<input name="q" value="{{ q }}" class="form-control" placeholder="Search riders"><button class="btn btn-soft">Search</button></form></div>
+<div class="table-responsive"><table class="table es-stack mb-0"><thead><tr><th>Learner</th><th class="text-end">Km a day</th><th class="text-end">For the term</th></tr></thead><tbody>
+{% for c in page %}<tr><td><b>{{ c.a.student.full_name }}</b><div class="small muted">{{ c.a.route.name }}{% if c.a.pickup_stop %} · {{ c.a.pickup_stop.name }}{% endif %}</div></td><td data-label="Km a day" class="text-end">{{ c.km|default_if_none:'—' }}</td><td data-label="For the term" class="text-end fw-semibold">{% if c.amount is not None %}KES {{ c.amount|floatformat:2|intcomma }}{% else %}—{% endif %}</td></tr>
+{% empty %}<tr><td colspan="3" class="es-empty">No riders{% if q %} match that search{% else %} yet. Add learners under Learners on transport{% endif %}.</td></tr>{% endfor %}</tbody></table></div>
+{% if page.paginator.num_pages > 1 %}<div class="es-card-body d-flex justify-content-between align-items-center"><span class="small muted">{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }} riders</span><div class="d-flex gap-2">{% if page.has_previous %}<a class="btn btn-sm btn-light border" href="?page={{ page.previous_page_number }}&amp;q={{ q|urlencode }}{% if term %}&amp;term={{ term.pk }}{% endif %}{% if selected %}&amp;route={{ selected.r.pk }}{% endif %}#riders">Previous</a>{% endif %}{% if page.has_next %}<a class="btn btn-sm btn-light border" href="?page={{ page.next_page_number }}&amp;q={{ q|urlencode }}{% if term %}&amp;term={{ term.pk }}{% endif %}{% if selected %}&amp;route={{ selected.r.pk }}{% endif %}#riders">Next</a>{% endif %}</div></div>{% endif %}</section>
+
+{% if can_manage %}<form method="post" class="es-card" id="route-form" style="max-width:520px">{% csrf_token %}{% if edit %}<input type="hidden" name="pk" value="{{ edit.pk }}">{% endif %}<div class="es-card-head"><h2>{% if edit %}Edit {{ edit.name }}{% else %}Add a route{% endif %}</h2></div>
 <div class="es-card-body d-grid gap-2"><div><label class="form-label small fw-semibold">Route name</label><input name="name" class="form-control" value="{{ edit.name|default:'' }}" placeholder="e.g. Kapsoit – Litein" required></div>
 <div><label class="form-label small fw-semibold">One-way charge (KES per trip)</label><input name="one_way_charge" type="number" step="0.01" min="0" class="form-control" value="{{ edit.one_way_charge|default_if_none:'' }}" required></div>
-<div><label class="form-label small fw-semibold">Pickup points (optional)</label><input name="pickup_points" class="form-control" value="{{ edit.pickup_points|default:'' }}"></div>
+<div><label class="form-label small fw-semibold">Pickup areas (optional)</label><input name="pickup_points" class="form-control" value="{{ edit.pickup_points|default:'' }}"></div>
 <div><label class="form-label small fw-semibold">Vehicle (optional)</label><select name="vehicle" class="form-select"><option value="">—</option>{% for v in vehicles %}<option value="{{ v.pk }}" {% if edit.vehicle_id == v.pk %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
 {% if edit %}<div><select name="active" class="form-select form-select-sm"><option value="1">Active</option><option value="0" {% if not edit.active %}selected{% endif %}>Not in use</option></select></div>{% endif %}
-<div><button class="btn btn-primary">Save route</button>{% if edit %} <a href="{% url 'tr_routes' %}" class="btn btn-link">Cancel</a>{% endif %}</div></div></form></div>{% endif %}</div>
+<div><button class="btn btn-primary">Save route</button>{% if edit %} <a href="{% url 'tr_routes' %}" class="btn btn-link">Cancel</a>{% endif %}</div></div></form>{% endif %}
+
+{% if selected %}{{ map_data|json_script:"route-data" }}
+<script src="{% static 'school/vendor/leaflet/leaflet.js' %}"></script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('route-data').textContent);
+  var map = L.map('route-map', { scrollWheelZoom: false }).setView([-0.5, 35.5], 7);
+  // OpenStreetMap refuses tile requests that carry no referrer.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
+    attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+  var points = [];
+  function mark(at, label, text) {
+    L.marker(at, { icon: L.divIcon({ className: 'es-pin', html: label, iconSize: [28, 28] }) }).addTo(map).bindTooltip(text);
+    points.push(at);
+  }
+  data.stops.forEach(function (s, i) { if (s.at) { var el = document.createElement('span'); el.textContent = s.name; mark(s.at, String(i + 1), el); } });
+  if (data.school) mark(data.school, '🏫', 'School');
+  if (points.length > 1) L.polyline(points, { color: '#2563eb', weight: 4 }).addTo(map);
+  if (points.length) map.fitBounds(points, { padding: [30, 30], maxZoom: 15 });
+  var form = document.getElementById('locate-form'), target = null;
+  document.querySelectorAll('[data-place]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      target = b.dataset.place;
+      document.querySelectorAll('[data-place]').forEach(function (o) { o.classList.toggle('active', o === b); });
+    });
+  });
+  map.on('click', function (e) {
+    if (!form || !target) return;
+    form.elements.target.value = target; form.elements.lat.value = e.latlng.lat; form.elements.lng.value = e.latlng.wrap().lng;
+    form.submit();
+  });
+})();
+</script>{% endif %}
 {% endblock %}

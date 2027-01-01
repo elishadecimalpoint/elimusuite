@@ -74,3 +74,24 @@ class TransportTests(Base):
     def test_teacher_cannot_manage_routes(self):
         self.staff('t', 'teacher')
         self.assertEqual(self.client.get(reverse('tr_routes')).status_code, 403)
+
+
+class BusRoutePageTests(TransportTests):
+    test_formula_one_way_times_two_times_days_less_one = None
+    def test_stops_map_points_and_learner_costs(self):
+        from school.models import TransportStop
+        from school.tenant import set_current_school_id
+        self.staff('admin', 'school-admin')
+        url = reverse('tr_routes')
+        self.client.post(url, {'action': 'stop', 'route': self.route.pk, 'name': 'Market'})
+        with Ctx(self.school.pk):
+            stop = TransportStop.objects.get(name='Market')
+            rider = StudentTransportAssignment.objects.create(student=Student.objects.first(), route=self.route,
+                                                              academic_year=self.term.academic_year, start_date=self.term.start_date)
+        self.client.post(url, {'action': 'assign', 'route': self.route.pk, 'assignment': rider.pk, 'stop': stop.pk})
+        self.client.post(url, {'action': 'locate', 'route': self.route.pk, 'target': stop.pk, 'lat': '-0.80', 'lng': '35.20'})
+        self.client.post(url, {'action': 'locate', 'route': self.route.pk, 'target': 'school', 'lat': '-0.90', 'lng': '35.20'})
+        page = self.client.get(url + f'?route={self.route.pk}&term={self.term.pk}')
+        self.assertContains(page, 'Market')
+        self.assertEqual(page.context['page'][0]['km'], 22.2)       # 11.1 km to school, there and back
+        self.assertEqual(page.context['grand'], Decimal('18000.00'))
