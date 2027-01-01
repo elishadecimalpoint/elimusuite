@@ -1,13 +1,8 @@
 """Idempotent, school-scoped promotion for the manual button and annual scheduler."""
-import secrets
 from datetime import date
 
-from django.conf import settings
 from django.db import transaction
-from django.http import JsonResponse
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
 
 from .models import AuditEvent, SchoolProfile
 from .tenant import set_current_school_id, reset_current_school_id
@@ -20,8 +15,7 @@ def run_school_promotion_once(profile, year, effective_date, user=None, academic
     with transaction.atomic():
         locked = SchoolProfile.objects.select_for_update().get(pk=profile.pk)
         marker = AuditEvent.objects.filter(
-            action="AUTO_PROMOTION_RUN",
-            model_name="SchoolProfile",
+            action="AUTO_PROMOTION_RUN", model_name="SchoolProfile",
             object_reference=str(int(year)),
         ).first()
         if marker:
@@ -37,22 +31,15 @@ def run_school_promotion_once(profile, year, effective_date, user=None, academic
         return {**result, "already_run": False}
 
 
-@csrf_exempt
-@require_POST
-def annual_promotion_job(request):
-    """Bearer-authenticated endpoint called by the daily scheduler; acts only on 1 January EAT."""
-    expected = (getattr(settings, "JOBS_TOKEN", "") or "").strip()
-    supplied = (request.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
-    if not expected or not supplied or not secrets.compare_digest(expected, supplied):
-        return JsonResponse({"status": "forbidden"}, status=403)
-
-    today = timezone.localdate()
+def run_annual_promotions(today=None):
+    """Called by daily jobs; does nothing except on 1 January in Africa/Nairobi."""
+    today = today or timezone.localdate()
     if (today.month, today.day) != (1, 1):
-        return JsonResponse({"status": "skipped", "reason": "Annual promotion runs on 1 January only.",
-                             "date": today.isoformat()})
+        return {"status": "skipped", "reason": "Annual promotion runs on 1 January only.",
+                "date": today.isoformat()}
 
     year = today.year
-    schools = list(SchoolProfile.all_objects.filter(status="ACTIVE").order_by("pk"))
+    schools = list(SchoolProfile.objects.filter(status="ACTIVE").order_by("pk"))
     results, errors = [], []
     for school in schools:
         context_token = set_current_school_id(school.pk)
@@ -65,6 +52,5 @@ def annual_promotion_job(request):
         finally:
             reset_current_school_id(context_token)
 
-    payload = {"status": "completed" if not errors else "partial_failure", "year": year,
-               "schools_checked": len(schools), "results": results, "errors": errors}
-    return JsonResponse(payload, status=500 if errors else 200)
+    return {"status": "completed" if not errors else "partial_failure", "year": year,
+            "schools_checked": len(schools), "results": results, "errors": errors}
