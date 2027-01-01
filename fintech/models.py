@@ -339,7 +339,7 @@ class BankChannel(TenantModel):
     branch = models.CharField(max_length=80, blank=True)
     paybill = models.CharField('Bank paybill (M-Pesa to bank)', max_length=12, blank=True, help_text="The bank's own M-Pesa paybill, if parents can pay from M-Pesa into this account.")
     kcb_bill_account = models.CharField('KCB bill account identifier', max_length=20, blank=True,
-                                        help_text='KCB Paybill 522533 category identifier; configure 8074935 for fees or 8074997 for transport.')
+                                        help_text='Category-specific bill account identifier supplied by the bank.')
     parent_instructions = models.CharField(max_length=200, blank=True, help_text='e.g. "Use account 0123456789#ADMISSION NO". Leave blank for the default.')
     purpose = models.CharField('Account is for', max_length=10, choices=[('FEES', 'School fees'), ('TRANSPORT', 'Transport'), ('OTHERS', 'Others')], default='FEES')
     show_to_parents = models.BooleanField(default=True)
