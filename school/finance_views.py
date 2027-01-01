@@ -202,7 +202,7 @@ def fee_structure_detail(request, pk):
             return redirect('fee_structure_detail', pk=pk)
         except Exception:
             form.add_error('fee_item', 'This fee item may already exist in this structure. Check the items below.')
-    return render(request, 'school/fee_structure_detail.html', {'structure': structure, 'form': form, 'lines': structure.lines.select_related('fee_item').all(), 'can_add': can_add, **rights,
+    return render(request, 'school/fee_structure_detail.html', {'structure': structure, 'form': form, 'lines': structure.lines.select_related('fee_item').all(), 'can_add': can_add, 'can_reverse': request_has_permission(request, 'fees.reverse'), 'reversal_history': FeeStructureReversal.objects.filter(structure_name=structure.name, class_name=structure.class_level.name, academic_year_name=structure.academic_year.name, term_name=structure.term.name).select_related('reversed_by')[:10], **rights,
                                                              'total': structure.lines.filter(optional=False).aggregate(t=Sum('amount'))['t'] or ZERO})
 
 
