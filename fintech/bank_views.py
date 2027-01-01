@@ -24,7 +24,8 @@ class ChannelForm(forms.ModelForm):
     class Meta:
         model = BankChannel
         fields = ['bank', 'account_name', 'account_number', 'branch', 'purpose', 'paybill', 'parent_instructions', 'show_to_parents', 'api_enabled',
-                  'environment', 'merchant_code', 'auto_receipt', 'active']
+                  'environment', 'merchant_code', 'consumer_key', 'consumer_secret', 'api_key', 'ipn_secret',
+                  'auto_receipt', 'active']
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
