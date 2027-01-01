@@ -512,11 +512,12 @@ def student_auto_promotion(request):
                                      + (f' {result["streams_created"]} stream(s) were created in the new classes so learners stay in their stream.' if result['streams_created'] else ''))
             return redirect(f"{request.path}?year={year}")
     plan = autopromote.build_plan(profile, year)
+    already_run = AuditEvent.objects.filter(action='AUTO_PROMOTION_RUN', model_name='SchoolProfile', object_reference=str(year)).exists()
     token = secrets.token_hex(12)
     request.session['autopromo_token'] = token
     return render(request, 'school/student_auto_promotion.html', {
         'plan': plan, 'options': options, 'final': cbc.final_grade_for(profile), 'year': year, 'today': today, 'token': token,
-        'years': AcademicYear.objects.order_by('-start_date')[:6]})
+        'already_run': already_run, 'years': AcademicYear.objects.order_by('-start_date')[:6]})
 
 
 @staff_required
