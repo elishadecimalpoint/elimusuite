@@ -194,6 +194,11 @@ def handle_stk_callback(channel, payload):
     req = StkPushRequest.objects.select_for_update().filter(checkout_request_id=checkout).select_related("student").first()
     if not req:
         raise KCBError("No pending KCB STK request matches this CheckoutRequestID.")
+    # Correlate both identifiers where KCB supplies them. CheckoutRequestID is
+    # the primary lookup key; MerchantRequestID is an additional consistency check.
+    callback_merchant = str(callback.get("MerchantRequestID") or "")[:60]
+    if req.merchant_request_id and callback_merchant and callback_merchant != req.merchant_request_id:
+        raise KCBError("KCB callback MerchantRequestID does not match the submitted request.")
     if req.status != "PENDING":
         return req
     result_code = str(callback.get("ResultCode", ""))
@@ -216,6 +221,15 @@ def handle_stk_callback(channel, payload):
     if paid_amount.quantize(Decimal("0.01")) != req.amount:
         raise KCBError("KCB callback amount does not match the requested amount; manual review required.")
     phone = str(values.get("PhoneNumber") or req.phone)[:20]
+    if values.get("PhoneNumber"):
+        try:
+            callback_phone = normalise_phone(phone)
+            requested_phone = normalise_phone(req.phone)
+        except KCBError:
+            raise KCBError("KCB callback contains an invalid customer phone number.")
+        if callback_phone != requested_phone:
+            raise KCBError("KCB callback phone number does not match the submitted request.")
+        phone = callback_phone
     when = timezone.now()
     raw_date = values.get("TransactionDate")
     if raw_date:
@@ -234,11 +248,16 @@ def handle_stk_callback(channel, payload):
             )
             if not created and (txn.amount != paid_amount or txn.channel_id != channel.pk):
                 raise KCBError("KCB receipt reference already exists with conflicting transaction details.")
+            receipt_pending = False
             if created and channel.auto_receipt:
-                banks.receipt(txn, req.student)
+                payment = banks.receipt(txn, req.student)
+                receipt_pending = payment is None
             elif created:
                 txn.student = req.student
                 txn.save(update_fields=["student", "updated_at"])
+                receipt_pending = True
+            if receipt_pending:
+                result_desc = (result_desc + " Payment confirmed; school receipt requires finance review.")[:255]
             req.status, req.result_code, req.result_desc, req.mpesa_receipt = "SUCCESS", result_code[:10], result_desc, receipt_ref[:30]
             req.save(update_fields=["status", "result_code", "result_desc", "mpesa_receipt", "updated_at"])
     except IntegrityError:
