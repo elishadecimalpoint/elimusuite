@@ -47,3 +47,20 @@ class KCBNotificationTests(SimpleTestCase):
         payload = dict(self.payload, transactionAmount="0")
         with self.assertRaisesRegex(Exception, "Amount must be positive"):
             normalise("KCB", payload)
+
+    def test_non_kes_currency_is_rejected(self):
+        payload = dict(self.payload, currency="USD")
+        with self.assertRaisesRegex(Exception, "currency must be KES"):
+            normalise("KCB", payload)
+
+    def test_missing_currency_is_rejected(self):
+        payload = dict(self.payload)
+        payload.pop("currency")
+        with self.assertRaisesRegex(Exception, "currency must be KES"):
+            normalise("KCB", payload)
+
+    def test_missing_timestamp_is_rejected(self):
+        payload = dict(self.payload)
+        payload.pop("timestamp")
+        with self.assertRaisesRegex(Exception, "missing its transaction timestamp"):
+            normalise("KCB", payload)
