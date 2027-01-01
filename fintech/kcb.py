@@ -178,6 +178,7 @@ def handle_stk_callback(channel, payload):
     callback must also contain a bank receipt and the exact requested amount.
     """
     from datetime import datetime
+    from decimal import Decimal, InvalidOperation
     from django.db import IntegrityError, transaction
     from django.utils import timezone
     from .models import StkPushRequest, BankTransaction
