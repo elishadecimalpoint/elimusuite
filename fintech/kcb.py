@@ -52,6 +52,7 @@ def access_token(channel):
         headers={
             "Authorization": f"Basic {basic}",
             "Accept": "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
         },
     )
     try:
@@ -104,11 +105,9 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
         raise KCBError("KCB STK endpoint is not configured. Obtain the approved URL from KCB.")
     if not callback_url or not str(callback_url).startswith("https://"):
         raise KCBError("A publicly reachable HTTPS callback URL is required.")
-    if not channel.merchant_code:
-        raise KCBError("Enter the KCB organisation short code in bank settings.")
+    if not channel.paybill:
+        raise KCBError("Enter the KCB shared shortcode provided by KCB in the bank paybill field.")
     org_pass_key = channel.get_secret("api_key")
-    if not channel.paybill or not org_pass_key:
-        raise KCBError("Configure the KCB shared shortcode in the bank paybill field and the KCB organisation passkey in the API key field.")
     phone = normalise_phone(phone)
     try:
         amount = Decimal(str(amount)).quantize(Decimal("0.01"))
@@ -121,10 +120,10 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
     body = {
         "phoneNumber": phone,
         "amount": str(amount),
-        "invoiceNumber": str(student.admission_number)[:60],
-        "sharedShortCode": channel.paybill,
-        "orgShortCode": channel.merchant_code,
-        "orgPassKey": org_pass_key,
+        "invoiceNumber": f"{channel.paybill}-{student.admission_number}"[:30],
+        "sharedShortCode": True,
+        "orgShortCode": channel.merchant_code or "",
+        "orgPassKey": org_pass_key or "",
         "transactionDescription": "School fees",
         "callbackUrl": callback_url,
     }
