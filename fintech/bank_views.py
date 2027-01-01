@@ -23,15 +23,25 @@ class ChannelForm(forms.ModelForm):
 
     class Meta:
         model = BankChannel
-        fields = ['bank', 'account_name', 'account_number', 'branch', 'purpose', 'paybill', 'parent_instructions', 'show_to_parents', 'api_enabled',
+        fields = ['bank', 'account_name', 'account_number', 'branch', 'purpose', 'paybill', 'kcb_bill_account', 'parent_instructions', 'show_to_parents', 'api_enabled',
                   'environment', 'merchant_code', 'consumer_key', 'consumer_secret', 'api_key', 'ipn_secret',
                   'auto_receipt', 'active']
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.fields['purpose'].required = False
+        self.fields['kcb_bill_account'].required = False
         for f in self.fields.values():
             f.widget.attrs['class'] = 'form-check-input' if isinstance(f.widget, forms.CheckboxInput) else ('form-select' if isinstance(f.widget, forms.Select) else 'form-control')
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('bank') == 'KCB':
+            if not (cleaned.get('paybill') or '').strip():
+                self.add_error('paybill', 'Enter the KCB shared shortcode / Paybill.')
+            if (cleaned.get('purpose') or 'FEES') in ('FEES', 'TRANSPORT') and not (cleaned.get('kcb_bill_account') or '').strip():
+                self.add_error('kcb_bill_account', 'Enter the bill account identifier for this payment category.')
+        return cleaned
 
     def save(self, commit=True):
         obj = super().save(commit=False)
