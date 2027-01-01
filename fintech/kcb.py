@@ -85,7 +85,7 @@ def normalise_phone(raw):
     return digits
 
 
-def stk_push(channel, *, student, phone, amount, callback_url, user=None):
+def stk_push(channel, *, student, phone, amount, callback_url, fund='FEES', user=None):
     """Submit a KCB Buni STK request using the documented request field names.
 
     The STK endpoint is intentionally required from deployment settings because
@@ -98,6 +98,15 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
 
     if channel.bank != "KCB":
         raise KCBError("Select a KCB bank channel.")
+    from school.funds import PREFIX
+    fund = str(fund or "FEES").upper()
+    if fund not in PREFIX:
+        raise KCBError("Select a valid payment category.")
+    if channel.purpose != fund:
+        raise KCBError("Select the KCB channel configured for this payment category.")
+    bill_account = (channel.kcb_bill_account or "").strip()
+    if not channel.paybill or not bill_account:
+        raise KCBError("Configure the KCB Paybill and category bill account identifier for this channel.")
     if not channel.active or not channel.api_enabled:
         raise KCBError("KCB API is not enabled for this account.")
     endpoint = getattr(settings, "KCB_STK_URL", "")
@@ -117,14 +126,15 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
         raise KCBError("Payment amount must be greater than zero.")
 
     token = access_token(channel)
+    account_reference = f"{PREFIX[fund]}{student.admission_number}"
     body = {
         "phoneNumber": phone,
         "amount": str(amount),
-        "invoiceNumber": f"{channel.paybill}-{student.admission_number}"[:30],
+        "invoiceNumber": f"{channel.paybill}-{bill_account}-{account_reference}"[:30],
         "sharedShortCode": True,
         "orgShortCode": channel.merchant_code or "",
         "orgPassKey": org_pass_key or "",
-        "transactionDescription": "School fees",
+        "transactionDescription": {"FEES": "School fees", "TRANSPORT": "Transport", "OTHERS": "Other school payment"}[fund],
         "callbackUrl": callback_url,
     }
     request = Request(
@@ -161,7 +171,7 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
     if not checkout_id:
         raise KCBError("KCB accepted the request but did not return a CheckoutRequestID; callback matching is unavailable.")
     req = StkPushRequest.objects.create(
-        student=student, phone=phone, amount=amount,
+        student=student, phone=phone, amount=amount, fund=fund,
         merchant_request_id=merchant_id, checkout_request_id=checkout_id,
         status="PENDING",
         result_desc=str(response.get("ResponseDescription") or "KCB STK request submitted.")[:255],
@@ -243,7 +253,7 @@ def handle_stk_callback(channel, payload):
             txn, created = BankTransaction.objects.get_or_create(
                 reference=receipt_ref,
                 defaults={"channel": channel, "amount": paid_amount, "trans_time": when,
-                          "payer_phone": phone, "bill_ref": req.student.admission_number,
+                          "payer_phone": phone, "bill_ref": f"{'' if req.fund == 'FEES' else 'T-' if req.fund == 'TRANSPORT' else 'O-'}{req.student.admission_number}",
                           "mode": "KCB STK", "raw": payload},
             )
             if not created and (txn.amount != paid_amount or txn.channel_id != channel.pk):

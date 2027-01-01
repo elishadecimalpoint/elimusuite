@@ -22,7 +22,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
-from .models import (FeeStructureDeletion, FeeStructure, FeeStructureLine, FeeItem, FeeCharge, Payment,
+from .models import (FeeStructureDeletion, FeeStructureReversal, FeeStructure, FeeStructureLine, FeeItem, FeeCharge, Payment,
                      PaymentAllocation, Student, ClassLevel, Term, AcademicYear,
                      ReceiptSequence, SchoolProfile, AuditEvent, Expense, CashbookAdjustment, PettyCashTransaction)
 from .finance_forms import FeeStructureForm, FeeStructureLineForm, PaymentForm, AllocationForm, ExpenseForm, CashbookAdjustmentForm
@@ -202,7 +202,7 @@ def fee_structure_detail(request, pk):
             return redirect('fee_structure_detail', pk=pk)
         except Exception:
             form.add_error('fee_item', 'This fee item may already exist in this structure. Check the items below.')
-    return render(request, 'school/fee_structure_detail.html', {'structure': structure, 'form': form, 'lines': structure.lines.select_related('fee_item').all(), 'can_add': can_add, **rights,
+    return render(request, 'school/fee_structure_detail.html', {'structure': structure, 'form': form, 'lines': structure.lines.select_related('fee_item').all(), 'can_add': can_add, 'can_reverse': request_has_permission(request, 'fees.reverse'), 'reversal_history': FeeStructureReversal.objects.filter(structure_name=structure.name, class_name=structure.class_level.name, academic_year_name=structure.academic_year.name, term_name=structure.term.name).select_related('reversed_by')[:10], **rights,
                                                              'total': structure.lines.filter(optional=False).aggregate(t=Sum('amount'))['t'] or ZERO})
 
 
@@ -349,6 +349,65 @@ def fee_structure_delete(request, pk):
         structure.delete()
     messages.success(request, f'Fee structure deleted. A PDF of {count} affected learner(s) is kept below. Bills already raised stay on their accounts.')
     return redirect('fee_structure_list')
+
+
+@permission_required('fees.modify')
+@require_POST
+def fee_structure_set_status(request, pk):
+    structure = get_object_or_404(FeeStructure, pk=pk)
+    active = request.POST.get('active') == '1'
+    if structure.active == active:
+        messages.info(request, f'Fee structure is already {"active" if active else "inactive"}.')
+        return redirect('fee_structure_detail', pk=pk)
+    structure.active = active
+    structure.save(update_fields=['active', 'updated_at'])
+    _audit_fee(request, 'ACTIVATE_FEE_STRUCTURE' if active else 'DEACTIVATE_FEE_STRUCTURE',
+               structure, f'Set fee structure status to {"Active" if active else "Inactive"}.')
+    messages.success(request, f'Fee structure is now {"active" if active else "inactive"}.')
+    return redirect('fee_structure_detail', pk=pk)
+
+
+@permission_required('fees.reverse')
+@require_POST
+def fee_structure_reverse(request, pk):
+    """Reverse unpaid charges raised by one class fee structure, keeping an audit trail."""
+    reason = (request.POST.get('reason') or '').strip()
+    if len(reason) < 10:
+        messages.error(request, 'Enter a clear reversal reason of at least 10 characters.')
+        return redirect('fee_structure_detail', pk=pk)
+    with transaction.atomic():
+        structure = get_object_or_404(
+            FeeStructure.objects.select_for_update().select_related('class_level', 'academic_year', 'term'),
+            pk=pk,
+        )
+        charges = list(_billed(structure).select_for_update().select_related('student', 'fee_item'))
+        if not charges:
+            messages.info(request, 'There are no charges from this structure to reverse.')
+            return redirect('fee_structure_detail', pk=pk)
+        charge_ids = [charge.pk for charge in charges]
+        if PaymentAllocation.objects.filter(charge_id__in=charge_ids).exists():
+            messages.error(request, 'Cannot reverse this structure while any affected charge has payment-allocation history. Resolve the receipt allocations first; payment history is preserved.')
+            return redirect('fee_structure_detail', pk=pk)
+        amount = sum((charge.amount for charge in charges), ZERO)
+        from .gl_services import reverse_fee_charge
+        for charge in charges:
+            reverse_fee_charge(charge, request.user)
+        FeeStructureReversal.objects.create(
+            structure_name=structure.name,
+            class_name=structure.class_level.name,
+            academic_year_name=structure.academic_year.name,
+            term_name=structure.term.name,
+            reason=reason,
+            charges_reversed=len(charges),
+            amount_reversed=amount,
+            reversed_by=request.user,
+        )
+        FeeCharge.objects.filter(pk__in=charge_ids).delete()
+        structure.active = False
+        structure.save(update_fields=['active', 'updated_at'])
+        _audit_fee(request, 'REVERSE_FEE_STRUCTURE', structure, f'Reversed {len(charges)} charge(s), KSh {amount:.2f}. Reason: {reason}')
+    messages.success(request, f'Reversed {len(charges)} unpaid fee charge(s) totalling KSh {amount:,.2f}. The structure is now inactive and the reversal is recorded.')
+    return redirect('fee_structure_detail', pk=pk)
 
 
 @fees_page

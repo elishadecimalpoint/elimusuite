@@ -88,6 +88,40 @@ def post_fee_charge(charge, user=None):
     receivable = account('1100', 'School fees receivable', 'ASSET')
     return _post('FEE_ASSESSMENT', f'CHARGE-{charge.pk}', charge.created_at.date() if charge.created_at else timezone.localdate(), f'Fee assessment: {charge.student} / {charge.fee_item}', [(receivable, charge.amount, D, 'Recognise fees receivable'), (income, D, charge.amount, 'Recognise school fee income')], user)
 
+def reverse_fee_charge(charge, user=None):
+    """Post an auditable reversing journal for a fee assessment before its charge is removed."""
+    original = JournalEntry.objects.filter(
+        source_type='FEE_ASSESSMENT',
+        source_reference=f'CHARGE-{charge.pk}',
+        status='POSTED',
+    ).first()
+    if not original:
+        return None
+    reference = f'CHARGE-{charge.pk}'
+    existing = JournalEntry.objects.filter(
+        source_type='FEE_ASSESSMENT_REVERSAL',
+        source_reference=reference,
+        status='POSTED',
+    ).first()
+    if existing:
+        return existing
+    lines = [
+        (line.account, line.credit, line.debit, f'Reversal of fee charge {charge.pk}')
+        for line in original.lines.select_related('account').all()
+    ]
+    entry = _post(
+        'FEE_ASSESSMENT_REVERSAL',
+        reference,
+        timezone.localdate(),
+        f'Reversal of fee assessment for {charge.student} / {charge.fee_item}',
+        lines,
+        user,
+    )
+    entry.reversal_of = original
+    entry.save(update_fields=['reversal_of', 'updated_at'])
+    return entry
+
+
 def post_payment(payment, user=None):
     cash = account_for_cash(payment.method)
     receivable = account('1100', 'School fees receivable', 'ASSET')

@@ -175,7 +175,17 @@ def handle_ipn(channel, payload):
                                                  bill_ref=data['bill_ref'], mode=str(data['mode'])[:40], raw=payload)
     except IntegrityError:
         return BankTransaction.objects.get(reference=data['reference']), False
-    student = match_student(student_ref(data['bill_ref'], channel.account_number))
+    bill_ref = data['bill_ref']
+    if channel.bank == 'KCB' and channel.kcb_bill_account:
+        compact = re.sub(r'\\s+', '', bill_ref)
+        paybill = (channel.paybill or '').strip()
+        bill_account = channel.kcb_bill_account.strip()
+        if paybill and compact.startswith(paybill):
+            compact = compact[len(paybill):].lstrip('-#:/')
+        if compact.startswith(bill_account):
+            compact = compact[len(bill_account):].lstrip('-#:/')
+        bill_ref = compact
+    student = match_student(student_ref(bill_ref, channel.account_number))
     if student and channel.auto_receipt:
         receipt(txn, student)
         txn.refresh_from_db()
