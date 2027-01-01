@@ -150,14 +150,95 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
 
     # KCB's response identifiers differ by product/onboarding profile. Persist only
     # documented identifiers if present; never mark the request as paid here.
+    # KCB wraps the documented STK response identifiers inside "response".
+    response = result.get("response") if isinstance(result.get("response"), dict) else result
+    accepted = str(response.get("ResponseCode", result.get("statusCode", ""))) == "0"
+    if not accepted:
+        detail = response.get("ResponseDescription") or result.get("header", {}).get("statusDescription") or "KCB did not accept the STK request."
+        raise KCBError(str(detail)[:255])
+    merchant_id = str(response.get("MerchantRequestID") or "")[:60]
+    checkout_id = str(response.get("CheckoutRequestID") or "")[:60]
+    if not checkout_id:
+        raise KCBError("KCB accepted the request but did not return a CheckoutRequestID; callback matching is unavailable.")
     req = StkPushRequest.objects.create(
-        student=student,
-        phone=phone,
-        amount=amount,
-        merchant_request_id=str(result.get("requestId") or result.get("MerchantRequestID") or "")[:60],
-        checkout_request_id=str(result.get("transactionReference") or result.get("CheckoutRequestID") or "")[:60],
+        student=student, phone=phone, amount=amount,
+        merchant_request_id=merchant_id, checkout_request_id=checkout_id,
         status="PENDING",
-        result_desc=str(result.get("message") or result.get("ResponseDescription") or "KCB STK request submitted.")[:255],
+        result_desc=str(response.get("ResponseDescription") or "KCB STK request submitted.")[:255],
         requested_by=user,
     )
     return req, result
+
+
+def handle_stk_callback(channel, payload):
+    """Process the KCB STK callback schema supplied in the KCB integration guide.
+
+    The callback is correlated to the checkout ID issued by KCB. A successful
+    callback must also contain a bank receipt and the exact requested amount.
+    """
+    from datetime import datetime
+    from django.db import IntegrityError, transaction
+    from django.utils import timezone
+    from .models import StkPushRequest, BankTransaction
+    from . import banks
+
+    body = payload.get("Body") if isinstance(payload, dict) else None
+    callback = body.get("stkCallback") if isinstance(body, dict) else None
+    if not isinstance(callback, dict):
+        raise KCBError("KCB STK callback has an invalid Body.stkCallback structure.")
+    checkout = str(callback.get("CheckoutRequestID") or "")[:60]
+    if not checkout:
+        raise KCBError("KCB STK callback is missing CheckoutRequestID.")
+    req = StkPushRequest.objects.select_for_update().filter(checkout_request_id=checkout).select_related("student").first()
+    if not req:
+        raise KCBError("No pending KCB STK request matches this CheckoutRequestID.")
+    if req.status != "PENDING":
+        return req
+    result_code = str(callback.get("ResultCode", ""))
+    result_desc = str(callback.get("ResultDesc") or "")[:255]
+    if result_code != "0":
+        req.status, req.result_code, req.result_desc = "FAILED", result_code[:10], result_desc
+        req.save(update_fields=["status", "result_code", "result_desc", "updated_at"])
+        return req
+
+    metadata = callback.get("CallbackMetadata") or {}
+    items = metadata.get("Item") if isinstance(metadata, dict) else []
+    values = {str(item.get("Name")): item.get("Value") for item in items or [] if isinstance(item, dict)}
+    receipt_ref = str(values.get("MpesaReceiptNumber") or "")[:60]
+    if not receipt_ref:
+        raise KCBError("Successful KCB STK callback has no MpesaReceiptNumber.")
+    try:
+        paid_amount = Decimal(str(values.get("Amount")))
+    except (InvalidOperation, TypeError, ValueError):
+        raise KCBError("Successful KCB STK callback has no valid Amount.")
+    if paid_amount.quantize(Decimal("0.01")) != req.amount:
+        raise KCBError("KCB callback amount does not match the requested amount; manual review required.")
+    phone = str(values.get("PhoneNumber") or req.phone)[:20]
+    when = timezone.now()
+    raw_date = values.get("TransactionDate")
+    if raw_date:
+        try:
+            when = timezone.make_aware(datetime.strptime(str(raw_date), "%Y%m%d%H%M%S"))
+        except (ValueError, TypeError):
+            raise KCBError("KCB callback contains an invalid TransactionDate.")
+
+    try:
+        with transaction.atomic():
+            txn, created = BankTransaction.objects.get_or_create(
+                reference=receipt_ref,
+                defaults={"channel": channel, "amount": paid_amount, "trans_time": when,
+                          "payer_phone": phone, "bill_ref": req.student.admission_number,
+                          "mode": "KCB STK", "raw": payload},
+            )
+            if not created and (txn.amount != paid_amount or txn.channel_id != channel.pk):
+                raise KCBError("KCB receipt reference already exists with conflicting transaction details.")
+            if created and channel.auto_receipt:
+                banks.receipt(txn, req.student)
+            elif created:
+                txn.student = req.student
+                txn.save(update_fields=["student", "updated_at"])
+            req.status, req.result_code, req.result_desc, req.mpesa_receipt = "SUCCESS", result_code[:10], result_desc, receipt_ref[:30]
+            req.save(update_fields=["status", "result_code", "result_desc", "mpesa_receipt", "updated_at"])
+    except IntegrityError:
+        raise KCBError("KCB receipt was received concurrently; verify the bank transaction before retrying.")
+    return req
