@@ -481,7 +481,7 @@ def portal_fees(request):
                      'pending': StkPushRequest.objects.filter(student=s, status='PENDING', created_at__gte=timezone.now() - timezone.timedelta(minutes=5)).exists()})
     guardian = Guardian.objects.filter(user=request.user).first()
     bank_channels = BankChannel.objects.filter(active=True, show_to_parents=True)
-    kcb_channels = bank_channels.filter(bank='KCB', api_enabled=True)
+    kcb_channels = bank_channels.filter(bank='KCB', api_enabled=True, purpose__in=['FEES', 'TRANSPORT', 'OTHERS'])
     return render(request, 'fintech/portal_fees.html', {'rows': rows, 'config': config, 'default_phone': guardian.phone if guardian else '',
                                                         'bank_channels': bank_channels, 'kcb_channels': kcb_channels})
 
