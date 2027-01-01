@@ -10,6 +10,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.db import transaction
 
 from .models import BankChannel
 
@@ -170,6 +171,7 @@ def stk_push(channel, *, student, phone, amount, callback_url, user=None):
     return req, result
 
 
+@transaction.atomic
 def handle_stk_callback(channel, payload):
     """Process the KCB STK callback schema supplied in the KCB integration guide.
 
