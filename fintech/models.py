@@ -163,6 +163,7 @@ class StkPushRequest(TenantModel):
     student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='stk_requests')
     phone = models.CharField(max_length=15)
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('1'))])
+    fund = models.CharField(max_length=10, choices=[('FEES', 'School fees'), ('TRANSPORT', 'Transport'), ('OTHERS', 'Others')], default='FEES', db_index=True)
     merchant_request_id = models.CharField(max_length=60, blank=True)
     checkout_request_id = models.CharField(max_length=60, blank=True, db_index=True)
     status = models.CharField(max_length=10, choices=STATUS, default='PENDING', db_index=True)
