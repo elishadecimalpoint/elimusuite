@@ -443,6 +443,7 @@ def portal_fees(request):
         student = next((s for s in students if str(s.pk) == request.POST.get('student')), None)
         provider = (request.POST.get('provider') or 'MPESA').upper()
         phone, amount = request.POST.get('phone', ''), request.POST.get('amount', '')
+        fund = (request.POST.get('fund') or 'FEES').upper()
         if not student:
             messages.error(request, 'Select a learner linked to your family account.')
         elif provider == 'KCB':
@@ -455,7 +456,7 @@ def portal_fees(request):
                     from . import kcb
                     callback = request.build_absolute_uri(reverse('kcb_stk_callback', args=[channel.ipn_token]))
                     req, result = kcb.stk_push(channel, student=student, phone=phone, amount=amount,
-                                               callback_url=callback, user=request.user)
+                                               callback_url=callback, fund=fund, user=request.user)
                     messages.success(request, f'KCB payment request {req.checkout_request_id} submitted. Check your phone and follow the bank prompt. Your receipt will appear after KCB confirms payment.')
                 except kcb.KCBError as exc:
                     messages.error(request, str(exc))
