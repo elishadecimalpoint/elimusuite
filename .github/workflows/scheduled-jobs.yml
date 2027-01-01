@@ -1,7 +1,7 @@
 # Free-plan scheduler: wakes the site and runs ElimuSuite's scheduled jobs (Render's free plan has no cron).
 #   nightly (03:00 EAT): backups of every school
 #   morning (09:00 EAT): month-end fee reminders and gate absence alerts
-# Setup (once): Render → elimusuite → Environment → add JOBS_TOKEN (a long random value, 24+ characters),
+# Setup (once): Render → esedu → Environment → add JOBS_TOKEN (a long random value, 24+ characters),
 # then GitHub → this repo → Settings → Secrets and variables → Actions → New repository secret → JOBS_TOKEN (same value).
 # Optional repository variable SITE_URL (default https://esedu.onrender.com).
 name: Scheduled jobs
