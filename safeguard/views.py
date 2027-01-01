@@ -156,7 +156,7 @@ def run_jobs(request):
     if len(secret) < 24 or not hmac.compare_digest(secret, given):
         raise Http404
     task = request.GET.get('task', 'morning')
-    if task not in ('morning', 'nightly'):
+    if task not in ('morning', 'nightly', 'promotion'):
         return JsonResponse({'error': 'unknown task'}, status=400)
     if not _running.acquire(blocking=False):
         return JsonResponse({'status': 'already running'}, status=409)
